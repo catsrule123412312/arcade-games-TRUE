@@ -1,0 +1,1796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>SHARDLOCK — Forge, Tiers & The Vault</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0d14; --bg2:#0e1220; --surface:#141a2b; --surface2:#1b2338; --panel:#202a44;
+  --line:#2c3a5e; --line2:#3d4f7d;
+  --ink:#eef2ff; --muted:#93a0c2; --dim:#5d6a8f;
+  --ember:#ff9f1c; --ember2:#ff6b35; --ember3:#ffc857;
+  --cyan:#22d3ee; --magenta:#f43f7f; --acid:#a3e635; --violet:#8b5cf6;
+  --red:#ef4444; --gold:#fbbf24; --sky:#38bdf8; --teal:#2dd4bf;
+  --disp:'Cinzel',Georgia,serif; --ui:'Space Grotesk',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,monospace;
+  --topbar:60px; --rad:14px; --shadow:0 18px 50px -12px rgba(0,0,0,.65);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--ui);min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+::selection{background:rgba(255,159,28,.35)}
+*{scrollbar-width:thin;scrollbar-color:var(--ember2) var(--surface)}
+*::-webkit-scrollbar{width:10px;height:10px}
+*::-webkit-scrollbar-track{background:var(--surface);border-radius:8px}
+*::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--ember),var(--ember2));border-radius:8px;border:2px solid var(--surface)}
+*::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,var(--ember3),var(--ember))}
+#bgWrap{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.aurora{position:absolute;border-radius:50%;filter:blur(90px);opacity:.5;mix-blend-mode:screen}
+.a1{width:60vw;height:60vw;left:-18vw;top:-22vw;background:radial-gradient(circle,#173a5e 0%,transparent 65%);animation:drift1 26s ease-in-out infinite alternate}
+.a2{width:52vw;height:52vw;right:-16vw;top:8vh;background:radial-gradient(circle,#4a1d33 0%,transparent 65%);animation:drift2 31s ease-in-out infinite alternate}
+.a3{width:46vw;height:46vw;left:22vw;bottom:-24vw;background:radial-gradient(circle,#3a2a10 0%,transparent 65%);animation:drift3 23s ease-in-out infinite alternate}
+@keyframes drift1{to{transform:translate(9vw,7vh) scale(1.15)}}
+@keyframes drift2{to{transform:translate(-7vw,10vh) scale(.9)}}
+@keyframes drift3{to{transform:translate(-9vw,-8vh) scale(1.2)}}
+#grain{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.07;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.9'/%3E%3C/svg%3E")}
+#bgShards{position:fixed;inset:0;z-index:0;pointer-events:none}
+#topbar{position:fixed;top:0;left:0;right:0;height:var(--topbar);z-index:50;display:flex;align-items:center;gap:10px;
+  padding:0 clamp(10px,2.5vw,26px);background:linear-gradient(180deg,rgba(14,18,32,.94),rgba(14,18,32,.8));
+  backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+#logo{display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none}
+#logo .mark{width:30px;height:30px;flex:none}
+#logo .word{font-family:var(--disp);font-weight:900;font-size:19px;letter-spacing:.14em;
+  background:linear-gradient(100deg,var(--ember3),var(--ember),var(--ember2));-webkit-background-clip:text;background-clip:text;color:transparent}
+#logo .sub{font-size:9px;letter-spacing:.3em;color:var(--dim);font-weight:700;margin-top:2px}
+#nav{display:flex;gap:4px;margin-left:auto}
+.navbtn{font-family:var(--ui);font-weight:700;font-size:12px;letter-spacing:.12em;color:var(--muted);background:transparent;
+  border:1px solid transparent;border-radius:10px;padding:8px 13px;cursor:pointer;transition:all .18s;display:flex;align-items:center;gap:6px}
+.navbtn:hover{color:var(--ink);background:var(--surface2);border-color:var(--line)}
+.navbtn.active{color:var(--ember3);background:linear-gradient(180deg,rgba(255,159,28,.14),rgba(255,107,53,.08));border-color:rgba(255,159,28,.4)}
+.navbtn .ico{font-size:14px}
+#soundBtn{margin-left:8px;display:flex;align-items:center;gap:7px;font-family:var(--mono);font-size:11px;font-weight:700;
+  letter-spacing:.08em;color:var(--acid);background:rgba(163,230,53,.1);border:1px solid rgba(163,230,53,.4);
+  border-radius:10px;padding:8px 12px;cursor:pointer;transition:all .18s}
+#soundBtn.off{color:var(--dim);background:var(--surface);border-color:var(--line)}
+#soundBtn:hover{transform:translateY(-1px)}
+#helpBtn{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--cyan);
+  font-weight:700;font-size:15px;cursor:pointer;transition:all .18s;flex:none}
+#helpBtn:hover{border-color:var(--cyan);box-shadow:0 0 14px rgba(34,211,238,.3)}
+#app{position:relative;z-index:2;padding-top:var(--topbar);min-height:100vh}
+.screen{display:none;animation:screenIn .38s cubic-bezier(.2,.8,.2,1)}
+.screen.on{display:block}
+@keyframes screenIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(14px,3vw,34px)}
+#menuHero{text-align:center;padding:clamp(26px,6vh,70px) 20px 26px}
+#menuHero h1{font-family:var(--disp);font-weight:900;font-size:clamp(44px,9vw,96px);letter-spacing:.1em;line-height:1;
+  background:linear-gradient(115deg,#ffe9c2 5%,var(--ember3) 30%,var(--ember) 55%,var(--ember2) 80%,#c2410c);
+  -webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 30px rgba(255,140,30,.35));
+  animation:heroIn .8s cubic-bezier(.2,.9,.25,1) both}
+@keyframes heroIn{from{opacity:0;transform:translateY(26px) scale(.96);letter-spacing:.3em}to{opacity:1;transform:none;letter-spacing:.1em}}
+#menuHero .tag{margin-top:14px;font-family:var(--disp);font-weight:700;font-size:clamp(13px,2.2vw,19px);letter-spacing:.32em;color:var(--cyan);animation:heroIn .8s .12s both}
+#menuHero .lede{max-width:660px;margin:18px auto 0;color:var(--muted);font-size:clamp(13px,1.6vw,15.5px);line-height:1.65;animation:heroIn .8s .2s both}
+#menuHero .lede b{color:var(--ember3)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:24px;animation:heroIn .8s .28s both}
+.chip{font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.14em;padding:7px 13px;border-radius:99px;border:1px solid var(--line2);color:var(--muted);background:rgba(27,35,56,.6)}
+.chip.c-ember{color:var(--ember3);border-color:rgba(255,159,28,.45)}
+.chip.c-cyan{color:var(--cyan);border-color:rgba(34,211,238,.45)}
+.chip.c-mag{color:var(--magenta);border-color:rgba(244,63,127,.45)}
+.chip.c-acid{color:var(--acid);border-color:rgba(163,230,53,.45)}
+.chip.c-red{color:#fca5a5;border-color:rgba(239,68,68,.5)}
+#menuCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:18px;max-width:1040px;margin:26px auto 40px;padding:0 20px}
+.mcard{position:relative;border-radius:var(--rad);border:1px solid var(--line);cursor:pointer;overflow:hidden;
+  background:linear-gradient(165deg,var(--surface2),var(--surface));padding:26px 24px 24px;text-align:left;
+  transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s,border-color .22s;animation:heroIn .7s both}
+.mcard:nth-child(1){animation-delay:.34s}.mcard:nth-child(2){animation-delay:.42s}.mcard:nth-child(3){animation-delay:.5s}
+.mcard:hover{transform:translateY(-6px);box-shadow:var(--shadow)}
+.mcard::before{content:'';position:absolute;inset:0;opacity:.14;transition:opacity .25s}
+.mcard:hover::before{opacity:.3}
+.mcard.forge::before{background:radial-gradient(420px 200px at 20% 0%,var(--ember),transparent)}
+.mcard.forge:hover{border-color:rgba(255,159,28,.55)}
+.mcard.tiers::before{background:radial-gradient(420px 200px at 20% 0%,var(--cyan),transparent)}
+.mcard.tiers:hover{border-color:rgba(34,211,238,.55)}
+.mcard.vault::before{background:radial-gradient(420px 200px at 20% 0%,var(--magenta),transparent)}
+.mcard.vault:hover{border-color:rgba(244,63,127,.55)}
+.mcard .mico{font-size:30px;position:relative}
+.mcard h3{font-family:var(--disp);font-size:21px;letter-spacing:.1em;margin:12px 0 4px;position:relative}
+.mcard .msub{font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--dim);position:relative}
+.mcard p{color:var(--muted);font-size:13px;line-height:1.6;margin-top:12px;position:relative}
+.mcard .go{margin-top:16px;font-weight:700;font-size:12px;letter-spacing:.16em;position:relative;display:inline-flex;gap:7px}
+.mcard.forge .go{color:var(--ember3)}.mcard.tiers .go{color:var(--cyan)}.mcard.vault .go{color:var(--magenta)}
+#lawStrip{max-width:1000px;margin:0 auto 60px;padding:0 20px}
+.lawbox{border:1px solid var(--line);border-radius:var(--rad);background:linear-gradient(150deg,rgba(239,68,68,.07),rgba(27,35,56,.7));padding:20px 22px}
+.lawbox h4{font-family:var(--mono);font-size:10px;letter-spacing:.28em;color:#fca5a5;margin-bottom:12px}
+.lawgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.law{display:flex;gap:10px;align-items:flex-start}
+.law .ar{font-family:var(--mono);font-weight:700;font-size:15px;flex:none;width:26px;text-align:center}
+.law .lt{font-size:11.5px;line-height:1.5;color:var(--muted)}
+.law .lt b{display:block;color:var(--ink);font-size:11px;letter-spacing:.1em;margin-bottom:2px}
+.shead{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.shead h2{font-family:var(--disp);font-weight:900;font-size:clamp(24px,4vw,36px);letter-spacing:.1em;
+  background:linear-gradient(100deg,var(--ink),var(--muted));-webkit-background-clip:text;background-clip:text;color:transparent}
+.shead .kicker{font-family:var(--mono);font-size:10.5px;letter-spacing:.26em;color:var(--ember);margin-bottom:6px;font-weight:700}
+.shead .note{color:var(--dim);font-size:12px;font-family:var(--mono);letter-spacing:.06em}
+.headbtns{display:flex;gap:8px;flex-wrap:wrap}
+.backbtn{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--muted);background:var(--surface);
+  border:1px solid var(--line);border-radius:10px;padding:9px 14px;cursor:pointer;transition:all .18s}
+.backbtn:hover{color:var(--ink);border-color:var(--line2);transform:translateX(-2px)}
+.backbtn.hot{color:var(--ember3);border-color:rgba(255,159,28,.4)}
+.backbtn.hot:hover{border-color:var(--ember);transform:translateY(-2px)}
+#forgeGrid{display:grid;grid-template-columns:minmax(320px,430px) 1fr;gap:22px;align-items:start}
+@media(max-width:900px){#forgeGrid{grid-template-columns:1fr}}
+.panel{background:linear-gradient(170deg,var(--surface2),var(--surface));border:1px solid var(--line);border-radius:var(--rad);padding:22px;box-shadow:var(--shadow)}
+.panel h4{font-family:var(--mono);font-size:10.5px;letter-spacing:.26em;color:var(--ember);margin-bottom:16px;font-weight:700;display:flex;align-items:center;gap:8px}
+.panel h4::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--line2),transparent)}
+.dial{margin-bottom:15px}
+.dial .drow{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;gap:8px}
+.dial label{font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--muted)}
+.dial .hintdir{font-family:var(--mono);font-size:8.5px;letter-spacing:.1em;color:var(--dim);margin-left:auto;margin-right:8px}
+.dial output{font-family:var(--mono);font-weight:700;font-size:15px;color:var(--ember3);min-width:34px;text-align:right;
+  background:rgba(255,159,28,.09);border:1px solid rgba(255,159,28,.25);border-radius:7px;padding:1px 8px;transition:transform .12s}
+.dial output.bump{transform:scale(1.18)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:26px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:7px;border-radius:6px;background:linear-gradient(90deg,var(--ember2) var(--fill,50%),var(--panel) var(--fill,50%));border:1px solid var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:19px;height:19px;border-radius:50%;margin-top:-7px;
+  background:radial-gradient(circle at 35% 30%,var(--ember3),var(--ember2));border:2px solid #0a0d14;box-shadow:0 0 10px rgba(255,159,28,.6);transition:transform .12s}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.2)}
+input[type=range]::-moz-range-track{height:7px;border-radius:6px;background:var(--panel);border:1px solid var(--line)}
+input[type=range]::-moz-range-progress{height:7px;border-radius:6px;background:linear-gradient(90deg,var(--ember2),var(--ember))}
+input[type=range]::-moz-range-thumb{width:17px;height:17px;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--ember3),var(--ember2));border:2px solid #0a0d14}
+input[type=range].cool::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--cyan) var(--fill,50%),var(--panel) var(--fill,50%))}
+input[type=range].cool::-webkit-slider-thumb{background:radial-gradient(circle at 35% 30%,#a5f3fc,var(--cyan));box-shadow:0 0 10px rgba(34,211,238,.6)}
+select,.seedinput{width:100%;font-family:var(--mono);font-size:12.5px;font-weight:700;color:var(--ink);background:var(--panel);
+  border:1px solid var(--line2);border-radius:10px;padding:10px 12px;cursor:pointer;transition:border-color .18s}
+select:hover,select:focus,.seedinput:focus{border-color:var(--ember);outline:none}
+select option{background:var(--surface);color:var(--ink)}
+.togglerow{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px dashed var(--line);gap:12px}
+.togglerow .tl{font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--muted)}
+.togglerow .td{font-size:10.5px;color:var(--dim);margin-top:2px;line-height:1.4}
+.toggle{position:relative;width:46px;height:25px;flex:none;cursor:pointer}
+.toggle input{opacity:0;width:0;height:0;position:absolute}
+.toggle .tk{position:absolute;inset:0;border-radius:99px;background:var(--panel);border:1px solid var(--line2);transition:all .2s}
+.toggle .tk::after{content:'';position:absolute;left:3px;top:3px;width:17px;height:17px;border-radius:50%;background:var(--dim);transition:all .2s cubic-bezier(.2,.8,.2,1)}
+.toggle input:checked + .tk{background:rgba(163,230,53,.18);border-color:rgba(163,230,53,.55)}
+.toggle input:checked + .tk::after{left:24px;background:var(--acid);box-shadow:0 0 10px rgba(163,230,53,.7)}
+.btn{font-family:var(--ui);font-weight:700;letter-spacing:.12em;font-size:12.5px;border-radius:11px;cursor:pointer;
+  padding:12px 18px;border:1px solid var(--line2);background:var(--surface2);color:var(--ink);transition:all .18s;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:hover{transform:translateY(-2px);border-color:var(--dim)}
+.btn.primary{background:linear-gradient(120deg,var(--ember),var(--ember2));border-color:rgba(255,200,87,.6);color:#1a0e02;
+  box-shadow:0 8px 26px -8px rgba(255,130,30,.7);font-size:13.5px}
+.btn.primary:hover{box-shadow:0 12px 32px -8px rgba(255,130,30,.9);filter:brightness(1.08)}
+.btn.ghost{background:transparent}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none!important}
+#forgeActions{display:flex;gap:9px;margin-top:18px;flex-wrap:wrap}
+#forgeActions .primary{flex:1;min-width:170px}
+#forgePreviewPanel{position:sticky;top:calc(var(--topbar) + 16px)}
+#forgePreview{width:100%;border-radius:10px;display:block;background:var(--bg2);border:1px solid var(--line)}
+.meter{margin-top:14px}
+.meter .mrow{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--muted);margin-bottom:5px}
+.meter .mrow b{color:var(--ink)}
+.mbar{height:10px;border-radius:6px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.mbar .fill{height:100%;border-radius:6px;transition:width .25s cubic-bezier(.2,.8,.2,1),background .25s}
+#forgeFacts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.fact{background:var(--bg2);border:1px solid var(--line);border-radius:9px;padding:9px 11px}
+.fact .fk{font-family:var(--mono);font-size:9px;letter-spacing:.2em;color:var(--dim)}
+.fact .fv{font-family:var(--mono);font-size:15px;font-weight:700;color:var(--cyan);margin-top:2px}
+#diffBox{margin-top:14px;border:1px solid var(--line);border-radius:11px;padding:13px;background:linear-gradient(150deg,rgba(239,68,68,.06),var(--bg2))}
+#diffBox .dhead{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--dim)}
+#diffBox .dhead b{font-size:22px;color:var(--ember3)}
+.dbar{height:9px;border-radius:5px;background:var(--panel);border:1px solid var(--line);overflow:hidden;margin:8px 0 10px}
+.dbar i{display:block;height:100%;width:20%;border-radius:5px;background:linear-gradient(90deg,var(--acid),var(--gold),var(--ember2),var(--red));transition:width .3s}
+.dchips{display:flex;gap:6px;flex-wrap:wrap}
+.dchip{font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.08em;padding:4px 8px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--muted)}
+.dchip b{color:var(--ink)}
+#dExplain{font-size:11px;color:var(--dim);line-height:1.5;margin-top:9px}
+#forgeMsg{margin-top:12px;font-size:12px;line-height:1.55;color:var(--muted);border-left:3px solid var(--ember);padding:8px 12px;background:rgba(255,159,28,.06);border-radius:0 8px 8px 0;min-height:38px}
+#forgeMsg.warn{border-color:var(--gold);background:rgba(251,191,36,.07)}
+#forgeMsg.ok{border-color:var(--acid);background:rgba(163,230,53,.06)}
+.cardgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:16px}
+.tcard,.vcard{position:relative;border-radius:var(--rad);border:1px solid var(--line);cursor:pointer;overflow:hidden;text-align:left;
+  background:linear-gradient(165deg,var(--surface2),var(--surface));padding:20px;transition:all .2s cubic-bezier(.2,.8,.2,1)}
+.tcard:hover,.vcard:hover{transform:translateY(-4px);box-shadow:var(--shadow);border-color:var(--line2)}
+.tcard .tnum{font-family:var(--disp);font-weight:900;font-size:34px;line-height:1}
+.tcard h3,.vcard h3{font-family:var(--disp);font-size:17px;letter-spacing:.12em;margin:8px 0 3px}
+.tcard .tdesc,.vcard .vdesc{font-size:12px;color:var(--muted);line-height:1.55;margin-top:7px}
+.tcard .tmeta,.vcard .vmeta{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.tag{font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.12em;padding:4px 8px;border-radius:6px;background:var(--bg2);border:1px solid var(--line);color:var(--muted)}
+.tag.hot{color:var(--ember3);border-color:rgba(255,159,28,.4)}
+.tag.cool{color:var(--cyan);border-color:rgba(34,211,238,.4)}
+.tag.mag{color:var(--magenta);border-color:rgba(244,63,127,.4)}
+.tag.acid{color:var(--acid);border-color:rgba(163,230,53,.4)}
+.tag.vio{color:#b79df7;border-color:rgba(139,92,246,.5)}
+.tag.danger{color:#fca5a5;border-color:rgba(239,68,68,.55);background:rgba(239,68,68,.09)}
+.lockstrip{display:flex;align-items:center;gap:5px;margin-top:13px}
+.lockstrip .lcell{width:100%;height:7px;border-radius:3px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.lockstrip .lcell i{display:block;height:100%}
+.lockstrip .llab{font-family:var(--mono);font-size:8.5px;letter-spacing:.14em;color:var(--dim);white-space:nowrap}
+.tprog{margin-top:11px;height:6px;border-radius:4px;background:var(--panel);overflow:hidden;border:1px solid var(--line)}
+.tprog i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--acid));transition:width .4s}
+.tstars{font-family:var(--mono);font-size:10px;color:var(--gold);margin-top:7px;letter-spacing:.1em}
+.vcard canvas{width:100%;border-radius:9px;display:block;background:var(--bg2);border:1px solid var(--line);margin-bottom:12px}
+.vbadge{position:absolute;top:14px;right:14px;font-family:var(--mono);font-size:8.5px;font-weight:700;letter-spacing:.14em;
+  padding:4px 9px;border-radius:99px;background:rgba(10,13,20,.85);border:1px solid var(--line2);color:var(--dim);z-index:2}
+.vbadge.unique{color:var(--acid);border-color:rgba(163,230,53,.5);box-shadow:0 0 12px rgba(163,230,53,.2)}
+.vbadge.sealing{color:var(--gold);border-color:rgba(251,191,36,.5);animation:pulseB 1.2s infinite}
+@keyframes pulseB{50%{opacity:.45}}
+#levelGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:11px}
+.lvl{border-radius:11px;border:1px solid var(--line);background:linear-gradient(165deg,var(--surface2),var(--surface));
+  padding:12px 11px;cursor:pointer;text-align:left;transition:all .16s;min-height:92px}
+.lvl:hover{transform:translateY(-3px);border-color:var(--ember);box-shadow:0 8px 20px -8px rgba(255,140,30,.4)}
+.lvl .ln{font-family:var(--mono);font-weight:700;font-size:15px;color:var(--ink)}
+.lvl .ld{font-family:var(--mono);font-size:9px;color:var(--dim);margin-top:3px;letter-spacing:.04em}
+.lvl .ld b{color:var(--ember3)}
+.lvl .ls{font-size:11px;margin-top:6px;color:var(--gold);letter-spacing:.15em}
+.lvl .ls .off{color:var(--line2)}
+.lvl.done{border-color:rgba(163,230,53,.35)}
+.lvl.gen{opacity:.5;cursor:progress}
+.lvl.gen .ln::after{content:'…';animation:pulseB 1s infinite;color:var(--gold)}
+#genBar{height:7px;border-radius:5px;background:var(--panel);border:1px solid var(--line);overflow:hidden;margin:0 0 16px}
+#genBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ember),var(--ember3));transition:width .2s}
+#btnGenerateMore{display:block;width:min(300px,100%);margin:22px auto 10px}
+#btnGenerateMore:disabled{opacity:.55;cursor:wait}
+#gameWrap{max-width:1360px;margin:0 auto;padding:14px clamp(10px,2vw,24px) 30px}
+#hud{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:12px}
+#hudTitle{display:flex;flex-direction:column;margin-right:4px}
+#hudName{font-family:var(--disp);font-weight:700;font-size:clamp(15px,2.4vw,21px);letter-spacing:.1em;color:var(--ember3)}
+#hudKind{font-family:var(--mono);font-size:9px;letter-spacing:.22em;color:var(--dim);margin-top:2px}
+.hstat{font-family:var(--mono);font-size:11px;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:7px 11px}
+.hstat b{color:var(--ink);font-size:13px}
+.hstat.hint b{color:var(--cyan)}.hstat.diff b{color:var(--ember3)}.hstat.sol b{color:var(--magenta)}
+.hstat.seamless{color:#fca5a5;border-color:rgba(239,68,68,.5);background:rgba(239,68,68,.09);font-weight:700;letter-spacing:.12em;font-size:10px}
+#dossierBtn{margin-left:auto}
+#gameGrid{display:grid;grid-template-columns:1fr 316px;gap:16px;align-items:start}
+@media(max-width:980px){#gameGrid{grid-template-columns:1fr}}
+#boardWrap{position:relative;border-radius:var(--rad);border:1px solid var(--line);overflow:hidden;
+  background:radial-gradient(120% 120% at 50% 0%,#10162a 0%,var(--bg2) 70%);
+  min-height:340px;height:calc(100vh - var(--topbar) - 190px);max-height:760px;box-shadow:inset 0 0 80px rgba(0,0,0,.5),var(--shadow)}
+@media(max-width:980px){#boardWrap{height:min(62vh,540px);min-height:300px}}
+#board{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;display:block}
+#boardMsg{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);max-width:92%;font-family:var(--mono);font-size:11px;
+  color:var(--muted);background:rgba(10,13,20,.87);border:1px solid var(--line);border-radius:99px;padding:7px 16px;
+  pointer-events:none;transition:all .25s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;backdrop-filter:blur(6px)}
+#boardMsg.good{color:var(--acid);border-color:rgba(163,230,53,.45)}
+#boardMsg.bad{color:var(--red);border-color:rgba(239,68,68,.5)}
+#boardMsg.warn{color:var(--gold);border-color:rgba(251,191,36,.45)}
+#sideCol{display:flex;flex-direction:column;gap:14px}
+#trayPanel .trayhead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
+#trayLeft{font-family:var(--mono);font-size:10px;color:var(--cyan);letter-spacing:.14em;font-weight:700}
+#tray{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:9px;max-height:296px;overflow-y:auto;padding:3px}
+@media(max-width:980px){#tray{max-height:190px}}
+.shardBtn{position:relative;border-radius:10px;border:1.5px solid var(--line);background:var(--bg2);cursor:grab;
+  aspect-ratio:1;display:flex;align-items:center;justify-content:center;transition:all .15s;padding:5px}
+.shardBtn canvas{width:100%;height:100%;pointer-events:none}
+.shardBtn:hover{border-color:var(--line2);transform:translateY(-2px)}
+.shardBtn.sel{border-color:var(--ember);box-shadow:0 0 0 2px rgba(255,159,28,.35),0 0 18px rgba(255,159,28,.35);background:rgba(255,159,28,.07)}
+.shardBtn.spent{opacity:.28;cursor:default;filter:saturate(.2)}
+.shardBtn.spent::after{content:'✓';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--acid);font-size:20px;font-weight:700}
+.shardBtn .sn{position:absolute;top:2px;left:5px;font-family:var(--mono);font-size:8px;color:var(--dim);pointer-events:none}
+.shardBtn .sc{position:absolute;bottom:2px;right:5px;font-family:var(--mono);font-size:8px;color:var(--dim);pointer-events:none}
+#controls{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ctl{font-family:var(--ui);font-weight:700;font-size:10.5px;letter-spacing:.08em;color:var(--ink);background:var(--surface2);
+  border:1px solid var(--line2);border-radius:10px;padding:10px 6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;transition:all .15s}
+.ctl .ci{font-size:16px}
+.ctl kbd{font-family:var(--mono);font-size:8.5px;color:var(--dim);border:1px solid var(--line);border-radius:4px;padding:0 4px;background:var(--bg2)}
+.ctl:hover{border-color:var(--ember);color:var(--ember3);transform:translateY(-2px)}
+.ctl:active{transform:scale(.95)}
+.ctl.wide{grid-column:span 3;flex-direction:row;justify-content:center;gap:8px}
+.ctl.danger:hover{border-color:var(--red);color:var(--red)}
+#termsPanel{display:none}#termsPanel.on{display:block}
+.term{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg2);margin-bottom:7px;transition:all .25s}
+.term .tg{font-family:var(--mono);font-weight:700;font-size:12px;width:34px;height:34px;flex:none;border-radius:8px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line2);color:var(--muted);background:var(--surface)}
+.term .tt{font-size:11px;line-height:1.45;color:var(--muted)}
+.term .tt b{color:var(--ink);display:block;font-size:10.5px;letter-spacing:.1em}
+.term.ok{border-color:rgba(163,230,53,.5);background:rgba(163,230,53,.06)}
+.term.ok .tg{color:var(--acid);border-color:rgba(163,230,53,.5)}
+.term.bad{border-color:rgba(239,68,68,.55);background:rgba(239,68,68,.07);animation:shake .3s}
+.term.bad .tg{color:var(--red);border-color:rgba(239,68,68,.55)}
+@keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+#legend{font-size:10.5px;color:var(--dim);line-height:1.7}
+#legend .k{font-weight:700}
+#legend .k.mag{color:var(--magenta)}#legend .k.cyn{color:var(--cyan)}#legend .k.vio{color:#b79df7}#legend .k.acd{color:var(--acid)}#legend .k.red{color:#fca5a5}
+#ghost{position:fixed;z-index:90;pointer-events:none;display:none;filter:drop-shadow(0 10px 20px rgba(0,0,0,.6));opacity:.92}
+.modal{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;padding:18px}
+.modal.on{display:flex}
+.modal .scrim{position:absolute;inset:0;background:rgba(5,7,12,.78);backdrop-filter:blur(8px);animation:fadeIn .25s}
+@keyframes fadeIn{from{opacity:0}}
+.modal .box{position:relative;width:min(620px,100%);max-height:86vh;overflow-y:auto;border-radius:18px;
+  background:linear-gradient(170deg,var(--surface2),var(--surface));border:1px solid var(--line2);
+  padding:30px clamp(20px,4vw,36px);box-shadow:0 30px 90px rgba(0,0,0,.8);animation:boxIn .32s cubic-bezier(.2,.9,.25,1)}
+@keyframes boxIn{from{opacity:0;transform:translateY(26px) scale(.96)}}
+.modal .box h3{font-family:var(--disp);font-weight:900;font-size:24px;letter-spacing:.12em;color:var(--ember3);margin-bottom:4px}
+.modal .box .mk{font-family:var(--mono);font-size:9.5px;letter-spacing:.3em;color:var(--dim);margin-bottom:18px}
+.manual p{font-size:13px;line-height:1.7;color:var(--muted);margin-bottom:11px}
+.manual b{color:var(--ink)}
+.manual .hl-mag{color:var(--magenta);font-weight:700}.manual .hl-cyn{color:var(--cyan);font-weight:700}
+.manual .hl-vio{color:#b79df7;font-weight:700}.manual .hl-acd{color:var(--acid);font-weight:700}
+.manual .hl-emb{color:var(--ember3);font-weight:700}.manual .hl-red{color:#fca5a5;font-weight:700}
+.manual kbd{font-family:var(--mono);font-size:10.5px;background:var(--bg2);border:1px solid var(--line2);border-radius:5px;padding:1px 6px;color:var(--ink)}
+.modal .closebtn{margin-top:18px;width:100%}
+#dossierGrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:6px}
+#dossierGrid .fact .fv{font-size:14px}
+#dossierNotes{margin-top:14px;font-size:12px;color:var(--muted);line-height:1.6;border-left:3px solid var(--cyan);padding:8px 12px;background:rgba(34,211,238,.05);border-radius:0 8px 8px 0}
+#dossierTerms{margin-top:14px}
+#completeModal .box{text-align:center;width:min(480px,100%)}
+#compTitle{font-family:var(--disp);font-weight:900;font-size:clamp(28px,6vw,40px);letter-spacing:.14em;
+  background:linear-gradient(110deg,var(--ember3),var(--ember),var(--magenta));-webkit-background-clip:text;background-clip:text;color:transparent;animation:heroIn .6s both}
+#compSub{font-family:var(--mono);font-size:10px;letter-spacing:.3em;color:var(--cyan);margin-top:6px}
+#compStars{font-size:44px;margin:18px 0 6px;letter-spacing:.2em}
+#compStars .st{display:inline-block;color:var(--line2)}
+#compStars .st.lit{color:var(--gold);text-shadow:0 0 24px rgba(251,191,36,.8);animation:starPop .5s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes starPop{from{transform:scale(0) rotate(-40deg)}}
+#compStats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:18px 0}
+#compStats .fact{text-align:center}
+#compBtns{display:flex;gap:9px;margin-top:8px}
+#compBtns .btn{flex:1}
+#toasts{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:120;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:min(480px,92vw)}
+.toast{font-family:var(--mono);font-size:11.5px;font-weight:700;padding:11px 18px;border-radius:11px;background:rgba(14,18,32,.95);
+  border:1px solid var(--line2);color:var(--ink);box-shadow:var(--shadow);animation:toastIn .3s cubic-bezier(.2,.9,.25,1);backdrop-filter:blur(8px);text-align:center;max-width:100%}
+.toast.ok{border-color:rgba(163,230,53,.55);color:var(--acid)}
+.toast.bad{border-color:rgba(239,68,68,.6);color:var(--red)}
+.toast.warn{border-color:rgba(251,191,36,.55);color:var(--gold)}
+.toast.info{border-color:rgba(34,211,238,.5);color:var(--cyan)}
+.toast.out{animation:toastOut .3s forwards}
+@keyframes toastIn{from{opacity:0;transform:translateY(16px) scale(.9)}}
+@keyframes toastOut{to{opacity:0;transform:translateY(10px) scale(.94)}}
+#forgeOverlay{position:fixed;inset:0;z-index:110;display:none;align-items:center;justify-content:center;background:rgba(5,7,12,.85);backdrop-filter:blur(10px)}
+#forgeOverlay.on{display:flex}
+.forgeSpin{width:74px;height:74px;margin:0 auto 20px;position:relative}
+.forgeSpin i{position:absolute;inset:0;border-radius:16px;border:3px solid transparent;border-top-color:var(--ember);animation:spin 1s linear infinite}
+.forgeSpin i:nth-child(2){inset:10px;border-top-color:var(--magenta);animation-duration:.8s;animation-direction:reverse}
+.forgeSpin i:nth-child(3){inset:20px;border-top-color:var(--cyan);animation-duration:.6s}
+@keyframes spin{to{transform:rotate(360deg)}}
+#forgeOverlay .ft{font-family:var(--disp);font-weight:700;font-size:19px;letter-spacing:.24em;color:var(--ember3);text-align:center}
+#forgeOverlay .fs{font-family:var(--mono);font-size:10.5px;color:var(--dim);letter-spacing:.14em;margin-top:8px;text-align:center}
+@media(max-width:640px){
+  .navbtn .nlabel{display:none}.navbtn{padding:8px 10px}#logo .sub{display:none}#soundBtn .slabel{display:none}
+  #hud .hstat{padding:5px 8px;font-size:10px}#compStats{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+<script src="arcade-cloud-save.js" data-game-id="shardlock"></script>
+</head>
+<body>
+<div id="bgWrap"><div class="aurora a1"></div><div class="aurora a2"></div><div class="aurora a3"></div></div>
+<canvas id="bgShards"></canvas><div id="grain"></div>
+
+<header id="topbar">
+  <div id="logo" title="Back to menu">
+    <svg class="mark" viewBox="0 0 32 32"><defs><linearGradient id="lgm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc857"/><stop offset="1" stop-color="#ff6b35"/></linearGradient></defs><path d="M4 4h10v6h6V4h8v10h-6v6h6v8H18v-6h-6v6H4V18h6v-6H4z" fill="url(#lgm)"/><rect x="13" y="13" width="6" height="6" fill="#0a0d14"/><rect x="14.5" y="14.5" width="3" height="3" fill="#22d3ee"/></svg>
+    <div><div class="word">SHARDLOCK</div><div class="sub">FORGE · TIERS · VAULT</div></div>
+  </div>
+  <nav id="nav">
+    <button class="navbtn" data-nav="forge"><span class="ico">⚒</span><span class="nlabel">FORGE LAB</span></button>
+    <button class="navbtn" data-nav="tiers"><span class="ico">▦</span><span class="nlabel">TIERS</span></button>
+    <button class="navbtn" data-nav="vault"><span class="ico">◈</span><span class="nlabel">THE VAULT</span></button>
+  </nav>
+  <button id="soundBtn" title="Toggle all sound"><span id="soundIco">🔊</span><span class="slabel" id="soundLabel">SOUND ON</span></button>
+  <button id="helpBtn" title="Field manual">?</button>
+</header>
+
+<main id="app">
+  <section class="screen on" id="screen-menu">
+    <div id="menuHero">
+      <h1>SHARDLOCK</h1>
+      <div class="tag">SEAL EVERY LOCK. SHARE EVERY SHARD.</div>
+      <p class="lede">Rotate and mirror polyomino shards to fill every silhouette — <b>each shard is spent once</b>. The ladder climbs by <b>taking help away</b>: walls vanish, engravings thin out, fields tear open. The top tiers are <b>seamless</b> — one open field, no walls, nothing told to you.</p>
+      <div class="chips">
+        <span class="chip c-ember">9 TIERS · 360+ PUZZLES</span>
+        <span class="chip c-mag">8 HAND-DRAWN VAULT CUTS</span>
+        <span class="chip c-red">FEWER LOCKS = HARDER</span>
+        <span class="chip c-cyan">◈ SIGILS</span>
+        <span class="chip c-acid">⬢ COVENANT TERMS</span>
+      </div>
+    </div>
+    <div id="menuCards">
+      <button class="mcard forge" data-nav="forge"><div class="mico">⚒</div><h3>FORGE LAB</h3><div class="msub">BUILD ANY CUT · PLAY IT INSTANTLY</div>
+        <p>Every dial is live, including a difficulty read-out that rises as you <b>remove</b> locks and engravings. The forge balances the budget, tears the voids, seals to your target with the fewest possible sigils, then measures the result.</p><span class="go">ENTER THE FORGE →</span></button>
+      <button class="mcard tiers" data-nav="tiers"><div class="mico">▦</div><h3>GENERATED TIERS</h3><div class="msub">40 PUZZLES EACH · WALLS 4 → 0</div>
+        <p>Ember hands you four chambers and six engravings. Obsidian hands you eighty-two torn cells, sixteen shards, <b>zero walls</b> and at most a pair of sigils. Difficulty is measured from real search freedom, never asserted.</p><span class="go">CLIMB THE LADDER →</span></button>
+      <button class="mcard vault" data-nav="vault"><div class="mico">◈</div><h3>THE VAULT</h3><div class="msub">HAND-DRAWN · MINIMAL ENGRAVING</div>
+        <p>Eight cuts drawn cell by cell. The Summit is now truly seamless — twenty mirror-twins roaming one open field. The Covenant is bound by seven Pips-style terms instead of sigils: the requirements <b>are</b> the deduction.</p><span class="go">OPEN THE VAULT →</span></button>
+    </div>
+    <div id="lawStrip"><div class="lawbox">
+      <h4>⚖ THE DIFFICULTY LAW — MEASURED, NOT ASSERTED</h4>
+      <div class="lawgrid">
+        <div class="law"><span class="ar" style="color:#fca5a5">↓</span><div class="lt"><b>FEWER LOCKS</b>Walls chop the field into independent little problems. Remove them and every shard can roam everywhere.</div></div>
+        <div class="law"><span class="ar" style="color:#fca5a5">↓</span><div class="lt"><b>FEWER SIGILS</b>Each engraving is a free answer. The forge now seals with the minimum it can get away with.</div></div>
+        <div class="law"><span class="ar" style="color:var(--acid)">↑</span><div class="lt"><b>MORE FREEDOM</b>Legal homes per shard, mirror-twins and orientation ambiguity — counted by the solver.</div></div>
+        <div class="law"><span class="ar" style="color:var(--acid)">↑</span><div class="lt"><b>TORN FIELDS</b>Voids delete your anchors and create parity traps no wall will warn you about.</div></div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="screen" id="screen-forge">
+    <div class="wrap">
+      <div class="shead"><div><div class="kicker">FORGE LAB</div><h2>PUZZLE FORGE</h2></div>
+        <div class="note">EVERY DIAL IS LIVE · DIFFICULTY RISES AS HELP FALLS</div></div>
+      <div id="forgeGrid">
+        <div class="panel">
+          <h4>⚒ FIELD & BUDGET</h4>
+          <div class="dial"><div class="drow"><label>FIELD WIDTH</label><output id="oWidth">11</output></div><input type="range" id="rWidth" min="6" max="13" step="1" value="11"></div>
+          <div class="dial"><div class="drow"><label>FIELD HEIGHT</label><output id="oHeight">8</output></div><input type="range" id="rHeight" min="5" max="10" step="1" value="8"></div>
+          <div class="dial"><div class="drow"><label>SHARDS</label><output id="oShards">16</output></div><input type="range" id="rShards" min="6" max="22" step="1" value="16"></div>
+          <div class="dial"><div class="drow"><label>SMALLEST SHARD</label><output id="oMin">4</output></div><input type="range" id="rMin" min="3" max="5" step="1" value="4"></div>
+          <div class="dial"><div class="drow"><label>LARGEST SHARD</label><output id="oMax">6</output></div><input type="range" id="rMax" min="4" max="7" step="1" value="6"></div>
+          <div class="dial"><div class="drow"><label>VOIDS</label><span class="hintdir">MORE = HARDER</span><output id="oVoids">4</output></div><input type="range" id="rVoids" min="0" max="10" step="1" value="4"></div>
+          <h4 style="margin-top:20px">⧉ STRUCTURE & HELP</h4>
+          <div class="dial"><div class="drow"><label>LOCKS</label><span class="hintdir" style="color:#fca5a5">FEWER = HARDER</span><output id="oLocks">1</output></div><input type="range" class="cool" id="rLocks" min="0" max="6" step="1" value="1"></div>
+          <div class="dial"><div class="drow"><label>MAX ENGRAVINGS</label><span class="hintdir" style="color:#fca5a5">FEWER = HARDER</span><output id="oSig">3</output></div><input type="range" class="cool" id="rSig" min="0" max="14" step="1" value="3"></div>
+          <div class="dial"><div class="drow"><label>ANSWER TARGET</label></div>
+            <select id="selTarget"><option value="1" selected>Exactly one solution</option><option value="2">At most two solutions</option><option value="6">A handful (≤6)</option><option value="0">Open — many answers</option></select></div>
+          <div class="togglerow"><div><div class="tl">SIGIL SEALING</div><div class="td">Allow engravings at all. Off = pure geometry, answers uncounted.</div></div><label class="toggle"><input type="checkbox" id="tSigils" checked><span class="tk"></span></label></div>
+          <div class="togglerow"><div><div class="tl">WOVEN LOCKS</div><div class="td">Overlap two locks — shards must fit the intersection. Needs 2+ locks.</div></div><label class="toggle"><input type="checkbox" id="tWoven"><span class="tk"></span></label></div>
+          <div class="togglerow"><div><div class="tl">HARDEN (RETRY CUTS)</div><div class="td">Forge several partitions, keep the one needing least help.</div></div><label class="toggle"><input type="checkbox" id="tHarden" checked><span class="tk"></span></label></div>
+          <div class="dial" style="margin-top:14px"><div class="drow"><label>SEED</label></div><input class="seedinput" type="number" id="inSeed" value="20261127" min="1" max="999999999"></div>
+          <div id="forgeActions">
+            <button class="btn ghost" id="btnRandom" type="button">🎲 RANDOMISE</button>
+            <button class="btn ghost" id="btnDefaults" type="button">↺ DEFAULTS</button>
+            <button class="btn primary" id="btnForge" type="button">⚒ FORGE & PLAY</button>
+          </div>
+        </div>
+        <div class="panel" id="forgePreviewPanel">
+          <h4>⌖ LIVE PREVIEW</h4>
+          <canvas id="forgePreview" height="300"></canvas>
+          <div class="meter"><div class="mrow"><span>SHARD AREA vs FIELD</span><b id="areaLabel">—</b></div>
+            <div class="mbar"><div class="fill" id="areaFill" style="width:50%;background:var(--acid)"></div></div></div>
+          <div id="diffBox">
+            <div class="dhead"><span>ESTIMATED DIFFICULTY</span><b id="dNum">0</b></div>
+            <div class="dbar"><i id="dFill"></i></div>
+            <div class="dchips">
+              <span class="dchip">FREEDOM <b id="cFreedom">—</b></span>
+              <span class="dchip">WALLS <b id="cWalls">—</b></span>
+              <span class="dchip">ENGRAVINGS <b id="cHints">—</b></span>
+              <span class="dchip">VOIDS <b id="cVoids">—</b></span>
+            </div>
+            <p id="dExplain">Drag LOCKS toward 0 and watch difficulty climb — walls are help, not hazard.</p>
+          </div>
+          <div id="forgeFacts">
+            <div class="fact"><div class="fk">FIELD CELLS</div><div class="fv" id="fCells">84</div></div>
+            <div class="fact"><div class="fk">SHARD RANGE</div><div class="fv" id="fRange">64–96</div></div>
+            <div class="fact"><div class="fk">AVG SHARD</div><div class="fv" id="fAvg">5.3</div></div>
+            <div class="fact"><div class="fk">STRUCTURE</div><div class="fv" id="fStruct">SEAMLESS</div></div>
+          </div>
+          <div id="forgeMsg" class="ok">Budget fits.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" id="screen-tiers">
+    <div class="wrap">
+      <div class="shead"><div><div class="kicker">GENERATED TIERS</div><h2>THE LADDER</h2></div>
+        <div class="note">LOCKS 4 → 0 · ENGRAVINGS 6 → 2 · VOIDS 0 → 7</div></div>
+      <div class="cardgrid" id="tierGrid"></div>
+    </div>
+  </section>
+
+  <section class="screen" id="screen-levels">
+    <div class="wrap">
+      <div class="shead"><div><div class="kicker" id="levelsKicker">TIER</div><h2 id="levelsTitle">PUZZLES</h2></div>
+        <div class="headbtns"><button class="backbtn hot" id="btnForgeAll">⚙ FORGE ALL</button><button class="backbtn" data-nav="tiers">← TIERS</button></div></div>
+      <div id="genBar"><i></i></div>
+      <div id="levelGrid"></div>
+      <button class="backbtn hot" id="btnGenerateMore" type="button">＋ GENERATE MORE · 40</button>
+    </div>
+  </section>
+
+  <section class="screen" id="screen-vault">
+    <div class="wrap">
+      <div class="shead"><div><div class="kicker">THE VAULT</div><h2>HAND-DRAWN CUTS</h2></div>
+        <div class="note">MINIMAL ENGRAVING · <span style="color:#fca5a5">SUMMIT IS SEAMLESS</span> · <span style="color:var(--acid)">VIII IS BOUND BY TERMS</span></div></div>
+      <div class="cardgrid" id="vaultGrid"></div>
+    </div>
+  </section>
+
+  <section class="screen" id="screen-game">
+    <div id="gameWrap">
+      <div id="hud">
+        <button class="backbtn" id="gameBack">← BACK</button>
+        <div id="hudTitle"><div id="hudName">—</div><div id="hudKind">—</div></div>
+        <span class="hstat">MOVES <b id="hMoves">0</b>/<span id="hPar">0</span></span>
+        <span class="hstat">TIME <b id="hTime">0:00</b></span>
+        <span class="hstat hint">HINTS <b id="hHints">0</b></span>
+        <span class="hstat hint">PROBES <b id="hProbes">0</b></span>
+        <span class="hstat diff">DIFFICULTY <b id="hDiff">0</b></span>
+        <span class="hstat sol">SOLUTIONS <b id="hSol">?</b></span>
+        <span class="hstat seamless" id="hSeamless" style="display:none">SEAMLESS · NO WALLS</span>
+        <button class="btn ghost" id="dossierBtn" type="button">▤ DOSSIER</button>
+      </div>
+      <div id="gameGrid">
+        <div id="boardWrap"><canvas id="board"></canvas><div id="boardMsg">Drag a shard, or tap it then tap a cell.</div></div>
+        <div id="sideCol">
+          <div class="panel" id="trayPanel"><div class="trayhead"><h4 style="margin:0">SHARD TRAY</h4><span id="trayLeft">0 LEFT</span></div><div id="tray"></div></div>
+          <div class="panel"><h4>CONTROLS</h4>
+            <div id="controls">
+              <button class="ctl" id="ctlRotate"><span class="ci">⟳</span>ROTATE<kbd>R</kbd></button>
+              <button class="ctl" id="ctlMirror"><span class="ci">⇋</span>MIRROR<kbd>F</kbd></button>
+              <button class="ctl" id="ctlUndo"><span class="ci">↩</span>UNDO<kbd>Z</kbd></button>
+              <button class="ctl danger" id="ctlReset"><span class="ci">✕</span>RESET</button>
+              <button class="ctl" id="ctlHint"><span class="ci">◈</span>HINT<kbd>H</kbd></button>
+              <button class="ctl" id="ctlProbe"><span class="ci">⌖</span>PROBE<kbd>P</kbd></button>
+              <button class="ctl wide danger" id="ctlRestart"><span class="ci">↻</span>RESTART PUZZLE</button>
+            </div>
+          </div>
+          <div class="panel" id="termsPanel"><h4>⬢ COVENANT TERMS</h4><div id="termsList"></div></div>
+          <div class="panel"><h4>FIELD NOTES</h4>
+            <div id="legend">
+              <span class="k red">No walls?</span> Every shard may roam the whole field. That is the hard part.<br>
+              <span class="k mag">◈ Sigils</span> accept only the engraved shard — free information, sparingly given.<br>
+              <span class="k cyn">⧉ Lock walls</span> — a shard may never cross one.<br>
+              <span class="k vio">Woven locks</span> — fit inside the intersection.<br>
+              <span class="k acd">⬢ Terms</span> — green satisfied, red broken. ▨ Voids are holes.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<canvas id="ghost" width="140" height="140"></canvas>
+
+<div class="modal" id="howModal"><div class="scrim" data-close></div><div class="box">
+  <h3>FIELD MANUAL</h3><div class="mk">HOW TO PLAY</div>
+  <div class="manual">
+    <p><b>Goal:</b> cover every field cell using every shard in the tray. Shards never overlap, never cover voids.</p>
+    <p><b>Shared tray:</b> each shard is spent once. Spend it wrong and another region becomes impossible.</p>
+    <p><b>Move:</b> drag a shard onto the field, or tap it then tap a cell. <kbd>R</kbd> rotates, <kbd>F</kbd> mirrors, <kbd>Z</kbd> undoes. Tap a placed shard to reclaim it.</p>
+    <p><span class="hl-red">Why fewer locks is harder:</span> a lock wall tells you which chamber a shard belongs to, splitting one big problem into several small ones. With <b>zero locks</b> the field is seamless and every shard competes for every cell. The ladder therefore <b>removes</b> walls as you climb: 4 → 3 → 2 → 1 → 0.</p>
+    <p><span class="hl-mag">◈ Sigils</span> are free answers, so the higher tiers get fewer of them. The forge seals each cut with the <b>minimum</b> engravings that still pin the answer, choosing the pin that kills the most alternatives.</p>
+    <p><span class="hl-cyn">⧉ Lock walls:</span> never straddle one. <span class="hl-vio">Woven locks</span> overlap — a shard there must fit inside the intersection.</p>
+    <p><span class="hl-acd">⬢ Covenant terms</span> (Vault VIII): <b>ONE HOUSE</b>, <b>EXACTLY N</b>, <b>AT LEAST N</b>, <b>TWIN BOND</b>, <b>ESTRANGED</b>. Green satisfied, red broken; all must hold to seal.</p>
+    <p><b>⌖ Probe</b> asks whether your placements can still be completed. <b>◈ Hint</b> seats one correct shard. <b>Stars:</b> near par, no hints, no probes.</p>
+    <p><span class="hl-emb">Difficulty is measured:</span> legal homes per shard, forced shards, wall density, mirror-twins, engravings and the solver's own search effort.</p>
+  </div>
+  <button class="btn primary closebtn" data-close>GOT IT</button>
+</div></div>
+
+<div class="modal" id="dossierModal"><div class="scrim" data-close></div><div class="box">
+  <h3>DOSSIER</h3><div class="mk">MEASURED · NOT ASSERTED</div>
+  <div id="dossierGrid"></div><div id="dossierTerms"></div><div id="dossierNotes"></div>
+  <button class="btn closebtn" data-close>CLOSE</button>
+</div></div>
+
+<div class="modal" id="completeModal"><div class="scrim"></div><div class="box">
+  <div id="compTitle">LOCKS SEALED</div><div id="compSub">COMPLETE</div>
+  <div id="compStars"><span class="st">★</span><span class="st">★</span><span class="st">★</span></div>
+  <div id="compStats"></div>
+  <div id="compBtns"><button class="btn" id="compReplay">↻ REPLAY</button><button class="btn" id="compLevels">▦ LEVELS</button><button class="btn primary" id="compNext">NEXT →</button></div>
+</div></div>
+
+<div id="forgeOverlay"><div><div class="forgeSpin"><i></i><i></i><i></i></div><div class="ft">FORGING</div><div class="fs" id="forgeOverlaySub">PARTITIONING THE FIELD…</div></div></div>
+<div id="toasts"></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const now=()=>performance.now();
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const fmtTime=s=>{s=Math.floor(s);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+const SHARD_HUES=["#ff9f1c","#22d3ee","#f43f7f","#a3e635","#8b5cf6","#38bdf8","#fb7185","#2dd4bf","#fbbf24","#c084fc","#f97316","#4ade80","#e879f9","#60a5fa","#facc15","#34d399","#ff6b6b","#7dd3fc","#d9f99d","#fda4af","#a78bfa","#fcd34d"];
+const LOCK_HUES=["#22d3ee","#8b5cf6","#ff9f1c","#2dd4bf","#f43f7f","#38bdf8"];
+const TERM_STYLE={mono:{g:"⬢",c:"#a3e635"},exact:{g:"=",c:"#38bdf8"},atleast:{g:"≥",c:"#fbbf24"},twins:{g:"∞",c:"#f43f7f"},estranged:{g:"≠",c:"#c084fc"}};
+
+const store={data:{stars:{},sound:true,forge:null},
+  load(){try{const r=localStorage.getItem("shardlock.v3");if(r)this.data=Object.assign(this.data,JSON.parse(r));}catch(e){}},
+  save(){try{localStorage.setItem("shardlock.v3",JSON.stringify(this.data));}catch(e){}}};
+store.load();
+
+const AudioSys={ctx:null,master:null,on:store.data.sound!==false,
+  ensure(){if(this.ctx)return;try{
+    this.ctx=new (window.AudioContext||window.webkitAudioContext)();
+    this.master=this.ctx.createGain();this.master.gain.value=this.on?0.9:0;this.master.connect(this.ctx.destination);
+    const amb=this.ctx.createGain();amb.gain.value=0.026;amb.connect(this.master);
+    const o1=this.ctx.createOscillator(),o2=this.ctx.createOscillator(),lfo=this.ctx.createOscillator(),lg=this.ctx.createGain();
+    o1.type="sine";o1.frequency.value=55;o2.type="sine";o2.frequency.value=82.5;o2.detune.value=6;
+    lfo.frequency.value=0.07;lg.gain.value=0.011;lfo.connect(lg);lg.connect(amb.gain);
+    o1.connect(amb);o2.connect(amb);o1.start();o2.start();lfo.start();
+  }catch(e){}},
+  setOn(v){this.on=v;store.data.sound=v;store.save();if(this.master)this.master.gain.linearRampToValueAtTime(v?0.9:0,this.ctx.currentTime+0.15);updateSoundBtn();},
+  tone(f,d,type,vol,when=0,slide=0){if(!this.ctx||!this.on)return;const t=this.ctx.currentTime+when;
+    const o=this.ctx.createOscillator(),g=this.ctx.createGain();o.type=type;o.frequency.setValueAtTime(f,t);
+    if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(20,f+slide),t+d);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+0.008);g.gain.exponentialRampToValueAtTime(0.0001,t+d);
+    o.connect(g);g.connect(this.master);o.start(t);o.stop(t+d+0.05);},
+  place(n){this.tone(300+n*40,0.16,"triangle",0.16);this.tone(600+n*60,0.1,"sine",0.07,0.02);},
+  reclaim(){this.tone(180,0.14,"triangle",0.12,0,-60);},
+  rotate(){this.tone(760,0.05,"square",0.045);},
+  invalid(){this.tone(120,0.18,"sawtooth",0.09,0,-30);},
+  hint(){this.tone(880,0.3,"sine",0.08);this.tone(1320,0.35,"sine",0.05,0.08);},
+  probe(ok){ok?(this.tone(520,0.2,"sine",0.09),this.tone(780,0.25,"sine",0.07,0.1)):this.tone(150,0.3,"sawtooth",0.09,0,-40);},
+  click(){this.tone(500,0.04,"square",0.03);},
+  forge(){this.tone(220,0.4,"triangle",0.12);this.tone(330,0.4,"triangle",0.1,0.1);this.tone(440,0.5,"triangle",0.1,0.2);},
+  win(){[523,659,784,1046,1318].forEach((f,i)=>this.tone(f,0.5,"triangle",0.12,i*0.09));this.tone(2093,0.8,"sine",0.05,0.5);}};
+function updateSoundBtn(){const b=$("#soundBtn");b.classList.toggle("off",!AudioSys.on);$("#soundIco").textContent=AudioSys.on?"🔊":"🔇";$("#soundLabel").textContent=AudioSys.on?"SOUND ON":"SOUND OFF";}
+$("#soundBtn").addEventListener("click",()=>{AudioSys.ensure();AudioSys.setOn(!AudioSys.on);AudioSys.click();});
+window.addEventListener("pointerdown",()=>{AudioSys.ensure();if(AudioSys.ctx&&AudioSys.ctx.state==="suspended")AudioSys.ctx.resume();},{passive:true});
+function toast(msg,type="info",dur=2600){const t=document.createElement("div");t.className="toast "+type;t.textContent=msg;$("#toasts").appendChild(t);
+  setTimeout(()=>{t.classList.add("out");setTimeout(()=>t.remove(),320);},dur);while($("#toasts").children.length>3)$("#toasts").firstChild.remove();}
+
+/* ---------- geometry ---------- */
+function normCells(cells){const mr=Math.min(...cells.map(c=>c[0])),mc=Math.min(...cells.map(c=>c[1]));
+  return cells.map(([r,c])=>[r-mr,c-mc]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);}
+const cellsKey=cs=>cs.map(c=>c[0]+","+c[1]).join(";");
+function variantsOf(shape){const seen=new Map(),out=[];
+  for(let m=0;m<2;m++)for(let rot=0;rot<4;rot++){let cs=shape.map(([r,c])=>[r,c]);
+    if(m)cs=cs.map(([r,c])=>[r,-c]);for(let k=0;k<rot;k++)cs=cs.map(([r,c])=>[c,-r]);
+    cs=normCells(cs);const key=cellsKey(cs);if(!seen.has(key)){seen.set(key,out.length);out.push(cs);}}
+  return{list:out,map:seen};}
+function freeKeyOf(shape){return variantsOf(shape).list.map(cellsKey).sort()[0];}
+function transformVariant(vc,mode){return cellsKey(normCells(vc.map(([r,c])=>mode==="rot"?[c,-r]:[r,-c])));}
+function nbrsOf(c,w,h){const r=(c/w)|0,cc=c%w,out=[];
+  if(r>0)out.push(c-w);if(r<h-1)out.push(c+w);if(cc>0)out.push(c-1);if(cc<w-1)out.push(c+1);return out;}
+
+/* ---------- puzzle builder ---------- */
+let PUID=0;
+function buildPuzzle(raw){
+  const w=raw.w,h=raw.h,N=w*h;
+  const field=new Uint8Array(N).fill(1);
+  const voidSet=new Set((raw.voids||[]).map(([r,c])=>r*w+c));
+  voidSet.forEach(i=>field[i]=0);
+  const shards=raw.shards.map((s,i)=>{const shape=normCells(s.cells),v=variantsOf(shape);
+    const home=s.cells.map(([r,c])=>r*w+c);
+    return{id:i,shape,variants:v.list,variantMap:v.map,freeKey:freeKeyOf(shape),color:SHARD_HUES[i%SHARD_HUES.length],
+      home,homeSet:new Set(home),size:shape.length,rotMap:[],mirMap:[]};});
+  shards.forEach(s=>s.variants.forEach((vc,vi)=>{s.rotMap[vi]=s.variantMap.get(transformVariant(vc,"rot"));s.mirMap[vi]=s.variantMap.get(transformVariant(vc,"mir"));}));
+  const sig=new Int32Array(N);
+  const locks=(raw.locks||[]).map((L,li)=>{const set=new Set();L.shards.forEach(si=>shards[si].home.forEach(c=>set.add(c)));
+    set.forEach(c=>sig[c]|=(1<<li));return{id:li,cells:set,color:LOCK_HUES[li%LOCK_HUES.length]};});
+  const sigils=(raw.sigils||[]).map(s=>({cell:s.cell[0]*w+s.cell[1],shard:s.shard,freeKey:shards[s.shard].freeKey}));
+  const ownerHome=new Int16Array(N).fill(-1);shards.forEach(s=>s.home.forEach(c=>ownerHome[c]=s.id));
+  const terms=(raw.terms||[]).map((t,ti)=>{const cells=t.cells.map(([r,c])=>r*w+c);
+    const distinct=new Set(cells.map(c=>ownerHome[c]));let n=t.n;
+    if(t.type==="exact"||t.type==="atleast")n=distinct.size;
+    const st=TERM_STYLE[t.type];let label,body;
+    if(t.type==="mono"){label="ONE HOUSE";body="A single shard must cover this whole region alone.";}
+    else if(t.type==="exact"){label="EXACTLY "+n;body="Exactly "+n+" distinct shards must touch this region.";}
+    else if(t.type==="atleast"){label="AT LEAST "+n;body="At least "+n+" distinct shards must touch this region.";}
+    else if(t.type==="twins"){label="TWIN BOND";body="Both marked cells must belong to the same shard.";}
+    else{label="ESTRANGED";body="The two marked cells must belong to different shards.";}
+    return{id:ti,type:t.type,cells,cellSet:new Set(cells),n,glyph:st.g,color:st.c,label,body};});
+  const pz={uid:++PUID,w,h,N,field,voidSet,shards,locks,sig,sigils,terms,name:raw.name||"CUT",kind:raw.kind||"forge",
+    id:raw.id||("p"+PUID),notes:raw.notes||"",seed:raw.seed||0,difficulty:0,par:0,solutionCount:null,capped:false,
+    metrics:null,sealed:false,tierIndex:raw.tierIndex,vaultIndex:raw.vaultIndex,levelIndex:raw.levelIndex,desc:raw.desc||""};
+  const gmap=new Map();
+  shards.forEach(s=>{if(!gmap.has(s.freeKey))gmap.set(s.freeKey,{key:s.freeKey,members:[],placements:[],byKey:new Map()});gmap.get(s.freeKey).members.push(s.id);});
+  pz.groups=Array.from(gmap.values());pz.shardGroup=new Array(shards.length);
+  pz.groups.forEach((g,gi)=>g.members.forEach(m=>pz.shardGroup[m]=gi));
+  buildPlacements(pz);
+  pz.par=shards.length+Math.ceil(shards.length/3);
+  return pz;
+}
+function maskOf(cells,words){const m=new Uint32Array(words);cells.forEach(c=>m[c>>5]|=(1<<(c&31)));return m;}
+function buildPlacements(pz){
+  const{w,h,N,field,sig,sigils,terms,groups}=pz;
+  const words=Math.ceil(N/32);pz.words=words;
+  const cellPl=Array.from({length:N},()=>[]);
+  const monoT=terms.filter(t=>t.type==="mono"),twinT=terms.filter(t=>t.type==="twins"),estrT=terms.filter(t=>t.type==="estranged");
+  groups.forEach((g,gi)=>{
+    const proto=pz.shards[g.members[0]];g.placements=[];g.byKey=new Map();g.byCells=new Map();
+    proto.variants.forEach((vc,vi)=>{
+      const maxR=Math.max(...vc.map(c=>c[0])),maxC=Math.max(...vc.map(c=>c[1]));
+      for(let ar=0;ar<=h-1-maxR;ar++)for(let ac=0;ac<=w-1-maxC;ac++){
+        const cells=vc.map(([r,c])=>(r+ar)*w+(c+ac));let ok=true;
+        for(const c of cells)if(!field[c]){ok=false;break;}
+        if(!ok)continue;
+        const s0=sig[cells[0]];
+        for(const c of cells)if(sig[c]!==s0){ok=false;break;}
+        if(!ok)continue;
+        for(const sg of sigils)if(cells.includes(sg.cell)&&sg.freeKey!==g.key){ok=false;break;}
+        if(!ok)continue;
+        const cset=new Set(cells);
+        for(const t of monoT){let touch=0;for(const c of t.cells)if(cset.has(c))touch++;if(touch>0&&touch<t.cells.length){ok=false;break;}}
+        if(!ok)continue;
+        for(const t of twinT){if(cset.has(t.cells[0])!==cset.has(t.cells[1])){ok=false;break;}}
+        if(!ok)continue;
+        for(const t of estrT)if(cset.has(t.cells[0])&&cset.has(t.cells[1])){ok=false;break;}
+        if(!ok)continue;
+        const p={g:gi,v:vi,ar,ac,cells,cellSet:cset,mask:maskOf(cells,words),idx:g.placements.length};
+        g.placements.push(p);g.byKey.set(vi+":"+ar+":"+ac,p);
+        g.byCells.set(cells.slice().sort((a,b)=>a-b).join(","),p);cells.forEach(c=>cellPl[c].push(p));
+      }});
+  });
+  pz.cellPl=cellPl;
+  pz.cellOrder=[];for(let i=0;i<N;i++)if(field[i])pz.cellOrder.push(i);
+  pz.cellOrder.sort((a,b)=>cellPl[a].length-cellPl[b].length);
+}
+
+/* ---------- solver (MRV) ---------- */
+function solve(pz,opts={}){
+  const cap=opts.cap||2,budget=opts.budget||120000,fixed=opts.fixed||null,canonical=!fixed;
+  const G=pz.groups.length,words=pz.words,N=pz.N;
+  const occ=new Uint32Array(words),owner=new Int16Array(N).fill(-1);
+  const gNext=new Int16Array(G),gLast=new Int32Array(G).fill(-1);
+  const used=new Uint8Array(pz.shards.length),itemPl=new Int32Array(pz.shards.length).fill(-1);
+  const total=pz.shards.length,order=pz.cellOrder;
+  let placed=0,nodes=0,count=0,aborted=false;const sols=[];
+  const dyn=pz.terms.filter(t=>t.type==="exact"||t.type==="atleast"||t.type==="estranged");
+  function firstUnused(gi){for(const m of pz.groups[gi].members)if(!used[m])return m;return -1;}
+  function freeMask(m){for(let k=0;k<words;k++)if(m[k]&occ[k])return false;return true;}
+  function termsOk(p,item){
+    for(const t of dyn){
+      if(t.type==="estranged"){const a=t.cells[0],b=t.cells[1];
+        if(p.cellSet.has(a)&&owner[b]===item)return false;if(p.cellSet.has(b)&&owner[a]===item)return false;continue;}
+      let distinct=0,empty=0;const seen=new Set();
+      for(const c of t.cells){const o=owner[c];if(o>=0){if(!seen.has(o)){seen.add(o);distinct++;}}else if(!p.cellSet.has(c))empty++;}
+      if(!seen.has(item)){for(const c of t.cells)if(p.cellSet.has(c)){distinct++;break;}}
+      if(t.type==="exact"&&distinct>t.n)return false;
+      if(distinct+empty<t.n)return false;
+    }
+    return true;
+  }
+  function viable(p){
+    const gi=p.g;
+    if(canonical){const ms=pz.groups[gi].members;if(gNext[gi]>=ms.length)return false;if(p.idx<=gLast[gi])return false;}
+    else if(firstUnused(gi)<0)return false;
+    return freeMask(p.mask);
+  }
+  function apply(p,it){for(let k=0;k<words;k++)occ[k]|=p.mask[k];p.cells.forEach(c=>owner[c]=it);used[it]=1;itemPl[it]=p.idx;placed++;}
+  function unapply(p,it){for(let k=0;k<words;k++)occ[k]&=~p.mask[k];p.cells.forEach(c=>owner[c]=-1);used[it]=0;itemPl[it]=-1;placed--;}
+  if(fixed)for(let it=0;it<total;it++)if(fixed[it])apply(fixed[it],it);
+  function rec(){
+    if(aborted)return;
+    if(++nodes>budget){aborted=true;return;}
+    if(placed===total){count++;if(sols.length<2)sols.push(itemPl.slice());return;}
+    let bestList=null,bestCount=Infinity;
+    for(const c of order){
+      if(owner[c]>=0)continue;
+      const list=[];let cnt=0;
+      for(const p of pz.cellPl[c]){
+        if(!viable(p))continue;
+        const it=canonical?pz.groups[p.g].members[gNext[p.g]]:firstUnused(p.g);
+        if(!termsOk(p,it))continue;
+        list.push(p);cnt++;if(cnt>=bestCount)break;
+      }
+      if(cnt===0)return;
+      if(cnt<bestCount){bestCount=cnt;bestList=list;if(cnt===1)break;}
+    }
+    if(!bestList)return;
+    for(const p of bestList){
+      const gi=p.g,it=canonical?pz.groups[gi].members[gNext[gi]]:firstUnused(gi);
+      if(it===undefined||it<0)continue;
+      if(!freeMask(p.mask)||!termsOk(p,it))continue;
+      apply(p,it);
+      const sN=gNext[gi],sL=gLast[gi];
+      if(canonical){gNext[gi]++;gLast[gi]=p.idx;}
+      rec();
+      if(canonical){gNext[gi]=sN;gLast[gi]=sL;}
+      unapply(p,it);
+      if(count>=cap||aborted)return;
+    }
+  }
+  rec();
+  return{count,aborted,sols,nodes};
+}
+function measure(pz,cap,budget){const r=solve(pz,{cap:cap+1,budget:budget||120000});pz.solutionCount=r.count;pz.capped=r.aborted||r.count>cap;return r;}
+function ownerOf(itemPl,pz,cell){for(let it=0;it<itemPl.length;it++){const pi=itemPl[it];if(pi<0)continue;
+  const p=pz.groups[pz.shardGroup[it]].placements[pi];if(p.cellSet.has(cell))return it;}return -1;}
+function sealToTarget(pz,target,allow,maxAdds,budget){
+  if(target===0){measure(pz,24,budget);return;}
+  let r=measure(pz,target,budget),adds=0;
+  while(r.count>target&&allow&&adds<maxAdds&&r.sols.length>=2&&!r.aborted){
+    const a=r.sols[0],b=r.sols[1];let pinCell=-1,pinShard=-1,bestScore=-1;
+    for(const c of pz.cellOrder){
+      const ia=ownerOf(a,pz,c),ib=ownerOf(b,pz,c);
+      if(ia<0||ib<0||ia===ib)continue;
+      const ga=pz.shardGroup[ia];
+      if(pz.shards[ia].freeKey===pz.shards[ib].freeKey){
+        const pa=pz.groups[ga].placements[a[ia]],pb=pz.groups[pz.shardGroup[ib]].placements[b[ib]];
+        if(cellsKey(pa.cells.slice().sort((x,y)=>x-y))===cellsKey(pb.cells.slice().sort((x,y)=>x-y)))continue;
+      }
+      let score=0;for(const p of pz.cellPl[c])if(p.g!==ga)score++;
+      score+=pz.cellPl[c].length*0.05;
+      if(score>bestScore){bestScore=score;pinCell=c;pinShard=ia;}
+    }
+    if(pinCell<0||pz.sigils.some(s=>s.cell===pinCell))break;
+    pz.sigils.push({cell:pinCell,shard:pinShard,freeKey:pz.shards[pinShard].freeKey});
+    adds++;pz.sealed=true;buildPlacements(pz);r=measure(pz,target,budget);
+  }
+  return r;
+}
+function computeMetrics(pz){
+  let choices=0,forced=0,vars=0,twins=0;
+  pz.shards.forEach(s=>{const g=pz.groups[pz.shardGroup[s.id]];choices+=g.placements.length;if(g.placements.length<=1)forced++;vars+=s.variants.length;});
+  pz.groups.forEach(g=>{if(g.members.length>1)twins+=g.members.length-1;});
+  let pairs=0,walls=0;
+  for(let r=0;r<pz.h;r++)for(let c=0;c<pz.w;c++){const i=r*pz.w+c;if(!pz.field[i])continue;
+    if(c+1<pz.w&&pz.field[i+1]){pairs++;if(pz.sig[i]!==pz.sig[i+1])walls++;}
+    if(r+1<pz.h&&pz.field[i+pz.w]){pairs++;if(pz.sig[i]!==pz.sig[i+pz.w])walls++;}}
+  const s=solve(pz,{cap:1,budget:40000});
+  pz.metrics={avgChoices:choices/Math.max(1,pz.shards.length),forced,wallDensity:pairs?walls/pairs:0,
+    nodes:s.nodes,twins,avgVariants:vars/Math.max(1,pz.shards.length)};
+  return pz.metrics;
+}
+function computeDifficulty(pz){
+  const m=pz.metrics||computeMetrics(pz);
+  let d=6;
+  d+=clamp(Math.log2(m.avgChoices+1)*7,0,32);
+  d+=clamp(m.avgVariants*1.5,0,10);
+  d+=clamp(m.twins*1.4,0,9);
+  d+=clamp(pz.voidSet.size*0.7,0,8);
+  d+=pz.terms.length*4;
+  d+=pz.solutionCount===1?18:pz.solutionCount===2?10:pz.solutionCount<=6?4:0;
+  d+=clamp(Math.log2(m.nodes+1)*2.1,0,20);
+  d-=pz.sigils.length*2.3;
+  d-=m.wallDensity*30;
+  d-=m.forced*1.1;
+  d-=pz.locks.length*1.2;
+  return clamp(Math.round(d),5,99);
+}
+
+/* ---------- partition ---------- */
+function fieldHealthy(field,w,h){
+  const cells=[];for(let i=0;i<field.length;i++)if(field[i])cells.push(i);
+  if(cells.length<6)return false;
+  for(const c of cells){let deg=0;for(const x of nbrsOf(c,w,h))if(field[x])deg++;if(deg===0)return false;}
+  const seen=new Uint8Array(field.length),st=[cells[0]];seen[cells[0]]=1;let n=1;
+  while(st.length){const c=st.pop();for(const x of nbrsOf(c,w,h))if(field[x]&&!seen[x]){seen[x]=1;n++;st.push(x);}}
+  return n===cells.length;
+}
+function carveVoids(w,h,count,rng){
+  const field=new Uint8Array(w*h).fill(1);let placed=0,tries=0;
+  while(placed<count&&tries++<count*40+40){
+    const c=(rng()*w*h)|0;if(!field[c])continue;
+    let adjVoid=false;for(const x of nbrsOf(c,w,h))if(!field[x])adjVoid=true;
+    if(adjVoid&&count>2)continue;
+    field[c]=0;
+    if(!fieldHealthy(field,w,h)){field[c]=1;continue;}
+    placed++;
+  }
+  return field;
+}
+function balancedGrowth(w,h,field,n,mn,mx,rng){
+  const N=w*h,owner=new Int16Array(N).fill(-1);
+  const cells=[];for(let i=0;i<N;i++)if(field[i])cells.push(i);
+  const total=cells.length;
+  const shuf=cells.slice();
+  for(let i=shuf.length-1;i>0;i--){const j=(rng()*(i+1))|0;const t=shuf[i];shuf[i]=shuf[j];shuf[j]=t;}
+  const seeds=[],minDist=Math.max(1,Math.floor(Math.sqrt(total/Math.max(1,n))));
+  for(const c of shuf){if(seeds.length>=n)break;const r=(c/w)|0,cc=c%w;let ok=true;
+    for(const s of seeds){if(Math.abs(((s/w)|0)-r)+Math.abs((s%w)-cc)<minDist){ok=false;break;}}
+    if(ok)seeds.push(c);}
+  for(const c of shuf){if(seeds.length>=n)break;if(!seeds.includes(c))seeds.push(c);}
+  const regions=seeds.map(s=>({cells:[s],front:[]}));
+  seeds.forEach((s,i)=>{owner[s]=i;nbrsOf(s,w,h).forEach(x=>{if(field[x]&&owner[x]<0)regions[i].front.push(x);});});
+  let assigned=seeds.length,guard=0;
+  const clean=R=>{R.front=R.front.filter(c=>owner[c]<0);return R.front.length;};
+  while(assigned<total&&guard++<total*60){
+    let pick=-1,best=Infinity;
+    for(let i=0;i<regions.length;i++){const R=regions[i];if(R.cells.length>=mx)continue;
+      if(!clean(R))continue;if(R.cells.length<best){best=R.cells.length;pick=i;}}
+    if(pick<0)for(let i=0;i<regions.length;i++)if(clean(regions[i])){pick=i;break;}
+    if(pick<0){
+      const c=cells.find(x=>owner[x]<0);if(c===undefined)break;
+      const idx=regions.length;regions.push({cells:[c],front:[]});owner[c]=idx;assigned++;
+      nbrsOf(c,w,h).forEach(x=>{if(field[x]&&owner[x]<0)regions[idx].front.push(x);});continue;
+    }
+    const R=regions[pick],f=R.front,k=(rng()*f.length)|0,c=f[k];
+    f[k]=f[f.length-1];f.pop();
+    if(owner[c]>=0)continue;
+    owner[c]=pick;R.cells.push(c);assigned++;
+    nbrsOf(c,w,h).forEach(x=>{if(field[x]&&owner[x]<0)R.front.push(x);});
+  }
+  let changed=true;
+  while(changed){changed=false;
+    for(const c of cells){if(owner[c]>=0)continue;
+      let t=-1;for(const x of nbrsOf(c,w,h))if(owner[x]>=0){t=owner[x];break;}
+      if(t>=0){owner[c]=t;regions[t].cells.push(c);}
+      else{const idx=regions.length;regions.push({cells:[c],front:[]});owner[c]=idx;}
+      changed=true;}}
+  let merged=true;
+  while(merged){merged=false;
+    for(let i=0;i<regions.length;i++){
+      if(!regions[i].cells.length||regions[i].cells.length>=mn)continue;
+      let target=-1,bs=Infinity;
+      for(const c of regions[i].cells)for(const x of nbrsOf(c,w,h)){const o=owner[x];
+        if(o>=0&&o!==i&&regions[o].cells.length<bs){bs=regions[o].cells.length;target=o;}}
+      if(target<0)continue;
+      for(const c of regions[i].cells){owner[c]=target;regions[target].cells.push(c);}
+      regions[i].cells=[];merged=true;break;}}
+  return regions.filter(R=>R.cells.length).map(R=>R.cells.map(c=>[(c/w)|0,c%w]));
+}
+function generatePuzzle(cfg){
+  const attempts=cfg.harden?2:1;let best=null,bestScore=-Infinity;
+  for(let a=0;a<attempts;a++){
+    const rng=mulberry32(cfg.seed+a*7919);
+    const field=carveVoids(cfg.w,cfg.h,cfg.voids||0,rng);
+    const voids=[];for(let i=0;i<field.length;i++)if(!field[i])voids.push([(i/cfg.w)|0,i%cfg.w]);
+    const area=cfg.w*cfg.h-voids.length;
+    const mn=Math.min(cfg.min,cfg.max),mx=Math.max(cfg.min,cfg.max);
+    let n=cfg.shards,note=null;
+    const lo=Math.ceil(area/mx),hi=Math.floor(area/mn);
+    if(n<lo||n>hi){const nn=clamp(Math.round(area/((mn+mx)/2)),lo,hi);note="Shard count auto-balanced "+n+" → "+nn+" to tile "+area+" cells.";n=nn;}
+    const parts=balancedGrowth(cfg.w,cfg.h,field,n,mn,mx,rng);
+    const S=parts.map(cells=>({cells}));
+    const K=clamp(cfg.locks,0,6);
+    const locks=[];
+    if(K>0){
+      const order=S.map((_,i)=>i);
+      for(let i=order.length-1;i>0;i--){const j=(rng()*(i+1))|0;const t=order[i];order[i]=order[j];order[j]=t;}
+      const gs=Array.from({length:K},()=>[]);
+      order.forEach((si,k)=>gs[k%K].push(si));
+      gs.filter(g=>g.length).forEach(g=>locks.push({shards:g}));
+      if(cfg.woven&&locks.length>=2&&S.length>=6){
+        const shared=[];order.forEach(si=>{if(rng()<0.2&&shared.length<Math.max(2,Math.floor(S.length/6)))shared.push(si);});
+        shared.forEach(si=>{const t=locks.filter(L=>!L.shards.includes(si));if(t.length)t[(rng()*t.length)|0].shards.push(si);});
+      }
+    }
+    const pz=buildPuzzle({w:cfg.w,h:cfg.h,shards:S,voids,locks,sigils:[],terms:[],name:cfg.name||"FORGED CUT",
+      kind:cfg.kind||"forge",id:cfg.id,seed:cfg.seed+a*7919,notes:note||"",tierIndex:cfg.tierIndex,levelIndex:cfg.levelIndex});
+    pz.genNotes=note;
+    sealToTarget(pz,cfg.target,cfg.sigils!==false,cfg.maxSigils!==undefined?cfg.maxSigils:6,cfg.budget||45000);
+    computeMetrics(pz);pz.difficulty=computeDifficulty(pz);
+    pz.targetLabel=cfg.target===0?"OPEN":cfg.target===1?"EXACTLY ONE":"≤"+cfg.target;
+    const score=(pz.solutionCount===1&&cfg.target===1?900:pz.solutionCount<=Math.max(1,cfg.target)?400:0)-pz.sigils.length*22+pz.difficulty;
+    if(score>bestScore){bestScore=score;best=pz;}
+    if(cfg.target===1&&pz.solutionCount===1&&pz.sigils.length<=1)break;
+  }
+  return best;
+}
+
+/* ---------- ladder: help DESCENDS ---------- */
+const TIERS=[
+  {name:"EMBER",desc:"Four chambers and six engravings. The walls do most of the thinking for you.",w:7,h:5,shards:7,min:3,max:5,locks:4,voids:0,maxSigils:6,target:6,sigils:true,woven:false,hue:"#a3e635",band:"GENTLE"},
+  {name:"CINDER",desc:"Three chambers. One wall gone — the first shards start to roam.",w:8,h:5,shards:8,min:4,max:6,locks:3,voids:0,maxSigils:5,target:6,sigils:true,woven:false,hue:"#2dd4bf",band:"EASY"},
+  {name:"FLINT",desc:"Three locks, four sigils, answers thinned to two. You are on your own more often.",w:8,h:6,shards:9,min:4,max:6,locks:3,voids:1,maxSigils:4,target:2,sigils:true,woven:false,hue:"#22d3ee",band:"FAIR"},
+  {name:"IRON",desc:"Two woven locks. The intersection is a hint — and the last real one you get.",w:9,h:6,shards:10,min:4,max:6,locks:2,voids:2,maxSigils:4,target:2,sigils:true,woven:true,hue:"#38bdf8",band:"STEEP"},
+  {name:"STEEL",desc:"Two locks, three torn cells, one pinned answer. Twelve shards, no chamber to hide in.",w:9,h:7,shards:12,min:4,max:6,locks:2,voids:3,maxSigils:3,target:1,sigils:true,woven:false,hue:"#8b5cf6",band:"HARD"},
+  {name:"RUNE",desc:"One lock. The field is a single room and every shard is a candidate for every cell.",w:10,h:7,shards:13,min:4,max:6,locks:1,voids:4,maxSigils:3,target:1,sigils:true,woven:false,hue:"#f43f7f",band:"BRUTAL"},
+  {name:"SIGIL",desc:"One lock, two engravings, five voids. Eighty cells of open competition.",w:10,h:8,shards:15,min:4,max:6,locks:1,voids:5,maxSigils:2,target:1,sigils:true,woven:false,hue:"#ff9f1c",band:"SAVAGE"},
+  {name:"OBSIDIAN",desc:"SEAMLESS. Zero walls, at most two sigils, seven torn cells, sixteen shards. Nothing is told to you.",w:11,h:8,shards:16,min:4,max:7,locks:0,voids:7,maxSigils:2,target:1,sigils:true,woven:false,hue:"#ef4444",band:"RELENTLESS"},
+  {name:"APEX",desc:"The Obsidian generation rules, filtered to puzzles with a measured difficulty of 97 or higher.",w:11,h:8,shards:16,min:4,max:7,locks:0,voids:7,maxSigils:2,target:1,sigils:true,woven:false,hue:"#f97316",band:"97+ ONLY",minDifficulty:97}
+];
+const TIER_BATCH_SIZE=40;
+const tierCache=TIERS.map(()=>[]);
+const savedTierCounts=Array.isArray(store.data.tierCounts)?store.data.tierCounts:[];
+const tierCounts=TIERS.map((_,i)=>{
+  const count=Number(savedTierCounts[i]);
+  return Number.isSafeInteger(count)&&count>=TIER_BATCH_SIZE?count:TIER_BATCH_SIZE;
+});
+let tier9Candidate=0;
+function getTierPuzzle(t,i){
+  if(tierCache[t][i])return tierCache[t][i];
+  if(t===8)throw new Error("Tier IX puzzles must be generated through the difficulty filter.");
+  const T=TIERS[t];
+  const pz=generatePuzzle({w:T.w,h:T.h,shards:T.shards,min:T.min,max:T.max,locks:T.locks,voids:T.voids,
+    maxSigils:T.maxSigils,target:T.target,sigils:T.sigils,woven:T.woven,harden:t>=4,
+    seed:1000+t*137+i*7919,name:T.name+" "+String(i+1).padStart(2,"0"),kind:"tier",id:"t"+t+"-"+i,tierIndex:t,levelIndex:i,budget:t>=6?70000:45000});
+  tierCache[t][i]=pz;return pz;
+}
+function generateTierNineCandidate(){
+  if(tier9Candidate>=20000)throw new Error("Could not find another Tier IX puzzle at difficulty 97 or higher after 20,000 candidates.");
+  const t=8,i=tierCache[t].length,T=TIERS[t],seed=1000+t*137+tier9Candidate*15838;
+  tier9Candidate++;
+  const pz=generatePuzzle({w:T.w,h:T.h,shards:T.shards,min:T.min,max:T.max,locks:T.locks,voids:T.voids,
+    maxSigils:T.maxSigils,target:T.target,sigils:T.sigils,woven:T.woven,harden:true,
+    seed,name:T.name+" "+String(i+1).padStart(2,"0"),kind:"tier",id:"t"+t+"-"+i,tierIndex:t,levelIndex:i,budget:70000});
+  if(pz.difficulty<T.minDifficulty)return null;
+  tierCache[t].push(pz);return pz;
+}
+
+/* ---------- vault ---------- */
+const BLK={
+  TTLS(r,c){return[[[r,c],[r,c+1],[r,c+2],[r+1,c+1]],[[r,c+3],[r+1,c+2],[r+1,c+3],[r+2,c+3]],
+    [[r+1,c],[r+2,c],[r+3,c],[r+3,c+1]],[[r+2,c+1],[r+2,c+2],[r+3,c+2],[r+3,c+3]]];},
+  LL(r,c){return[[[r,c],[r,c+1],[r,c+2],[r+1,c]],[[r,c+3],[r+1,c+1],[r+1,c+2],[r+1,c+3]]];},
+  OO(r,c){return[[[r,c],[r,c+1],[r+1,c],[r+1,c+1]],[[r,c+2],[r,c+3],[r+1,c+2],[r+1,c+3]]];},
+  II(r,c){return[[[r,c],[r,c+1],[r,c+2],[r,c+3]],[[r+1,c],[r+1,c+1],[r+1,c+2],[r+1,c+3]]];},
+  WW(r,c){return{cells:[[[r,c],[r+1,c],[r+1,c+1],[r+2,c+1],[r+2,c+2]],[[r,c+1],[r,c+2],[r+1,c+2],[r+1,c+3],[r+2,c+3]]],voids:[[r,c+3],[r+2,c]]};},
+  UU(r,c){return{cells:[[[r,c],[r,c+1],[r+1,c],[r+2,c],[r+2,c+1]],[[r,c+2],[r,c+3],[r+1,c+3],[r+2,c+2],[r+2,c+3]]],voids:[[r+1,c+1],[r+1,c+2]]};},
+  YY(r,c){return{cells:[[[r,c],[r+1,c],[r+2,c],[r+3,c],[r+1,c+1]],[[r,c+2],[r+1,c+2],[r+2,c+2],[r+3,c+2],[r+2,c+1]]],voids:[[r,c+1],[r+3,c+1]]};},
+  VO(r,c){return[[[r,c],[r+1,c],[r+2,c],[r+2,c+1],[r+2,c+2]],[[r,c+1],[r,c+2],[r+1,c+1],[r+1,c+2]]];},
+  LL5(r,c){return[[[r,c],[r,c+1],[r,c+2],[r,c+3],[r+1,c]],[[r,c+4],[r+1,c+1],[r+1,c+2],[r+1,c+3],[r+1,c+4]]];},
+  II5(r,c){return[[[r,c],[r,c+1],[r,c+2],[r,c+3],[r,c+4]],[[r+1,c],[r+1,c+1],[r+1,c+2],[r+1,c+3],[r+1,c+4]]];},
+  ZZ(r,c){return{cells:[[[r,c],[r,c+1],[r+1,c+1],[r+2,c+1],[r+2,c+2]],[[r,c+2],[r,c+3],[r+1,c+3],[r+2,c+3],[r+2,c+4]]],
+    voids:[[r,c+4],[r+1,c],[r+1,c+2],[r+1,c+4],[r+2,c]]};}
+};
+function vaultRaw(idx){
+  const S=[],V=[],locks=[],sigils=[],terms=[];
+  const add=cs=>{S.push({cells:cs});return S.length-1;};
+  const addAll=l=>l.map(add);
+  const sig=(r,c,s)=>sigils.push({cell:[r,c],shard:s});
+  const all=()=>({shards:S.map((_,i)=>i)});
+  let w,h,name,desc,notes;
+  if(idx===0){w=6;h=4;name="THE KEYWAY";desc="Twin T-bolts, a crooked elbow, an S-slide and the two straight bars of the keyway. Two chambers to hold your hand.";
+    const t=addAll(BLK.TTLS(0,0)),e=add([[0,4],[1,4],[2,4],[3,4]]),f=add([[0,5],[1,5],[2,5],[3,5]]);
+    sig(0,0,t[0]);sig(0,4,e);locks.push({shards:[...t]},{shards:[e,f]});
+    notes="The gentlest cut. Two locks, two engravings — the walls still do the work.";
+  }else if(idx===1){w=8;h=4;name="TWIN GATES";desc="Four chambers, four twin pairs. Every gate has two hinges; only one swings.";
+    const a=addAll(BLK.LL(0,0)),b=addAll(BLK.LL(2,0)),o=addAll(BLK.OO(0,4)),i=addAll(BLK.II(2,4));
+    sig(0,0,a[0]);sig(2,0,b[0]);locks.push({shards:a},{shards:b},{shards:o},{shards:i});
+    notes="Only the elbows need pinning — identical bars and squares cannot be told apart, and need not be.";
+  }else if(idx===2){w=8;h=6;name="THE STAIR";desc="Two W-staircases climb through torn corners. Three locks, and only one engraving to start you.";
+    const ww=BLK.WW(0,0),ws=addAll(ww.cells);ww.voids.forEach(v=>V.push(v));
+    const ll=addAll(BLK.LL(3,0)),bar=add([[5,0],[5,1],[5,2],[5,3]]);
+    const t=addAll(BLK.TTLS(0,4)),o=addAll(BLK.OO(4,4));
+    sig(3,0,ll[0]);locks.push({shards:[ws[0],ws[1],bar]},{shards:[...t,...o]},{shards:[ll[0],ll[1]]});
+    notes="The seal loop engraves only what geometry cannot force.";
+  }else if(idx===3){w=8;h=6;name="THE JAWS";desc="Four U-jaws bite around a torn slit. Two locks, no starting engraving — the geometry must speak.";
+    const u1=BLK.UU(0,0),u2=BLK.UU(0,4),us=[...addAll(u1.cells),...addAll(u2.cells)];
+    u1.voids.forEach(v=>V.push(v));u2.voids.forEach(v=>V.push(v));
+    const vo1=addAll(BLK.VO(3,0)),vo2=addAll(BLK.VO(3,3));
+    const i1=add([[3,6],[4,6],[5,6]]),i2=add([[3,7],[4,7],[5,7]]);
+    locks.push({shards:[...us,vo1[0],vo2[0]]},{shards:[vo1[1],vo2[1],i1,i2]});
+    notes="Ten shards, four torn cells, two locks. The jaws can face either way until the tray forbids it.";
+  }else if(idx===4){w=10;h=6;name="SEVEN HOUSES";desc="Twin Ys, twin Ws, a V-hook, long elbows and three bars. Two locks over fifty-six cells.";
+    const yy=BLK.YY(0,0),ys=addAll(yy.cells);yy.voids.forEach(v=>V.push(v));
+    const ww=BLK.WW(0,3),ws=addAll(ww.cells);ww.voids.forEach(v=>V.push(v));
+    const vo=addAll(BLK.VO(0,7)),l5=addAll(BLK.LL5(4,0)),i5=addAll(BLK.II5(4,5));
+    const b4=add([[3,3],[3,4],[3,5],[3,6]]),b3=add([[3,7],[3,8],[3,9]]);
+    sig(0,0,ys[0]);
+    locks.push({shards:[ys[0],ys[1],ws[0],ws[1],vo[0],vo[1]]},{shards:[l5[0],l5[1],i5[0],i5[1],b4,b3]});
+    notes="Twelve shards. The bars look interchangeable; the field disagrees.";
+  }else if(idx===5){w=12;h=6;name="THE LOOM";desc="Eighteen shards, seventy-two cells, one single lock. No chamber lines anywhere on the board.";
+    const t1=addAll(BLK.TTLS(0,0)),t2=addAll(BLK.TTLS(0,4));
+    const l1=addAll(BLK.LL(0,8)),l2=addAll(BLK.LL(2,8));
+    const o=addAll(BLK.OO(4,0)),i=addAll(BLK.II(4,4)),l3=addAll(BLK.LL(4,8));
+    sig(0,0,t1[0]);
+    locks.push(all());
+    notes="One lock means no walls at all. Eighteen shards compete for every one of seventy-two cells.";
+  }else if(idx===6){w=16;h=5;name="THE SUMMIT";desc="Two mirrored fields fused into twenty shards — and now genuinely seamless: one lock, no seam, no walls.";
+    const left=[];
+    left.push(...addAll(BLK.TTLS(0,0)));left.push(...addAll(BLK.LL(0,4)));left.push(...addAll(BLK.OO(2,4)));
+    left.push(add([[4,0],[4,1],[4,2],[4,3]]));left.push(add([[4,4],[4,5],[4,6],[4,7]]));
+    const nL=S.length;
+    for(let k=0;k<nL;k++)add(S[k].cells.map(([r,c])=>[r,15-c]));
+    sig(0,0,0);sig(0,15,nL);sig(2,1,3);
+    locks.push(all());
+    notes="Every shard has a mirror-twin across the seam and nothing separates them. The forge engraves the minimum that still pins one answer.";
+  }else{w=11;h=6;name="THE COVENANT";desc="Thirteen shards, nine torn cells, mirror-twin Z / W / U pairs — and seven engraved terms instead of sigils.";
+    const zz=BLK.ZZ(0,0),zs=addAll(zz.cells);zz.voids.forEach(v=>V.push(v));
+    const ww=BLK.WW(0,5),ws=addAll(ww.cells);ww.voids.forEach(v=>V.push(v));
+    const i3a=add([[0,9],[1,9],[2,9]]),i3b=add([[0,10],[1,10],[2,10]]);
+    const uu=BLK.UU(3,0),us=addAll(uu.cells);uu.voids.forEach(v=>V.push(v));
+    const vo=addAll(BLK.VO(3,4));
+    const o1=add([[3,7],[3,8],[4,7],[4,8]]),o2=add([[3,9],[3,10],[4,9],[4,10]]);
+    const i4=add([[5,7],[5,8],[5,9],[5,10]]);
+    terms.push({type:"mono",cells:[[3,7],[3,8],[4,7],[4,8]]});
+    terms.push({type:"mono",cells:[[5,7],[5,8],[5,9],[5,10]]});
+    terms.push({type:"exact",cells:[[0,3],[1,3],[2,3],[2,4],[0,5],[1,5]]});
+    terms.push({type:"exact",cells:[[3,4],[3,5],[3,6],[4,4],[4,5],[4,6],[5,4],[5,5],[5,6]]});
+    terms.push({type:"atleast",cells:[[0,9],[0,10],[1,9],[1,10],[2,9],[2,10],[3,9],[3,10],[4,9],[4,10]]});
+    terms.push({type:"twins",cells:[[0,0],[2,2]]});
+    terms.push({type:"estranged",cells:[[3,1],[3,2]]});
+    locks.push(all());
+    notes="Hand-drawn. No sigils, no walls — seven terms alone pin the answer. Twin Zs slide, twin Ws staircase both ways, twin Us jaw left or right.";
+  }
+  return{w,h,shards:S,voids:V,locks,sigils,terms,name,kind:"vault",id:"vault-"+idx,vaultIndex:idx,desc,notes};
+}
+const VAULT_META=[{ep:"CUT I",diff:"GENTLE"},{ep:"CUT II",diff:"GENTLE"},{ep:"CUT III",diff:"STEEP"},{ep:"CUT IV",diff:"STEEP"},
+  {ep:"CUT V",diff:"HARD"},{ep:"CUT VI",diff:"SEAMLESS"},{ep:"CUT VII",diff:"SEAMLESS"},{ep:"CUT VIII",diff:"COVENANT"}];
+const vaultCache=new Array(8).fill(null);
+function getVault(i){if(!vaultCache[i]){const raw=vaultRaw(i);vaultCache[i]=buildPuzzle(raw);vaultCache[i].desc=raw.desc;}return vaultCache[i];}
+const vaultQueue=[];let vaultRunning=false;
+function verifyVault(idx,cb){
+  const pz=getVault(idx);
+  if(pz.solutionCount!==null){cb&&cb(pz);return;}
+  vaultQueue.push({idx,cb});
+  if(vaultRunning)return;
+  vaultRunning=true;
+  const run=()=>{
+    const job=vaultQueue.shift();
+    if(!job){vaultRunning=false;return;}
+    const p=getVault(job.idx);
+    if(p.solutionCount===null){
+      sealToTarget(p,1,true,job.idx>=5?26:14,job.idx>=5?260000:120000);
+      computeMetrics(p);p.difficulty=computeDifficulty(p);
+    }
+    job.cb&&job.cb(p);
+    setTimeout(run,12);
+  };
+  setTimeout(run,20);
+}
+
+/* ---------- game ---------- */
+const Game={pz:null,placed:new Map(),owner:null,orient:[],sel:-1,moves:0,hints:0,probes:0,startT:0,elapsed:0,
+  running:false,history:[],hoverCell:-1,preview:null,won:false,pulses:[],particles:[],hintGlow:null,origin:"menu",
+  load(pz,origin){
+    this.pz=pz;this.origin=origin;this.placed=new Map();this.owner=new Int16Array(pz.N).fill(-1);
+    this.orient=pz.shards.map(sh=>Math.floor(Math.random()*sh.variants.length));this.sel=-1;this.moves=0;this.hints=0;this.probes=0;this.elapsed=0;
+    this.running=false;this.history=[];this.hoverCell=-1;this.preview=null;this.won=false;
+    this.pulses=[];this.particles=[];this.hintGlow=null;
+    $("#hudName").textContent=pz.name;
+    $("#hudKind").textContent=pz.kind==="vault"?("THE VAULT · "+VAULT_META[pz.vaultIndex].ep):pz.kind==="tier"?("GENERATED · TIER "+(pz.tierIndex+1)+" · "+TIERS[pz.tierIndex].band):"FORGED · SEED "+pz.seed;
+    $("#hPar").textContent=pz.par;$("#hDiff").textContent=pz.difficulty||computeDifficulty(pz);$("#hSol").textContent="?";
+    $("#hSeamless").style.display=pz.locks.length<=1?"":"none";
+    $("#termsPanel").classList.toggle("on",pz.terms.length>0);
+    buildTray();buildTermsList();updateHUD();
+    setBoardMsg(pz.locks.length<=1?"Seamless field — no walls will guide you. Every shard can roam anywhere.":"Drag a shard, or tap it then tap a cell.",pz.locks.length<=1?"warn":"");
+    showScreen("game");requestAnimationFrame(resizeBoard);
+  },
+  canPlace(it,p){if(this.placed.has(it))return{ok:false,why:"That shard is already seated."};
+    for(const c of p.cells)if(this.owner[c]>=0)return{ok:false,why:"Cells occupied — reclaim or undo first."};return{ok:true};},
+  place(it,p,silent){
+    const chk=this.canPlace(it,p);
+    if(!chk.ok){if(!silent){AudioSys.invalid();setBoardMsg(chk.why,"bad");toast(chk.why,"bad");}return false;}
+    this.placed.set(it,p);p.cells.forEach(c=>this.owner[c]=it);this.history.push({type:"place",it,p});
+    this.moves++;if(!this.running){this.running=true;this.startT=now();}
+    this.pulses.push({cells:p.cells.slice(),t:now()});spawnSparks(this,p.cells,this.pz.shards[it].color);
+    if(!silent)AudioSys.place(this.pz.shards[it].size);
+    this.sel=-1;this.preview=null;buildTray();updateHUD();updateTerms();this.checkWin();return true;
+  },
+  reclaim(it){const p=this.placed.get(it);if(!p)return;
+    this.placed.delete(it);p.cells.forEach(c=>this.owner[c]=-1);this.history.push({type:"reclaim",it,p});
+    this.orient[it]=this.orientationForPlacement(it,p);this.sel=it;AudioSys.reclaim();buildTray();updateHUD();updateTerms();
+    setBoardMsg("Shard reclaimed — it remembers its orientation.","");},
+  undo(){const h=this.history.pop();if(!h){toast("Nothing to undo.","warn");return;}
+    if(h.type==="place"){this.placed.delete(h.it);h.p.cells.forEach(c=>this.owner[c]=-1);this.orient[h.it]=this.orientationForPlacement(h.it,h.p);}
+    else{this.placed.set(h.it,h.p);h.p.cells.forEach(c=>this.owner[c]=h.it);}
+    AudioSys.reclaim();buildTray();updateHUD();updateTerms();},
+  reset(){this.placed.clear();this.owner.fill(-1);this.history=[];this.sel=-1;this.preview=null;
+    buildTray();updateHUD();updateTerms();toast("Field cleared. Moves and time keep counting.","warn");AudioSys.reclaim();},
+  restart(){this.load(this.pz,this.origin);toast("Puzzle restarted.","info");},
+  rotateSel(){if(this.sel<0){toast("Select a shard first.","warn");return;}
+    this.orient[this.sel]=this.pz.shards[this.sel].rotMap[this.orient[this.sel]];AudioSys.rotate();buildTray();this.refreshPreview();},
+  mirrorSel(){if(this.sel<0){toast("Select a shard first.","warn");return;}
+    this.orient[this.sel]=this.pz.shards[this.sel].mirMap[this.orient[this.sel]];AudioSys.rotate();buildTray();this.refreshPreview();},
+  orientationForPlacement(it,p){
+    const cells=p.cells.map(c=>[(c/this.pz.w)|0,c%this.pz.w]);
+    const minR=Math.min(...cells.map(c=>c[0])),minC=Math.min(...cells.map(c=>c[1]));
+    const key=cellsKey(cells.map(([r,c])=>[r-minR,c-minC]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]));
+    const index=this.pz.shards[it].variants.findIndex(vc=>
+      cellsKey(vc.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]))===key);
+    if(index<0)throw new Error("Placed shard does not match any of its orientations.");
+    return index;
+  },
+  refreshPreview(){this.preview=(this.sel>=0&&this.hoverCell>=0)?this.computePreview(this.sel,this.hoverCell):null;},
+  computePreview(it,cell){
+    const s=this.pz.shards[it],v=this.orient[it],vc=s.variants[v],g=grabOffset(vc);
+    const ar=Math.floor(cell/this.pz.w)-g[0],ac=(cell%this.pz.w)-g[1];
+    const cells=vc.map(([r,c])=>[r+ar,c+ac]);
+    const inBounds=cells.every(([r,c])=>r>=0&&r<this.pz.h&&c>=0&&c<this.pz.w);
+    const cellKey=inBounds?cells.map(([r,c])=>r*this.pz.w+c).sort((a,b)=>a-b).join(","):"";
+    const p=this.pz.groups[this.pz.shardGroup[it]].byCells.get(cellKey);
+    if(!p)return{cells,valid:false,why:"Outside the field, on a void, across a lock wall, or against an engraving."};
+    const chk=this.canPlace(it,p);return{cells,valid:chk.ok,p,why:chk.ok?"":chk.why};
+  },
+  hint(){if(this.won)return;
+    const fixed=this.pz.shards.map((_,it)=>this.placed.get(it)||null);
+    const r=solve(this.pz,{cap:1,budget:200000,fixed});
+    if(r.count<1||r.aborted){AudioSys.invalid();toast("No completion exists from here — reclaim something.","bad");
+      setBoardMsg("The oracle finds no path from your current placements.","bad");return;}
+    const sol=r.sols[0];let pick=-1;
+    for(let it=0;it<sol.length;it++)if(!this.placed.has(it)&&sol[it]>=0){pick=it;break;}
+    if(pick<0)return;
+    const p=this.pz.groups[this.pz.shardGroup[pick]].placements[sol[pick]];
+    this.hints++;this.place(pick,p,true);this.hintGlow={cells:p.cells.slice(),t:now()};
+    AudioSys.hint();toast("The oracle seats one shard.","info");
+    setBoardMsg("Hint: shard "+(pick+1)+" seated in its true home.","good");updateHUD();},
+  probe(){if(this.won)return;this.probes++;
+    const fixed=this.pz.shards.map((_,it)=>this.placed.get(it)||null);
+    const r=solve(this.pz,{cap:1,budget:200000,fixed});
+    const ok=r.count>=1&&!r.aborted;AudioSys.probe(ok);
+    $("#hSol").textContent=this.pz.solutionCount+(this.pz.capped?"+":"");
+    if(ok){toast("⌖ THE SEAL HOLDS — your placements can be completed.","ok");setBoardMsg("Probe: the seal holds.","good");}
+    else{toast("⌖ THE SEAL IS BROKEN — no completion from here.","bad");setBoardMsg("Probe: broken. Reclaim or undo a shard.","bad");}
+    updateHUD();},
+  checkWin(){if(this.placed.size!==this.pz.shards.length)return;
+    if(evalTerms(this.pz,this.owner).some(t=>t.status==="bad")){
+      setBoardMsg("All shards seated — but a covenant term is broken.","warn");
+      toast("A covenant term is broken. Rearrange to satisfy it.","warn");return;}
+    this.won=true;this.running=false;AudioSys.win();spawnWinBurst(this);setBoardMsg("LOCKS SEALED.","good");
+    const stars=this.calcStars(),prev=store.data.stars[this.pz.id]||0;
+    if(stars>prev){store.data.stars[this.pz.id]=stars;store.save();}
+    setTimeout(()=>showComplete(stars),1100);},
+  calcStars(){let s=3;if(this.moves>this.pz.par*1.5)s--;if(this.hints>0||this.probes>0)s--;if(this.hints>2||this.probes>2)s--;return clamp(s,1,3);}
+};
+function grabOffset(vc){const cr=vc.reduce((s,c)=>s+c[0],0)/vc.length,cc=vc.reduce((s,c)=>s+c[1],0)/vc.length;
+  let best=vc[0],bd=1e9;for(const c of vc){const d=(c[0]-cr)**2+(c[1]-cc)**2;if(d<bd){bd=d;best=c;}}return best;}
+function evalTerms(pz,owner){
+  return pz.terms.map(t=>{let status="pending";
+    if(t.type==="mono"){const os=t.cells.map(c=>owner[c]);
+      if(os.every(o=>o>=0)&&os.every(o=>o===os[0]))status="ok";
+      else if(new Set(os.filter(o=>o>=0)).size>1)status="bad";}
+    else if(t.type==="twins"){const a=owner[t.cells[0]],b=owner[t.cells[1]];if(a>=0&&b>=0)status=a===b?"ok":"bad";}
+    else if(t.type==="estranged"){const a=owner[t.cells[0]],b=owner[t.cells[1]];if(a>=0&&b>=0)status=a!==b?"ok":"bad";}
+    else{const os=t.cells.map(c=>owner[c]),distinct=new Set(os.filter(o=>o>=0)).size,empty=os.filter(o=>o<0).length;
+      if(t.type==="exact"){if(distinct>t.n)status="bad";else if(empty===0)status=distinct===t.n?"ok":"bad";else if(distinct+empty<t.n)status="bad";}
+      else{if(empty===0)status=distinct>=t.n?"ok":"bad";else if(distinct>=t.n)status="ok";}}
+    return{t,status};});
+}
+
+/* ---------- rendering ---------- */
+const boardCv=$("#board"),bctx=boardCv.getContext("2d");
+let boardLay={s:30,ox:0,oy:0,w:0,h:0,dpr:1};
+function resizeBoard(){
+  const r=$("#boardWrap").getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);
+  boardCv.width=Math.max(2,Math.round(r.width*dpr));boardCv.height=Math.max(2,Math.round(r.height*dpr));
+  boardLay.dpr=dpr;boardLay.w=r.width;boardLay.h=r.height;
+  if(Game.pz){const pad=26,s=Math.floor(Math.min((r.width-pad*2)/Game.pz.w,(r.height-pad*2)/Game.pz.h));
+    boardLay.s=Math.max(12,s);boardLay.ox=Math.round((r.width-Game.pz.w*boardLay.s)/2);boardLay.oy=Math.round((r.height-Game.pz.h*boardLay.s)/2);}
+}
+new ResizeObserver(resizeBoard).observe($("#boardWrap"));
+function cellAt(x,y){if(!Game.pz)return -1;
+  const c=Math.floor((x-boardLay.ox)/boardLay.s),r=Math.floor((y-boardLay.oy)/boardLay.s);
+  if(r<0||r>=Game.pz.h||c<0||c>=Game.pz.w)return -1;return r*Game.pz.w+c;}
+function spawnSparks(g,cells,color){const s=boardLay.s;
+  cells.forEach(c=>{const x=boardLay.ox+((c%g.pz.w)+0.5)*s,y=boardLay.oy+(Math.floor(c/g.pz.w)+0.5)*s;
+    for(let k=0;k<3;k++)g.particles.push({x,y,vx:(Math.random()-0.5)*2.4,vy:(Math.random()-0.5)*2.4-1,life:1,color,size:2+Math.random()*2});});}
+function spawnWinBurst(g){const s=boardLay.s;
+  for(let c=0;c<g.pz.N;c++){if(!g.pz.field[c])continue;
+    const x=boardLay.ox+((c%g.pz.w)+0.5)*s,y=boardLay.oy+(Math.floor(c/g.pz.w)+0.5)*s;
+    const col=g.owner[c]>=0?g.pz.shards[g.owner[c]].color:"#fbbf24";
+    for(let k=0;k<4;k++)g.particles.push({x,y,vx:(Math.random()-0.5)*5,vy:-Math.random()*5-1,life:1.4,color:col,size:2+Math.random()*3,grav:true});}}
+function hexA(hex,a){const n=parseInt(hex.slice(1),16);return"rgba("+(n>>16&255)+","+(n>>8&255)+","+(n&255)+","+a+")";}
+function lighten(hex,f){const n=parseInt(hex.slice(1),16);
+  return"rgb("+Math.min(255,Math.round((n>>16&255)+(255-(n>>16&255))*f))+","+Math.min(255,Math.round((n>>8&255)+(255-(n>>8&255))*f))+","+Math.min(255,Math.round((n&255)+(255-(n&255))*f))+")";}
+function darken(hex,f){const n=parseInt(hex.slice(1),16);
+  return"rgb("+Math.round((n>>16&255)*(1-f))+","+Math.round((n>>8&255)*(1-f))+","+Math.round((n&255)*(1-f))+")";}
+function roundRect(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function drawShardCells(ctx,cells,color,s,ox,oy,W,alpha){
+  const set=new Set(cells);let minC=1e9,maxC=-1,minR=1e9,maxR=-1;
+  cells.forEach(c=>{const r=Math.floor(c/W),cc=c%W;minC=Math.min(minC,cc);maxC=Math.max(maxC,cc);minR=Math.min(minR,r);maxR=Math.max(maxR,r);});
+  const gx=ox+minC*s,gy=oy+minR*s,gw=(maxC-minC+1)*s,gh=(maxR-minR+1)*s;
+  const grad=ctx.createLinearGradient(gx,gy,gx+gw,gy+gh);
+  grad.addColorStop(0,lighten(color,0.25));grad.addColorStop(0.5,color);grad.addColorStop(1,darken(color,0.25));
+  ctx.globalAlpha=alpha;
+  cells.forEach(c=>{const x=ox+(c%W)*s,y=oy+Math.floor(c/W)*s;
+    ctx.fillStyle=grad;ctx.fillRect(x+1,y+1,s-2,s-2);
+    ctx.fillStyle="rgba(255,255,255,.13)";ctx.fillRect(x+2,y+2,s-4,Math.max(2,s*0.16));});
+  ctx.strokeStyle=lighten(color,0.45);ctx.lineWidth=2;ctx.shadowColor=color;ctx.shadowBlur=8;ctx.beginPath();
+  cells.forEach(c=>{const r=Math.floor(c/W),cc=c%W,x=ox+cc*s,y=oy+r*s;
+    if(!set.has((r-1)*W+cc)){ctx.moveTo(x+1,y+1.5);ctx.lineTo(x+s-1,y+1.5);}
+    if(!set.has((r+1)*W+cc)){ctx.moveTo(x+1,y+s-1.5);ctx.lineTo(x+s-1,y+s-1.5);}
+    if(!set.has(r*W+cc-1)){ctx.moveTo(x+1.5,y+1);ctx.lineTo(x+1.5,y+s-1);}
+    if(!set.has(r*W+cc+1)){ctx.moveTo(x+s-1.5,y+1);ctx.lineTo(x+s-1.5,y+s-1);}});
+  ctx.stroke();ctx.shadowBlur=0;ctx.globalAlpha=1;
+}
+function drawBoard(t){
+  const pz=Game.pz;if(!pz)return;
+  const dpr=boardLay.dpr,s=boardLay.s,ox=boardLay.ox,oy=boardLay.oy,W=pz.w,H=pz.h;
+  bctx.setTransform(dpr,0,0,dpr,0,0);bctx.clearRect(0,0,boardLay.w,boardLay.h);
+  const XY=c=>[ox+(c%W)*s,oy+Math.floor(c/W)*s];
+  for(let r=0;r<H;r++)for(let c=0;c<W;c++){
+    const i=r*W+c,x=ox+c*s,y=oy+r*s;
+    if(!pz.field[i]){bctx.fillStyle="rgba(3,4,8,.85)";bctx.fillRect(x+1,y+1,s-2,s-2);
+      bctx.strokeStyle="rgba(60,72,110,.35)";bctx.lineWidth=1;bctx.beginPath();
+      bctx.moveTo(x+3,y+3);bctx.lineTo(x+s-3,y+s-3);bctx.moveTo(x+s-3,y+3);bctx.lineTo(x+3,y+s-3);bctx.stroke();continue;}
+    const g=bctx.createLinearGradient(x,y,x,y+s);g.addColorStop(0,"#1c2440");g.addColorStop(1,"#141a2e");
+    bctx.fillStyle=g;bctx.fillRect(x+1,y+1,s-2,s-2);
+    bctx.strokeStyle="rgba(61,79,125,.4)";bctx.lineWidth=1;bctx.strokeRect(x+1.5,y+1.5,s-3,s-3);
+    const sg=pz.sig[i];
+    if(sg){let tint=null,cnt=0;pz.locks.forEach(L=>{if(sg&(1<<L.id)){tint=L.color;cnt++;}});
+      bctx.fillStyle=cnt>1?"rgba(139,92,246,.14)":hexA(tint||"#22d3ee",0.09);bctx.fillRect(x+1,y+1,s-2,s-2);}
+  }
+  const states=evalTerms(pz,Game.owner);
+  pz.terms.forEach((tm,ti)=>{
+    const st=states[ti].status,col=st==="ok"?"#a3e635":st==="bad"?"#ef4444":tm.color;
+    bctx.fillStyle=hexA(col,st==="pending"?0.10:0.16);
+    tm.cells.forEach(c=>{const[x,y]=XY(c);bctx.fillRect(x+1,y+1,s-2,s-2);});
+    bctx.strokeStyle=hexA(col,0.85);bctx.lineWidth=1.6;bctx.setLineDash([4,3]);
+    tm.cells.forEach(c=>{const[x,y]=XY(c),r=Math.floor(c/W),cc=c%W;bctx.beginPath();
+      if(!tm.cellSet.has((r-1)*W+cc)||r===0){bctx.moveTo(x+2,y+2);bctx.lineTo(x+s-2,y+2);}
+      if(!tm.cellSet.has((r+1)*W+cc)||r===H-1){bctx.moveTo(x+2,y+s-2);bctx.lineTo(x+s-2,y+s-2);}
+      if(!tm.cellSet.has(r*W+cc-1)||cc===0){bctx.moveTo(x+2,y+2);bctx.lineTo(x+2,y+s-2);}
+      if(!tm.cellSet.has(r*W+cc+1)||cc===W-1){bctx.moveTo(x+s-2,y+2);bctx.lineTo(x+s-2,y+s-2);}
+      bctx.stroke();});
+    bctx.setLineDash([]);
+    const[bx,by]=XY(tm.cells[0]),pulse=st==="bad"?1+Math.sin(t/120)*0.12:1;
+    bctx.save();bctx.translate(bx+s/2,by+s/2);bctx.scale(pulse,pulse);
+    bctx.fillStyle="rgba(8,10,16,.92)";bctx.strokeStyle=col;bctx.lineWidth=1.5;
+    const bw=Math.max(16,s*0.52);roundRect(bctx,-bw/2,-bw/2,bw,bw,5);bctx.fill();bctx.stroke();
+    bctx.fillStyle=col;bctx.font="700 "+Math.max(9,s*0.3)+"px JetBrains Mono,monospace";
+    bctx.textAlign="center";bctx.textBaseline="middle";bctx.fillText(tm.glyph+(tm.n?tm.n:""),0,1);bctx.restore();
+    if(tm.type==="twins"||tm.type==="estranged"){
+      const[ax,ay]=XY(tm.cells[0]),[bx2,by2]=XY(tm.cells[1]);
+      bctx.strokeStyle=hexA(col,0.6);bctx.lineWidth=1.4;bctx.setLineDash([2,4]);
+      bctx.beginPath();bctx.moveTo(ax+s/2,ay+s/2);bctx.lineTo(bx2+s/2,by2+s/2);bctx.stroke();bctx.setLineDash([]);
+      [[ax,ay],[bx2,by2]].forEach(([px,py])=>{bctx.fillStyle=col;bctx.beginPath();bctx.arc(px+s/2,py+s/2,Math.max(3,s*0.12),0,7);bctx.fill();});}
+  });
+  for(let r=0;r<H;r++)for(let c=0;c<W;c++){
+    const i=r*W+c;if(!pz.field[i])continue;
+    const x=ox+c*s,y=oy+r*s,sg=pz.sig[i];
+    const edges=[[r,c-1,x,y,x,y+s],[r,c+1,x+s,y,x+s,y+s],[r-1,c,x,y,x+s,y],[r+1,c,x,y+s,x+s,y+s]];
+    for(const[nr,nc,x1,y1,x2,y2]of edges){
+      const ni=nr*W+nc,outside=nr<0||nr>=H||nc<0||nc>=W||!pz.field[ni],other=outside?0:pz.sig[ni];
+      if(other!==sg&&(sg||other)){
+        let col="#3d4f7d";const diff=sg^other;
+        for(const L of pz.locks)if(diff&(1<<L.id)){col=L.color;break;}
+        bctx.strokeStyle=hexA(col,0.9);bctx.lineWidth=2.4;bctx.shadowColor=col;bctx.shadowBlur=6;
+        bctx.beginPath();bctx.moveTo(x1,y1);bctx.lineTo(x2,y2);bctx.stroke();bctx.shadowBlur=0;}}
+  }
+  for(const[it,p]of Game.placed)drawShardCells(bctx,p.cells,pz.shards[it].color,s,ox,oy,W,1);
+  pz.sigils.forEach(sg=>{
+    const[x,y]=XY(sg.cell),sh=pz.shards[sg.shard],covered=Game.owner[sg.cell]>=0;
+    const glow=0.55+Math.sin(t/500+sg.cell)*0.25;
+    bctx.strokeStyle=hexA("#f43f7f",covered?0.35:glow);bctx.lineWidth=1.4;
+    bctx.beginPath();bctx.arc(x+s/2,y+s/2,s*0.36,0,7);bctx.stroke();
+    const shape=sh.shape,mr=Math.max(...shape.map(c=>c[0]))+1,mc=Math.max(...shape.map(c=>c[1]))+1;
+    const ms=Math.min(s*0.5/mr,s*0.5/mc),sx=x+s/2-mc*ms/2,sy=y+s/2-mr*ms/2;
+    bctx.fillStyle=hexA("#f43f7f",covered?0.25:0.75);
+    shape.forEach(([r,c])=>bctx.fillRect(sx+c*ms+0.5,sy+r*ms+0.5,ms-1,ms-1));});
+  if(Game.hintGlow){const age=(t-Game.hintGlow.t)/1400;
+    if(age>1)Game.hintGlow=null;else{bctx.fillStyle=hexA("#22d3ee",0.35*(1-age));
+      Game.hintGlow.cells.forEach(c=>{const[x,y]=XY(c);bctx.fillRect(x+1,y+1,s-2,s-2);});}}
+  Game.pulses=Game.pulses.filter(pu=>{const age=(t-pu.t)/450;if(age>1)return false;
+    bctx.fillStyle=hexA("#ffffff",0.28*(1-age));pu.cells.forEach(c=>{const[x,y]=XY(c);bctx.fillRect(x+1,y+1,s-2,s-2);});return true;});
+  if(Game.preview&&Game.sel>=0&&!Game.placed.has(Game.sel)){
+    const col=Game.preview.valid?"#a3e635":"#ef4444";
+    Game.preview.cells.forEach(([r,c])=>{if(r<0||r>=H||c<0||c>=W)return;
+      const x=ox+c*s,y=oy+r*s;bctx.fillStyle=hexA(col,0.3);bctx.fillRect(x+1,y+1,s-2,s-2);
+      bctx.strokeStyle=hexA(col,0.9);bctx.lineWidth=1.6;bctx.strokeRect(x+2,y+2,s-4,s-4);});}
+  if(Game.hoverCell>=0&&pz.field[Game.hoverCell]&&Game.sel<0){
+    const[x,y]=XY(Game.hoverCell);bctx.strokeStyle="rgba(238,242,255,.4)";bctx.lineWidth=1.4;bctx.strokeRect(x+2,y+2,s-4,s-4);}
+  Game.particles=Game.particles.filter(pa=>{pa.life-=0.022;if(pa.life<=0)return false;
+    pa.x+=pa.vx;pa.y+=pa.vy;if(pa.grav)pa.vy+=0.12;
+    bctx.fillStyle=hexA(pa.color,Math.min(1,pa.life));bctx.fillRect(pa.x-pa.size/2,pa.y-pa.size/2,pa.size,pa.size);return true;});
+}
+function buildTray(){
+  const tray=$("#tray");tray.innerHTML="";const pz=Game.pz;if(!pz)return;let left=0;
+  pz.shards.forEach((sh,it)=>{
+    const spent=Game.placed.has(it);if(!spent)left++;
+    const b=document.createElement("button");b.type="button";
+    b.className="shardBtn"+(spent?" spent":"")+(Game.sel===it?" sel":"");
+    b.title="Shard "+(it+1)+" · "+sh.size+" cells · "+pz.groups[pz.shardGroup[it]].placements.length+" legal homes";
+    const cv=document.createElement("canvas"),dpr=Math.min(2,window.devicePixelRatio||1);
+    cv.width=60*dpr;cv.height=60*dpr;
+    const ctx=cv.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);
+    const vc=sh.variants[Game.orient[it]],mr=Math.max(...vc.map(c=>c[0]))+1,mc=Math.max(...vc.map(c=>c[1]))+1;
+    const cs=Math.min(52/mr,52/mc);
+    drawShardCells(ctx,vc.map(([r,c])=>r*100+c),sh.color,cs,(60-mc*cs)/2,(60-mr*cs)/2,100,spent?0.5:1);
+    b.appendChild(cv);
+    const sn=document.createElement("span");sn.className="sn";sn.textContent=it+1;b.appendChild(sn);
+    const sc=document.createElement("span");sc.className="sc";sc.textContent=sh.size;b.appendChild(sc);
+    if(!spent)b.addEventListener("pointerdown",e=>{e.preventDefault();Game.sel=it;AudioSys.click();buildTray();startDrag(it,e);});
+    tray.appendChild(b);});
+  $("#trayLeft").textContent=left+" LEFT";
+}
+function buildTermsList(){
+  const list=$("#termsList");list.innerHTML="";
+  Game.pz.terms.forEach((tm,ti)=>{const d=document.createElement("div");d.className="term";d.dataset.ti=ti;
+    d.innerHTML='<div class="tg">'+tm.glyph+(tm.n?tm.n:"")+'</div><div class="tt"><b>'+tm.label+'</b>'+tm.body+'</div>';list.appendChild(d);});
+  updateTerms();
+}
+function updateTerms(){if(!Game.pz||!Game.pz.terms.length)return;
+  const st=evalTerms(Game.pz,Game.owner);
+  $$("#termsList .term").forEach((el,i)=>{el.classList.toggle("ok",st[i].status==="ok");el.classList.toggle("bad",st[i].status==="bad");});}
+function updateHUD(){$("#hMoves").textContent=Game.moves;$("#hHints").textContent=Game.hints;
+  $("#hProbes").textContent=Game.probes;$("#hTime").textContent=fmtTime(Game.elapsed);}
+let bmTimer=null;
+function setBoardMsg(msg,cls){const el=$("#boardMsg");el.textContent=msg;el.className=cls||"";
+  clearTimeout(bmTimer);if(cls)bmTimer=setTimeout(()=>{el.textContent="Drag a shard, or tap it then tap a cell.";el.className="";},3600);}
+
+const ghost=$("#ghost"),gctx=ghost.getContext("2d");
+let drag={active:false,it:-1,moved:false};
+function drawGhost(it){
+  const sh=Game.pz.shards[it],vc=sh.variants[Game.orient[it]],s=boardLay.s;
+  const mr=Math.max(...vc.map(c=>c[0]))+1,mc=Math.max(...vc.map(c=>c[1]))+1,dpr=Math.min(2,window.devicePixelRatio||1);
+  ghost.width=Math.ceil(mc*s*dpr);ghost.height=Math.ceil(mr*s*dpr);
+  ghost.style.width=mc*s+"px";ghost.style.height=mr*s+"px";
+  gctx.setTransform(dpr,0,0,dpr,0,0);gctx.clearRect(0,0,mc*s,mr*s);
+  drawShardCells(gctx,vc.map(([r,c])=>r*100+c),sh.color,s,0,0,100,0.95);
+}
+function startDrag(it,e){drag={active:true,it,moved:false};drawGhost(it);moveGhost(e.clientX,e.clientY);}
+function moveGhost(x,y){ghost.style.display="block";ghost.style.left=(x-ghost.offsetWidth/2)+"px";ghost.style.top=(y-ghost.offsetHeight/2-14)+"px";}
+window.addEventListener("pointermove",e=>{
+  if(!drag.active)return;drag.moved=true;moveGhost(e.clientX,e.clientY);
+  const r=boardCv.getBoundingClientRect(),cell=cellAt(e.clientX-r.left,e.clientY-r.top);
+  Game.hoverCell=cell;Game.preview=cell>=0?Game.computePreview(drag.it,cell):null;},{passive:true});
+window.addEventListener("pointerup",e=>{
+  if(!drag.active)return;const it=drag.it,moved=drag.moved;drag.active=false;ghost.style.display="none";
+  const r=boardCv.getBoundingClientRect();
+  const inside=e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;
+  if(inside&&moved){const cell=cellAt(e.clientX-r.left,e.clientY-r.top);
+    if(cell>=0){const pv=Game.computePreview(it,cell);
+      if(pv.valid&&pv.p)Game.place(it,pv.p);else{AudioSys.invalid();setBoardMsg(pv.why||"Forbidden placement.","bad");}}
+    Game.preview=null;}
+  else if(!moved)setBoardMsg("Shard "+(it+1)+" selected — tap a cell. R rotates, F mirrors.","");
+});
+boardCv.addEventListener("pointermove",e=>{if(drag.active)return;
+  const r=boardCv.getBoundingClientRect(),cell=cellAt(e.clientX-r.left,e.clientY-r.top);
+  Game.hoverCell=cell;Game.preview=(Game.sel>=0&&cell>=0)?Game.computePreview(Game.sel,cell):null;},{passive:true});
+boardCv.addEventListener("pointerleave",()=>{if(!drag.active){Game.hoverCell=-1;Game.preview=null;}},{passive:true});
+boardCv.addEventListener("pointerdown",e=>{
+  e.preventDefault();const r=boardCv.getBoundingClientRect(),cell=cellAt(e.clientX-r.left,e.clientY-r.top);
+  if(cell<0)return;
+  if(Game.sel>=0&&!Game.placed.has(Game.sel)){const pv=Game.computePreview(Game.sel,cell);
+    if(pv.valid&&pv.p)Game.place(Game.sel,pv.p);else{AudioSys.invalid();setBoardMsg(pv.why||"Forbidden placement.","bad");}return;}
+  const o=Game.owner[cell];
+  if(o>=0){Game.reclaim(o);return;}
+  if(!Game.pz.field[cell]){setBoardMsg("A void. Nothing covers it.","warn");return;}
+  setBoardMsg("Select a shard from the tray first.","warn");});
+window.addEventListener("keydown",e=>{
+  if(e.target.tagName==="INPUT"||e.target.tagName==="SELECT")return;
+  if($$(".modal.on").length){if(e.key==="Escape")$$(".modal.on").forEach(m=>m.classList.remove("on"));return;}
+  if(APP.screen!=="game")return;
+  const k=e.key.toLowerCase();
+  if(k==="r"){e.preventDefault();Game.rotateSel();}else if(k==="f"){e.preventDefault();Game.mirrorSel();}
+  else if(k==="z"){e.preventDefault();Game.undo();}else if(k==="h"){e.preventDefault();Game.hint();}
+  else if(k==="p"){e.preventDefault();Game.probe();}
+  else if(k==="escape"){Game.sel=-1;Game.preview=null;buildTray();}});
+$("#ctlRotate").addEventListener("click",()=>Game.rotateSel());
+$("#ctlMirror").addEventListener("click",()=>Game.mirrorSel());
+$("#ctlUndo").addEventListener("click",()=>Game.undo());
+$("#ctlReset").addEventListener("click",()=>Game.reset());
+$("#ctlHint").addEventListener("click",()=>Game.hint());
+$("#ctlProbe").addEventListener("click",()=>Game.probe());
+$("#ctlRestart").addEventListener("click",()=>Game.restart());
+$("#gameBack").addEventListener("click",()=>showScreen(Game.origin==="game"?"menu":Game.origin));
+
+/* ---------- screens ---------- */
+const APP={screen:"menu",tierView:0};
+function showScreen(name){
+  APP.screen=name;
+  $$(".screen").forEach(s=>s.classList.toggle("on",s.id==="screen-"+name));
+  $$(".navbtn").forEach(b=>b.classList.toggle("active",b.dataset.nav===name||(name==="levels"&&b.dataset.nav==="tiers")));
+  window.scrollTo(0,0);
+  if(name==="vault")renderVault();
+  if(name==="tiers")renderTiers();
+  if(name==="forge")updateForgePreview();
+  if(name==="game")requestAnimationFrame(resizeBoard);
+}
+$$("[data-nav]").forEach(b=>b.addEventListener("click",()=>{AudioSys.click();showScreen(b.dataset.nav);}));
+$("#logo").addEventListener("click",()=>showScreen("menu"));
+$("#helpBtn").addEventListener("click",()=>{AudioSys.click();$("#howModal").classList.add("on");});
+$$("[data-close]").forEach(el=>el.addEventListener("click",()=>el.closest(".modal").classList.remove("on")));
+
+function lockLabel(k){return k===0?"SEAMLESS":k===1?"ONE ROOM":k+" CHAMBERS";}
+function renderTiers(){
+  const grid=$("#tierGrid");grid.innerHTML="";
+  TIERS.forEach((T,t)=>{
+    let stars=0;for(let i=0;i<tierCounts[t];i++)stars+=store.data.stars["t"+t+"-"+i]||0;
+    const b=document.createElement("button");b.type="button";b.className="tcard";
+    const danger=T.locks<=1;
+    b.innerHTML='<div class="tnum" style="color:'+T.hue+'">'+["I","II","III","IV","V","VI","VII","VIII","IX"][t]+'</div>'+
+      '<h3>'+T.name+'</h3><div class="tdesc">'+T.desc+'</div>'+
+      '<div class="tmeta"><span class="tag cool">'+T.w+'×'+T.h+'</span><span class="tag hot">'+T.shards+' SHARDS</span>'+
+      '<span class="tag '+(danger?"danger":"")+'">'+lockLabel(T.locks)+'</span>'+
+      '<span class="tag mag">≤'+T.maxSigils+' SIGILS</span>'+
+      (T.voids?'<span class="tag">'+T.voids+' VOIDS</span>':'')+
+      (T.woven?'<span class="tag vio">WOVEN</span>':'')+
+      (T.minDifficulty?'<span class="tag danger">DIFF ≥'+T.minDifficulty+'</span>':'')+
+      '<span class="tag '+(t>=5?"danger":"acid")+'">'+T.band+'</span></div>'+
+      '<div class="lockstrip"><span class="llab">HELP</span><span class="lcell"><i style="width:'+
+      Math.round(((T.locks/4)*0.5+(T.maxSigils/6)*0.5)*100)+'%;background:linear-gradient(90deg,'+T.hue+',#fca5a5)"></i></span>'+
+      '<span class="llab">'+(T.target===1?"UNIQUE":"≤"+T.target)+'</span></div>'+
+      '<div class="tprog"><i style="width:'+(stars/(tierCounts[t]*3)*100)+'%"></i></div><div class="tstars">★ '+stars+' / '+(tierCounts[t]*3)+'</div>';
+    b.addEventListener("click",()=>{AudioSys.click();openTier(t);});
+    grid.appendChild(b);});
+}
+let genToken=0;
+let generationBusy=false;
+function appendLevelCards(t,start,end){
+  const grid=$("#levelGrid");
+  for(let i=start;i<end;i++){
+    const b=document.createElement("button");b.type="button";
+    const pz=tierCache[t][i],stars=store.data.stars["t"+t+"-"+i]||0;
+    b.className="lvl"+(pz?"":" gen")+(stars?" done":"");b.dataset.i=i;
+    b.innerHTML='<div class="ln">'+String(i+1).padStart(2,"0")+'</div><div class="ld">'+
+      (pz?("DIFF <b>"+pz.difficulty+"</b> · "+pz.sigils.length+"◈"):"FORGING")+'</div><div class="ls">'+starStr(stars)+'</div>';
+    b.addEventListener("click",()=>{AudioSys.click();
+      const cached=tierCache[t][i];
+      if(cached){Game.load(cached,"levels");return;}
+      $("#forgeOverlaySub").textContent="GENERATING PUZZLE "+(i+1)+"…";$("#forgeOverlay").classList.add("on");
+      const startAt=t===8?tierCache[t].length:i;
+      runGeneration(t,startAt,i+1,()=>{
+        $("#forgeOverlay").classList.remove("on");
+        const generated=tierCache[t][i];
+        if(generated)Game.load(generated,"levels");
+        if(i+1<tierCounts[t])runGeneration(t,i+1,tierCounts[t]);
+      });});
+    grid.appendChild(b);
+  }
+}
+function openTier(t){
+  APP.tierView=t;const T=TIERS[t];
+  $("#levelsKicker").textContent="TIER "+(t+1)+" · "+T.name+" · "+lockLabel(T.locks)+" · ≤"+T.maxSigils+" SIGILS"+(T.minDifficulty?" · DIFFICULTY ≥"+T.minDifficulty:"");
+  $("#levelsTitle").textContent=T.name+" PUZZLES";
+  showScreen("levels");
+  $("#levelGrid").innerHTML="";
+  appendLevelCards(t,0,tierCounts[t]);
+  runGeneration(t,0,tierCounts[t]);
+}
+function runGeneration(t,start=0,end=tierCounts[t],onComplete=null,onError=null){
+  const token=++genToken;let i=0;const bar=$("#genBar i");
+  generationBusy=true;$("#btnGenerateMore").disabled=true;
+  $("#btnGenerateMore").textContent=t===8?"FILTERING 97+ PUZZLES…":"GENERATING PUZZLES…";
+  function step(){
+    if(token!==genToken)return;
+    const t0=now();
+    try{
+      i=start;
+      do{
+        if(t===8){
+          if(tierCache[t].length<end){
+            const pz=generateTierNineCandidate();
+            if(pz)refreshLevelCard(t,pz.levelIndex);
+          }
+          i=tierCache[t].length;
+          $("#btnGenerateMore").textContent="FILTERING "+i+"/"+end+" · "+tier9Candidate+" TESTED";
+        }else{
+          if(i<end&&!tierCache[t][i])getTierPuzzle(t,i);
+          if(i<end)refreshLevelCard(t,i);
+          i++;
+        }
+      }while(i<end&&now()-t0<18);
+    }catch(error){
+      console.error("Could not generate tier puzzles:",error);
+      generationBusy=false;$("#btnGenerateMore").disabled=false;
+      $("#btnGenerateMore").textContent="＋ GENERATE MORE · 40";
+      $("#forgeOverlay").classList.remove("on");toast(error.message||"Puzzle generation failed.","bad");
+      if(onError)onError(error);return;
+    }
+    bar.style.width=(Math.max(0,i-start)/Math.max(1,end-start)*100)+"%";
+    if(i<end)setTimeout(step,0);
+    else{
+      generationBusy=false;$("#btnGenerateMore").disabled=false;
+      $("#btnGenerateMore").textContent="＋ GENERATE MORE · 40";
+      setTimeout(()=>{if(token===genToken)bar.style.width="0%";},700);
+      if(onComplete)onComplete();
+    }
+  }
+  setTimeout(step,20);
+}
+$("#btnForgeAll").addEventListener("click",()=>{
+  AudioSys.click();const t=APP.tierView;
+  toast("Forging all "+tierCounts[t]+" cuts of "+TIERS[t].name+"…","info");runGeneration(t,0,tierCounts[t]);
+});
+$("#btnGenerateMore").addEventListener("click",()=>{
+  if(generationBusy)return;
+  AudioSys.click();
+  const t=APP.tierView,start=tierCounts[t],end=start+TIER_BATCH_SIZE;
+  tierCounts[t]=end;store.data.tierCounts=tierCounts.slice();store.save();appendLevelCards(t,start,end);
+  runGeneration(t,start,end,()=>{if(APP.screen==="tiers")renderTiers();},()=>{
+    tierCounts[t]=start;store.data.tierCounts=tierCounts.slice();store.save();
+    $$("#levelGrid .lvl").forEach(card=>{if(Number(card.dataset.i)>=start)card.remove();});
+  });
+});
+function refreshLevelCard(t,i){
+  const b=$('#levelGrid .lvl[data-i="'+i+'"]');if(!b||APP.tierView!==t)return;
+  const pz=tierCache[t][i];if(!pz)return;
+  const stars=store.data.stars["t"+t+"-"+i]||0;
+  b.classList.remove("gen");b.classList.toggle("done",!!stars);
+  b.querySelector(".ld").innerHTML="DIFF <b>"+pz.difficulty+"</b> · "+pz.sigils.length+"◈";
+  b.querySelector(".ls").innerHTML=starStr(stars);
+}
+function starStr(n){let s="";for(let k=0;k<3;k++)s+=k<n?"★":'<span class="off">★</span>';return s;}
+
+function renderVault(){
+  const grid=$("#vaultGrid");grid.innerHTML="";
+  for(let v=0;v<8;v++){
+    const pz=getVault(v),M=VAULT_META[v],stars=store.data.stars["vault-"+v]||0;
+    const b=document.createElement("button");b.type="button";b.className="vcard";
+    const cv=document.createElement("canvas"),dpr=Math.min(2,window.devicePixelRatio||1);
+    const cw=236,ch=Math.round(cw*pz.h/pz.w);
+    cv.width=cw*dpr;cv.height=ch*dpr;cv.style.aspectRatio=pz.w+"/"+pz.h;cv.style.height="auto";
+    const ctx=cv.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);
+    const s=cw/pz.w;
+    for(let r=0;r<pz.h;r++)for(let c=0;c<pz.w;c++){
+      const i=r*pz.w+c,x=c*s,y=r*s;
+      if(!pz.field[i]){ctx.fillStyle="rgba(3,4,8,.9)";ctx.fillRect(x+1,y+1,s-2,s-2);continue;}
+      const o=pz.shards.find(sh=>sh.homeSet.has(i));
+      ctx.fillStyle=o?hexA(o.color,0.55):"#1c2440";ctx.fillRect(x+1,y+1,s-2,s-2);}
+    pz.sigils.forEach(sg=>{const x=(sg.cell%pz.w)*s+s/2,y=Math.floor(sg.cell/pz.w)*s+s/2;
+      ctx.fillStyle="#f43f7f";ctx.beginPath();ctx.arc(x,y,s*0.2,0,7);ctx.fill();});
+    pz.terms.forEach(tm=>{ctx.strokeStyle=hexA(tm.color,0.9);ctx.lineWidth=1.4;ctx.setLineDash([3,2]);
+      tm.cells.forEach(c=>{const x=(c%pz.w)*s,y=Math.floor(c/pz.w)*s;ctx.strokeRect(x+2,y+2,s-4,s-4);});ctx.setLineDash([]);});
+    b.appendChild(cv);
+    const badge=document.createElement("span");
+    badge.className="vbadge"+(pz.solutionCount===1?" unique":pz.solutionCount===null?" sealing":"");
+    badge.textContent=pz.solutionCount===null?"SEALING…":pz.solutionCount===1?"PROVEN UNIQUE":pz.solutionCount+(pz.capped?"+":"")+" ANSWERS";
+    b.appendChild(badge);
+    const info=document.createElement("div");
+    info.innerHTML='<div style="font-family:var(--mono);font-size:9px;letter-spacing:.24em;color:'+(v>=5?"#fca5a5":"var(--dim)")+'">'+M.ep+' · '+M.diff+'</div>'+
+      '<h3>'+pz.name+'</h3><div class="vdesc">'+pz.desc+'</div>'+
+      '<div class="vmeta"><span class="tag hot">'+pz.shards.length+' SHARDS</span><span class="tag cool">'+pz.w+'×'+pz.h+'</span>'+
+      '<span class="tag '+(pz.locks.length<=1?"danger":"")+'">'+lockLabel(pz.locks.length)+'</span>'+
+      (pz.voidSet.size?'<span class="tag">'+pz.voidSet.size+' VOIDS</span>':'')+
+      (pz.terms.length?'<span class="tag acid">'+pz.terms.length+' TERMS</span>':'')+
+      '<span class="tag">'+starStr(stars).replace(/<[^>]+>/g,"☆")+'</span></div>';
+    b.appendChild(info);
+    b.addEventListener("click",()=>{AudioSys.click();
+      if(pz.solutionCount===null){$("#forgeOverlaySub").textContent="SEALING & VERIFYING…";$("#forgeOverlay").classList.add("on");
+        verifyVault(v,p=>{$("#forgeOverlay").classList.remove("on");Game.load(p,"vault");});}
+      else Game.load(pz,"vault");});
+    grid.appendChild(b);
+    if(pz.solutionCount===null)verifyVault(v,p=>{
+      badge.className="vbadge"+(p.solutionCount===1?" unique":"");
+      badge.textContent=p.solutionCount===1?"PROVEN UNIQUE":p.solutionCount+(p.capped?"+":"")+" ANSWERS";});
+  }
+}
+
+/* ---------- forge ---------- */
+const FI={width:$("#rWidth"),height:$("#rHeight"),shards:$("#rShards"),min:$("#rMin"),max:$("#rMax"),voids:$("#rVoids"),locks:$("#rLocks"),sig:$("#rSig")};
+const FO={width:$("#oWidth"),height:$("#oHeight"),shards:$("#oShards"),min:$("#oMin"),max:$("#oMax"),voids:$("#oVoids"),locks:$("#oLocks"),sig:$("#oSig")};
+function forgeCfg(){return{w:+FI.width.value,h:+FI.height.value,shards:+FI.shards.value,min:+FI.min.value,max:+FI.max.value,
+  voids:+FI.voids.value,locks:+FI.locks.value,maxSigils:+FI.sig.value,target:+$("#selTarget").value,
+  sigils:$("#tSigils").checked,woven:$("#tWoven").checked,harden:$("#tHarden").checked,
+  seed:clamp(parseInt($("#inSeed").value)||1,1,999999999)};}
+function syncOutputs(){for(const k in FI){const el=FI[k],out=FO[k];
+  if(out.textContent!==el.value){out.textContent=el.value;out.classList.add("bump");setTimeout(()=>out.classList.remove("bump"),140);}
+  el.style.setProperty("--fill",((el.value-el.min)/(el.max-el.min)*100)+"%");}}
+function updateForgePreview(){
+  syncOutputs();
+  const cfg=forgeCfg(),area=cfg.w*cfg.h-cfg.voids;
+  const mn=Math.min(cfg.min,cfg.max),mx=Math.max(cfg.min,cfg.max);
+  const lo=Math.ceil(area/mx),hi=Math.floor(area/mn),feasible=lo<=hi,fits=cfg.shards>=lo&&cfg.shards<=hi;
+  $("#fCells").textContent=area;$("#fRange").textContent=(cfg.shards*mn)+"–"+(cfg.shards*mx);
+  $("#fAvg").textContent=(area/cfg.shards).toFixed(1);
+  $("#fStruct").textContent=cfg.locks===0?"SEAMLESS":cfg.locks===1?"ONE ROOM":cfg.locks+(cfg.woven?" WOVEN":" CHAMBERS");
+  $("#areaLabel").textContent=(cfg.shards*mn)+"–"+(cfg.shards*mx)+" vs "+area;
+  const ratio=clamp(cfg.shards*(mn+mx)/2/area,0,1.6),fill=$("#areaFill");
+  fill.style.width=clamp(ratio/1.6*100,4,100)+"%";
+  fill.style.background=fits?"linear-gradient(90deg,var(--acid),var(--teal))":"linear-gradient(90deg,var(--gold),var(--ember2))";
+  const freedom=clamp((area/cfg.shards)*7/Math.max(1,cfg.locks*0.85+0.35),3,600);
+  const walls=cfg.locks===0?0:clamp(0.10*cfg.locks,0,0.45);
+  const eng=cfg.sigils?Math.min(cfg.maxSigils,cfg.target===1?Math.max(1,Math.round(cfg.shards*0.3)):2):0;
+  let est=6+clamp(Math.log2(freedom+1)*7,0,32)+8+cfg.voids*0.7+
+    (cfg.target===1?18:cfg.target===2?10:cfg.target===6?4:0)+clamp(Math.log2(area*cfg.shards)*2.1,0,20)-eng*2.3-walls*30-cfg.locks*1.2;
+  est=clamp(Math.round(est),5,99);
+  $("#dNum").textContent=est;$("#dFill").style.width=est+"%";
+  $("#cFreedom").textContent=Math.round(freedom);
+  $("#cWalls").textContent=Math.round(walls*100)+"%";
+  $("#cHints").textContent=eng;$("#cVoids").textContent=cfg.voids;
+  $("#dExplain").textContent=cfg.locks===0?
+    "SEAMLESS: no walls at all. Every shard may sit anywhere the geometry allows — the hardest structure the forge can build.":
+    cfg.locks<=1?"One room. Walls have almost stopped helping you; the whole field is a single interlocking problem.":
+    cfg.locks+" chambers split the field into "+cfg.locks+" smaller puzzles. Drag LOCKS down to make it harder.";
+  const msg=$("#forgeMsg");
+  if(!feasible){msg.className="warn";msg.textContent="No shard count can tile "+area+" cells with sizes "+mn+"–"+mx+". The forge will widen sizes automatically.";}
+  else if(!fits){const nn=clamp(Math.round(area/((mn+mx)/2)),lo,hi);
+    msg.className="warn";msg.textContent="Budget mismatch: "+cfg.shards+"×["+mn+"–"+mx+"] covers "+(cfg.shards*mn)+"–"+(cfg.shards*mx)+", field has "+area+". Forge & Play auto-balances to "+nn+" shards.";}
+  else{msg.className="ok";msg.textContent="Budget fits. The forge tears "+cfg.voids+" voids, builds "+lockLabel(cfg.locks).toLowerCase()+
+    ", then seals to “"+$("#selTarget").selectedOptions[0].text+"” using at most "+cfg.maxSigils+" engravings.";}
+  const cv=$("#forgePreview"),cw=Math.max(200,cv.parentElement.clientWidth-44),ch=240,dpr=Math.min(2,window.devicePixelRatio||1);
+  cv.width=cw*dpr;cv.height=ch*dpr;cv.style.height=ch+"px";
+  const ctx=cv.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,cw,ch);
+  const s=Math.min((cw-30)/cfg.w,(ch-40)/cfg.h),ox=(cw-cfg.w*s)/2,oy=(ch-40-cfg.h*s)/2+6;
+  const rng=mulberry32(cfg.seed);
+  const vf=carveVoids(cfg.w,cfg.h,cfg.voids,rng);
+  for(let r=0;r<cfg.h;r++)for(let c=0;c<cfg.w;c++){
+    const x=ox+c*s,y=oy+r*s,i=r*cfg.w+c;
+    if(!vf[i]){ctx.fillStyle="rgba(3,4,8,.9)";ctx.fillRect(x+1,y+1,s-2,s-2);
+      ctx.strokeStyle="rgba(60,72,110,.4)";ctx.beginPath();ctx.moveTo(x+3,y+3);ctx.lineTo(x+s-3,y+s-3);
+      ctx.moveTo(x+s-3,y+3);ctx.lineTo(x+3,y+s-3);ctx.stroke();continue;}
+    const g=ctx.createLinearGradient(x,y,x,y+s);g.addColorStop(0,"#1e2745");g.addColorStop(1,"#141a2e");
+    ctx.fillStyle=g;ctx.fillRect(x+1,y+1,s-2,s-2);ctx.strokeStyle="rgba(61,79,125,.5)";ctx.strokeRect(x+1.5,y+1.5,s-3,s-3);}
+  for(let L=0;L<cfg.locks;L++){
+    const col=LOCK_HUES[L%LOCK_HUES.length],bh=cfg.h/cfg.locks;
+    const y0=oy+Math.floor(L*bh)*s,y1=oy+Math.min(cfg.h,Math.ceil((L+1)*bh))*s;
+    ctx.fillStyle=hexA(col,0.08);ctx.fillRect(ox,y0,cfg.w*s,y1-y0);
+    ctx.strokeStyle=hexA(col,0.75);ctx.lineWidth=2;ctx.shadowColor=col;ctx.shadowBlur=5;
+    ctx.strokeRect(ox+1,y0+1,cfg.w*s-2,y1-y0-2);ctx.shadowBlur=0;}
+  if(cfg.locks===0){ctx.strokeStyle="rgba(239,68,68,.55)";ctx.lineWidth=2;ctx.setLineDash([6,4]);
+    ctx.strokeRect(ox+1,oy+1,cfg.w*s-2,cfg.h*s-2);ctx.setLineDash([]);}
+  ctx.fillStyle="rgba(238,242,255,.8)";ctx.font="700 11px JetBrains Mono,monospace";ctx.textAlign="center";
+  ctx.fillText(cfg.w+"×"+cfg.h+" · "+area+" CELLS · "+lockLabel(cfg.locks),cw/2,ch-9);
+}
+for(const k in FI)FI[k].addEventListener("input",()=>{
+  if(k==="min"&&+FI.min.value>+FI.max.value)FI.max.value=FI.min.value;
+  if(k==="max"&&+FI.max.value<+FI.min.value)FI.min.value=FI.max.value;
+  updateForgePreview();saveForge();});
+["selTarget","tSigils","tWoven","tHarden","inSeed"].forEach(id=>$("#"+id).addEventListener("input",()=>{updateForgePreview();saveForge();}));
+function saveForge(){store.data.forge=forgeCfg();store.save();}
+function applyForgeCfg(c){
+  FI.width.value=c.w;FI.height.value=c.h;FI.shards.value=c.shards;FI.min.value=c.min;FI.max.value=c.max;
+  FI.voids.value=c.voids!==undefined?c.voids:4;FI.locks.value=c.locks;FI.sig.value=c.maxSigils!==undefined?c.maxSigils:3;
+  $("#selTarget").value=String(c.target);$("#tSigils").checked=!!c.sigils;$("#tWoven").checked=!!c.woven;
+  $("#tHarden").checked=c.harden!==false;$("#inSeed").value=c.seed;updateForgePreview();}
+const DEFAULT_FORGE={w:11,h:8,shards:16,min:4,max:6,voids:4,locks:1,maxSigils:3,target:1,sigils:true,woven:false,harden:true,seed:20261127};
+$("#btnRandom").addEventListener("click",()=>{AudioSys.click();const r=Math.random;
+  applyForgeCfg({w:7+Math.floor(r()*7),h:5+Math.floor(r()*6),shards:8+Math.floor(r()*14),min:3+Math.floor(r()*3),
+    max:4+Math.floor(r()*4),voids:Math.floor(r()*8),locks:Math.floor(r()*5),maxSigils:Math.floor(r()*7),
+    target:[1,1,2,6][Math.floor(r()*4)],sigils:r()>0.15,woven:r()>0.6,harden:true,seed:1+Math.floor(r()*999999999)});
+  toast("Dials randomised.","info");saveForge();});
+$("#btnDefaults").addEventListener("click",()=>{AudioSys.click();applyForgeCfg(DEFAULT_FORGE);
+  toast("Defaults restored — a hard, near-seamless cut.","ok");saveForge();});
+$("#btnForge").addEventListener("click",()=>{
+  AudioSys.ensure();AudioSys.forge();
+  const cfg=forgeCfg();
+  $("#forgeOverlaySub").textContent="TEARING · PARTITIONING · SEALING…";$("#forgeOverlay").classList.add("on");
+  setTimeout(()=>{
+    try{
+      const pz=generatePuzzle(Object.assign({},cfg,{name:"FORGED "+cfg.w+"×"+cfg.h,kind:"forge",
+        id:"forge-"+cfg.seed+"-"+(Date.now()%100000),budget:90000}));
+      $("#forgeOverlay").classList.remove("on");
+      if(pz.genNotes)toast(pz.genNotes,"warn",3600);
+      toast("Forged · "+pz.shards.length+" shards · "+lockLabel(pz.locks.length)+" · "+pz.sigils.length+" sigils · diff "+pz.difficulty,"ok",3600);
+      Game.load(pz,"forge");
+    }catch(err){$("#forgeOverlay").classList.remove("on");toast("The forge slipped — try another seed.","bad");console.error(err);}
+  },60);});
+
+$("#dossierBtn").addEventListener("click",()=>{
+  const pz=Game.pz;if(!pz)return;
+  $("#hSol").textContent=pz.solutionCount+(pz.capped?"+":"");
+  const m=pz.metrics||computeMetrics(pz);
+  const facts=[["FIELD",pz.w+"×"+pz.h],["VOIDS",pz.voidSet.size],["SHARDS",pz.shards.length],
+    ["STRUCTURE",lockLabel(pz.locks.length)],["ENGRAVINGS",pz.sigils.length],["TERMS",pz.terms.length],
+    ["SOLUTIONS",pz.solutionCount===null?"?":pz.solutionCount+(pz.capped?"+ capped":"")],
+    ["DIFFICULTY",pz.difficulty||computeDifficulty(pz)],
+    ["LEGAL HOMES / SHARD",m.avgChoices.toFixed(1)],["FORCED SHARDS",m.forced],
+    ["WALL DENSITY",Math.round(m.wallDensity*100)+"%"],["MIRROR-TWINS",m.twins],
+    ["SEARCH NODES",m.nodes],["PAR MOVES",pz.par]];
+  $("#dossierGrid").innerHTML=facts.map(([k,v])=>'<div class="fact"><div class="fk">'+k+'</div><div class="fv">'+v+'</div></div>').join("");
+  $("#dossierTerms").innerHTML=pz.terms.length?('<h4 style="font-family:var(--mono);font-size:10px;letter-spacing:.24em;color:var(--acid);margin-bottom:9px">⬢ THE TERMS</h4>'+
+    pz.terms.map(t=>'<div class="term"><div class="tg" style="color:'+t.color+'">'+t.glyph+(t.n||"")+'</div><div class="tt"><b>'+t.label+'</b>'+t.body+'</div></div>').join("")):"";
+  $("#dossierNotes").textContent=(pz.locks.length<=1?"Seamless structure: no lock walls, so no shard is confined to a chamber. ":"")+
+    (pz.notes||"")+(pz.genNotes?(" "+pz.genNotes):"")||"Measured by exhaustive search.";
+  $("#dossierModal").classList.add("on");AudioSys.click();});
+
+function showComplete(stars){
+  const pz=Game.pz;
+  $("#compSub").textContent=pz.name+" · "+(pz.kind==="vault"?VAULT_META[pz.vaultIndex].ep:pz.kind==="tier"?"TIER "+(pz.tierIndex+1):"FORGED");
+  $$("#compStars .st").forEach((el,i)=>{el.classList.remove("lit");if(i<stars)setTimeout(()=>el.classList.add("lit"),300+i*260);});
+  $("#compStats").innerHTML=[["MOVES",Game.moves],["TIME",fmtTime(Game.elapsed)],["HINTS",Game.hints],["PROBES",Game.probes]]
+    .map(([k,v])=>'<div class="fact"><div class="fk">'+k+'</div><div class="fv">'+v+'</div></div>').join("");
+  $("#completeModal").classList.add("on");
+  if(window.parent!==window){
+    const totalStars=Object.values(store.data.stars).reduce((sum,value)=>sum+(Number(value)||0),0);
+    const difficulty=pz.difficulty||computeDifficulty(pz);
+    window.parent.postMessage({
+      type:"arcade:score",
+      gameId:"shardlock",
+      score:difficulty*1000+totalStars,
+      scoreLabel:totalStars+" stars · Diff "+difficulty,
+      mode:"classic"
+    },"*");
+  }
+}
+$("#compReplay").addEventListener("click",()=>{$("#completeModal").classList.remove("on");Game.restart();});
+$("#compLevels").addEventListener("click",()=>{$("#completeModal").classList.remove("on");
+  if(Game.pz.kind==="tier")openTier(Game.pz.tierIndex);else showScreen(Game.pz.kind==="vault"?"vault":"forge");});
+$("#compNext").addEventListener("click",()=>{
+  $("#completeModal").classList.remove("on");const pz=Game.pz;
+  if(pz.kind==="tier"){const t=pz.tierIndex,ni=(pz.levelIndex+1)%tierCounts[t];
+    const loadNext=()=>{const p=tierCache[t][ni];if(!p)return;
+      $("#forgeOverlay").classList.remove("on");refreshLevelCard(t,ni);Game.load(p,"levels");};
+    if(tierCache[t][ni])loadNext();
+    else{$("#forgeOverlaySub").textContent="GENERATING NEXT…";$("#forgeOverlay").classList.add("on");
+      if(t===8)runGeneration(t,tierCache[t].length,ni+1,loadNext);
+      else setTimeout(()=>{getTierPuzzle(t,ni);loadNext();},40);}}
+  else if(pz.kind==="vault"){const nv=(pz.vaultIndex+1)%8,p=getVault(nv);
+    if(p.solutionCount===null){$("#forgeOverlaySub").textContent="SEALING & VERIFYING…";$("#forgeOverlay").classList.add("on");
+      verifyVault(nv,pp=>{$("#forgeOverlay").classList.remove("on");Game.load(pp,"vault");});}
+    else Game.load(p,"vault");}
+  else{const cfg=forgeCfg();cfg.seed++;$("#inSeed").value=cfg.seed;
+    $("#forgeOverlaySub").textContent="FORGING THE NEXT CUT…";$("#forgeOverlay").classList.add("on");
+    setTimeout(()=>{const p=generatePuzzle(Object.assign({},cfg,{name:"FORGED "+cfg.w+"×"+cfg.h,kind:"forge",
+      id:"forge-"+cfg.seed+"-"+(Date.now()%100000),budget:90000}));
+      $("#forgeOverlay").classList.remove("on");Game.load(p,"forge");},50);}});
+
+/* ---------- ambient ---------- */
+const bgCv=$("#bgShards"),bgCtx=bgCv.getContext("2d");let bgPieces=[];
+function initBg(){
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  bgCv.width=innerWidth*dpr;bgCv.height=innerHeight*dpr;
+  bgCv.style.width=innerWidth+"px";bgCv.style.height=innerHeight+"px";
+  bgCtx.setTransform(dpr,0,0,dpr,0,0);
+  const shapes=[[[0,0],[0,1],[1,0],[1,1]],[[0,0],[0,1],[0,2],[1,1]],[[0,0],[1,0],[1,1],[2,1]],[[0,0],[0,1],[0,2],[0,3]],
+    [[0,0],[1,0],[2,0],[2,1]],[[0,1],[0,2],[1,0],[1,1]],[[0,0],[1,0],[1,1],[2,1],[2,2]]];
+  bgPieces=[];const rng=mulberry32(777);
+  for(let i=0;i<14;i++)bgPieces.push({shape:shapes[i%shapes.length],x:rng()*innerWidth,y:rng()*innerHeight,
+    rot:rng()*6.28,vr:(rng()-0.5)*0.003,vx:(rng()-0.5)*0.18,vy:(rng()-0.5)*0.14,s:14+rng()*22,
+    color:SHARD_HUES[i%SHARD_HUES.length],a:0.05+rng()*0.07});
+}
+window.addEventListener("resize",()=>{initBg();resizeBoard();if(APP.screen==="forge")updateForgePreview();});
+initBg();
+function drawBg(){
+  bgCtx.clearRect(0,0,innerWidth,innerHeight);
+  const dim=APP.screen==="game"?0.35:1;
+  bgPieces.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.rot+=p.vr;
+    if(p.x<-80)p.x=innerWidth+60;if(p.x>innerWidth+80)p.x=-60;
+    if(p.y<-80)p.y=innerHeight+60;if(p.y>innerHeight+80)p.y=-60;
+    bgCtx.save();bgCtx.translate(p.x,p.y);bgCtx.rotate(p.rot);bgCtx.fillStyle=hexA(p.color,p.a*dim);
+    p.shape.forEach(([r,c])=>bgCtx.fillRect(c*p.s,r*p.s,p.s-2,p.s-2));bgCtx.restore();});
+}
+let lastSec=-1;
+function loop(t){
+  drawBg();
+  if(APP.screen==="game"&&Game.pz){
+    if(Game.running){Game.elapsed=(now()-Game.startT)/1000;const sec=Math.floor(Game.elapsed);
+      if(sec!==lastSec){lastSec=sec;$("#hTime").textContent=fmtTime(Game.elapsed);}}
+    drawBoard(t);}
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+updateSoundBtn();
+if(store.data.forge&&store.data.forge.maxSigils!==undefined)applyForgeCfg(store.data.forge);else applyForgeCfg(DEFAULT_FORGE);
+setTimeout(()=>verifyVault(0,()=>{}),400);
+setTimeout(()=>verifyVault(7,()=>{}),700);
+</script>
+</body>
+</html>

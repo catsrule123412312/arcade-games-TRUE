@@ -1,0 +1,10 @@
+project_id = "ivasmbjqlnqenptoboit"
+
+[functions.verify-flipline-score]
+verify_jwt = false
+
+[functions.verify-arcade-score]
+verify_jwt = false
+
+[functions.submit-tuffborn-record]
+verify_jwt = false

@@ -1,0 +1,1623 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090b12">
+  <title>Arcade — Game Library</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #090b12;
+      color: #f5f2ea;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+      --muted: #9ca3b4;
+      --line: rgba(255,255,255,.1);
+      --panel: rgba(20,23,34,.82);
+      --accent: #ffb84d;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 12% 0%, rgba(87,71,160,.22), transparent 38rem),
+        radial-gradient(ellipse at 92% 18%, rgba(255,139,61,.12), transparent 32rem),
+        #090b12;
+    }
+    button { font: inherit; }
+    .shell { max-width: 1220px; margin: 0 auto; padding: 28px clamp(18px, 5vw, 64px) 48px; }
+    .topbar { display: flex; align-items: center; gap: 12px; }
+    .mark {
+      display: grid;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      border: 1px solid rgba(255,184,77,.38);
+      border-radius: 13px;
+      background: linear-gradient(145deg, rgba(255,184,77,.2), rgba(255,184,77,.04));
+      color: var(--accent);
+      font-size: 21px;
+      box-shadow: 0 8px 26px rgba(255,153,49,.1);
+    }
+    .brand { font-size: 14px; font-weight: 800; letter-spacing: .16em; }
+    .brand small { display: block; margin-top: 3px; color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: .2em; }
+    .count {
+      margin-left: auto;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: #d3d5df;
+      background: rgba(255,255,255,.035);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+    .leaderboard-open { margin-left: 8px; }
+    .developer-open { margin-left: 8px; border-color: rgba(196,243,215,.35); color: #c4f3d7; }
+    .suggestions-dialog { width: min(860px, 100%); }
+    .suggestions-list { display: grid; gap: 12px; margin-top: 16px; }
+    .suggestion-card { padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255,255,255,.025); }
+    .suggestion-card h3 { margin: 0 0 8px; font-size: 16px; }
+    .suggestion-meta { margin: 0 0 12px; color: var(--muted); font-size: 11px; }
+    .suggestion-field { margin: 10px 0 0; color: #e7e5df; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .suggestion-field strong { color: #ffd18e; }
+    .hero { padding: clamp(56px, 11vw, 116px) 0 40px; }
+    .eyebrow { color: var(--accent); font-size: 11px; font-weight: 800; letter-spacing: .24em; text-transform: uppercase; }
+    h1 { max-width: 760px; margin: 14px 0 16px; font-size: clamp(42px, 8vw, 82px); line-height: .98; letter-spacing: -.065em; }
+    h1 span { color: var(--accent); }
+    .intro { max-width: 540px; margin: 0; color: var(--muted); font-size: clamp(15px, 2vw, 17px); line-height: 1.7; }
+    .section-heading { display: flex; align-items: baseline; gap: 12px; margin: 0 0 16px; }
+    .section-heading h2 { margin: 0; font-size: 14px; letter-spacing: .12em; text-transform: uppercase; }
+    .section-heading span { color: var(--muted); font-size: 12px; }
+    .games { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .card {
+      position: relative;
+      display: flex;
+      min-height: 230px;
+      flex-direction: column;
+      overflow: hidden;
+      padding: 22px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: linear-gradient(155deg, rgba(28,32,46,.92), rgba(16,18,27,.88));
+      text-align: left;
+      cursor: pointer;
+      transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+      isolation: isolate;
+    }
+    .card::before {
+      position: absolute;
+      z-index: -1;
+      top: -75px;
+      right: -60px;
+      width: 190px;
+      height: 190px;
+      border-radius: 50%;
+      background: var(--glow);
+      content: "";
+      filter: blur(1px);
+      opacity: .14;
+      transition: opacity .18s ease, transform .18s ease;
+    }
+    .card:hover, .card:focus-visible {
+      transform: translateY(-4px);
+      border-color: color-mix(in srgb, var(--glow) 58%, white 8%);
+      box-shadow: 0 18px 48px rgba(0,0,0,.28);
+      outline: none;
+    }
+    .card:hover::before, .card:focus-visible::before { transform: scale(1.2); opacity: .24; }
+    .card-top { display: flex; align-items: flex-start; justify-content: space-between; }
+    .icon {
+      display: grid;
+      width: 54px;
+      height: 54px;
+      place-items: center;
+      border: 1px solid color-mix(in srgb, var(--glow) 42%, transparent);
+      border-radius: 16px;
+      background: color-mix(in srgb, var(--glow) 12%, transparent);
+      font-size: 27px;
+    }
+    .number { color: #73798a; font-size: 11px; font-weight: 700; letter-spacing: .12em; }
+    .card h3 { margin: 24px 0 7px; font-size: 22px; letter-spacing: -.03em; }
+    .card p { max-width: 280px; margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+    .play-label { display: flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 22px; color: #f3d9ad; font-size: 12px; font-weight: 800; }
+    .play-label span { transition: transform .18s ease; }
+    .card:hover .play-label span { transform: translateX(4px); }
+    .card-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: auto; padding-top: 18px; opacity: 0; transform: translateY(6px); transition: opacity .16s ease, transform .16s ease; }
+    .card:hover .card-actions, .card:focus-within .card-actions { opacity: 1; transform: none; }
+    .card-actions button { min-height: 34px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 9px; color: #ececf1; background: rgba(255,255,255,.055); font-size: 11px; font-weight: 750; cursor: pointer; }
+    .card-actions button:hover, .card-actions button:focus-visible { border-color: color-mix(in srgb, var(--glow) 65%, white 10%); color: white; outline: none; }
+    .card-actions .learn-action { color: #c4f3d7; }
+    .card-actions .leaderboard-action { color: #f3d9ad; }
+    .player { display: none; }
+    body.playing { overflow: hidden; }
+    body.playing .shell { display: none; }
+    body.playing .player { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; background: #090b12; }
+    .player-bar {
+      display: flex;
+      min-height: 62px;
+      align-items: center;
+      gap: 12px;
+      padding: 10px clamp(12px, 3vw, 28px);
+      border-bottom: 1px solid var(--line);
+      background: rgba(15,17,25,.96);
+    }
+    .player-title { overflow: hidden; font-size: 14px; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+    .player-hint { margin-left: 4px; color: var(--muted); font-size: 12px; }
+    .player-actions { display: flex; gap: 8px; margin-left: auto; }
+    .control {
+      min-height: 38px;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      color: #ececf1;
+      background: rgba(255,255,255,.045);
+      cursor: pointer;
+    }
+    .control:hover { border-color: rgba(255,184,77,.55); background: rgba(255,184,77,.08); }
+    .control:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .control.back { border-color: rgba(255,184,77,.35); color: #ffd18e; }
+    .frame-wrap { flex: 1; min-height: 0; padding: 10px; }
+    iframe { display: block; width: 100%; height: 100%; border: 0; border-radius: 10px; background: #090b12; }
+    .lb-backdrop { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 18px; background: rgba(0,0,0,.74); backdrop-filter: blur(8px); }
+    .lb-backdrop[hidden] { display: none; }
+    .lb-dialog { width: min(760px, 100%); max-height: min(86vh, 820px); overflow: auto; padding: clamp(18px, 4vw, 30px); border: 1px solid rgba(255,255,255,.14); border-radius: 20px; background: linear-gradient(155deg,#191d2a,#10121b); box-shadow: 0 24px 80px rgba(0,0,0,.55); }
+    .lb-heading { display: flex; align-items: center; gap: 12px; }
+    .lb-heading h2 { margin: 0; font-size: 23px; letter-spacing: -.03em; }
+    .lb-heading .close { margin-left: auto; }
+    .lb-subtitle, .lb-muted { color: var(--muted); font-size: 13px; line-height: 1.55; }
+    .lb-controls { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 10px; margin: 18px 0 10px; }
+    .lb-input, .lb-select { width: 100%; min-height: 40px; padding: 8px 11px; border: 1px solid var(--line); border-radius: 9px; color: #f5f2ea; background: #0c0e15; }
+    .lb-status { min-height: 24px; color: #c4f3d7; font-size: 12px; }
+    .lb-status.error { color: #ff9a9a; }
+    .lb-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+    .lb-table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+    .lb-table th, .lb-table td { padding: 11px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    .lb-table th { color: #b6bdcc; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
+    .lb-table tr:last-child td { border-bottom: 0; }
+    .lb-setup { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 14px; }
+    .lb-setup summary { color: #ffd18e; font-size: 13px; font-weight: 750; cursor: pointer; }
+    .lb-setup p { color: var(--muted); font-size: 12px; line-height: 1.6; }
+    .lb-setup .lb-status { margin: 8px 0; }
+    .lb-config { display: grid; grid-template-columns: 1fr; gap: 7px; }
+    .lb-config label { color: #c4c9d5; font-size: 11px; font-weight: 700; }
+    .feature-dialog { width: min(620px, 100%); }
+    .feature-launch { margin-top: 20px; }
+    .feature-form { display: grid; gap: 12px; margin-top: 16px; }
+    .feature-form label { display: grid; gap: 6px; color: #c4c9d5; font-size: 12px; font-weight: 700; }
+    .feature-form textarea { min-height: 88px; resize: vertical; }
+    .feature-form .feature-details { min-height: 70px; }
+    .feature-form .feature-submit { justify-self: start; border-color: rgba(255,184,77,.55); color: #1a150d; background: var(--accent); font-weight: 800; }
+    .feature-form .feature-submit:hover { background: #ffc96f; }
+    .feature-form .feature-submit:disabled { cursor: wait; opacity: .65; }
+    .feature-status { min-height: 20px; margin: 0; color: #c4f3d7; font-size: 12px; }
+    .feature-status.error { color: #ff9a9a; }
+    .feature-honeypot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+    .lb-me { border-color: rgba(255,184,77,.55) !important; color: #ffd18e !important; }
+    .lb-current-player { background: rgba(255,184,77,.16); outline: 1px solid rgba(255,184,77,.48); }
+    .account-dialog { width: min(440px, 100%); }
+    .name-dialog { width: min(380px, 100%); }
+    .account-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+    .account-actions .control { width: 100%; }
+    .account-actions #resend-confirmation { grid-column: 1 / -1; }
+    .account-actions #save-player-name { grid-column: 1 / -1; }
+    .guest-account { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+    .guest-account[hidden] { display: none; }
+    .guest-account[data-auth-state="signed-in"] .auth-action,
+    .guest-account[data-auth-state="signed-in"] #guest-player-name,
+    .guest-account[data-auth-state="guest"] .signed-in-player-name { display: none !important; }
+    .guest-player-name { max-width: 180px; overflow: hidden; padding: 8px 11px; border: 1px solid rgba(255,184,77,.28); border-radius: 999px; color: #ffd18e; background: rgba(255,184,77,.07); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+    .guest-player-name:empty { display: none; }
+    .guest-player-name[hidden], .signed-in-player-name[hidden] { display: none; }
+    .sign-up-action { border-color: rgba(255,184,77,.7); color: #1a150d; background: var(--accent); font-weight: 800; }
+    .sign-up-action:hover { border-color: #ffd18e; color: #1a150d; background: #ffc96f; }
+    @media (max-width: 850px) { .games { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 560px) {
+      .shell { padding-top: 18px; }
+      .topbar { flex-wrap: wrap; }
+      .hero { padding-top: 70px; }
+      .games { grid-template-columns: 1fr; }
+      .card { min-height: 205px; }
+      .card-actions { opacity: 1; transform: none; }
+      .player-hint { display: none; }
+      .player-bar { gap: 8px; }
+      .control { padding: 8px 10px; font-size: 12px; }
+      .frame-wrap { padding: 4px; }
+      .count { display: none; }
+      .guest-account { margin-left: auto; }
+      .guest-player-name { max-width: 115px; }
+      .leaderboard-open { margin-left: auto; }
+      .developer-open { margin-left: auto; }
+      .lb-controls { grid-template-columns: 1fr; }
+      .feature-form .feature-submit { width: 100%; }
+    }
+    @media (hover: none) { .card-actions { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+  <script src="arcade-cloud-config.js?v=2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="mark" aria-hidden="true">✦</div>
+      <div class="brand">ARCADE <small>YOUR GAME LIBRARY</small></div>
+      <div class="count">12 GAMES</div>
+      <div class="guest-account" id="guest-account-controls" hidden>
+        <span class="guest-player-name" id="guest-player-name" aria-label="Leaderboard name"></span>
+        <button class="control sign-up-action auth-action" id="open-sign-up" type="button">Sign up</button>
+        <button class="control auth-action" id="open-login" type="button">Login</button>
+        <span class="guest-player-name signed-in-player-name" id="signed-in-player-name" aria-label="Player name" hidden></span>
+      </div>
+      <button class="control auth-action" id="open-account-management" type="button" hidden>Account</button>
+      <button class="control developer-open" id="open-developer-suggestions" type="button" hidden>🛠 &nbsp;Dev suggestions</button>
+      <button class="control leaderboard-open" id="open-leaderboard" type="button">🏆 &nbsp;Global leaderboard</button>
+    </header>
+    <section class="hero" aria-labelledby="page-title">
+      <div class="eyebrow">Pick your next adventure</div>
+      <h1 id="page-title">Play the 12 games!</h1>
+      <p class="intro">Choose a game! All of them are fun!</p>
+      <button class="control sign-up-action feature-launch" id="open-feature-suggestion" type="button">💡 &nbsp;Suggest a feature</button>
+    </section>
+    <section aria-labelledby="games-title">
+      <div class="section-heading">
+        <h2 id="games-title">The collection</h2>
+        <span>Hover a game to see its options</span>
+      </div>
+      <div class="games">
+        <article class="card" data-file="nuke-snake.html" data-game="nuke-snake" data-title="Nuke Snake" style="--glow:#8be477">
+          <span class="card-top"><span class="icon" aria-hidden="true">🐍</span><span class="number">01 / ARCADE</span></span>
+          <h3>Nuke Snake</h3>
+          <p>Slither, shoot, and survive the garden.</p>
+          <div class="card-actions"><button type="button" data-action="play">Play</button><button class="learn-action" type="button" data-action="learn">Learn Mode · 3 ♥</button><button class="leaderboard-action" type="button" data-action="leaderboard">Leaderboard</button></div>
+        </article>
+        <article class="card" data-file="sky-ninja.html" data-game="sky-ninja" data-title="Sky Ninja" style="--glow:#ff665e">
+          <span class="card-top"><span class="icon" aria-hidden="true">🥷</span><span class="number">02 / ACTION</span></span>
+          <h3>Sky Ninja</h3>
+          <p>Master the dojo and take on the ascent.</p>
+          <div class="card-actions"><button type="button" data-action="play">Play</button><button class="learn-action" type="button" data-action="learn">Learn Mode · 3 ♥</button><button class="leaderboard-action" type="button" data-action="leaderboard">Leaderboard</button></div>
+        </article>
+        <article class="card" data-file="shardlock.html" data-game="shardlock" data-title="Shardlock" style="--glow:#ffae43">
+          <span class="card-top"><span class="icon" aria-hidden="true">💎</span><span class="number">03 / PUZZLE</span></span>
+          <h3>Shardlock</h3>
+          <p>Forge your way through tiers and unlock the vault.</p>
+          <div class="card-actions"><button type="button" data-action="play">Play</button><button class="leaderboard-action" type="button" data-action="leaderboard">Leaderboard</button></div>
+        </article>
+        <article class="card" data-file="SPORELING_Enhanced.html" data-game="sporeling" data-title="Sporeling" style="--glow:#52e5a0">
+          <span class="card-top"><span class="icon" aria-hidden="true">🍄</span><span class="number">04 / SURVIVAL</span></span>
+          <h3>Sporeling</h3>
+          <p>Grow, take risks, and put down roots.</p>
+          <div class="card-actions"><button type="button" data-action="play">Play</button><button class="learn-action" type="button" data-action="learn">Learn Mode · 3 ♥</button><button class="leaderboard-action" type="button" data-action="leaderboard">Leaderboard</button></div>
+        </article>
+        <article class="card" data-file="towerdefense.html" data-game="tiny-kingdom" data-title="Tiny Kingdom" style="--glow:#ffd15c">
+          <span class="card-top"><span class="icon" aria-hidden="true">🏰</span><span class="number">05 / STRATEGY</span></span>
+          <h3>Tiny Kingdom</h3>
+          <p>Build your realm, gather resources, and defend it.</p>
+          <div class="card-actions"><button type="button" data-action="play">Play</button><button class="learn-action" type="button" data-action="learn">Learn Mode · 3 ♥</button><button class="leaderboard-action" type="button" data-action="leaderboard">Leaderboard</button></div>
+        </article>
+        <article class="card" data-file="magnetron.html" data-game="magnetron" data-title="Magnetron" style="--glow:#37f2ff">
+          <span class="card-top"><span class="icon" aria-hidden="true">🧲</span><span class="number">06 / ARCADE</span></span>
+          <h3>Magnetron</h3>
+          <p>Attract scrap, repel threats, and survive the escalation.</p>
+          <div class="card-actions"><button type="button" data-action="play">Play</button><button class="leaderboard-action" type="button" data-action="leaderboard">Leaderboard</button></div>
+        </article>
+        <article class="card" data-file="Last-light.html" data-game="last-light" data-title="Last Light" style="--glow:#ffb547">
+          <span class="card-top"><span class="icon" aria-hidden="true">🌅</span><span class="number">07 / SURVIVAL</span></span>
+          <h3>Last Light</h3>
+          <p>Hold the darkness back in an open survival gauntlet.</p>
+          <div class="card-actions"><button type="button" data-action="play">Play</button><button class="leaderboard-action" type="button" data-action="leaderboard">Leaderboard</button></div>
+        </article>
+        <article class="card" data-file="Flipline.html" data-game="flipline" data-title="Flipline" style="--glow:#3dff9e">
+          <span class="card-top"><span class="icon" aria-hidden="true">🌀</span><span class="number">08 / ARCADE</span></span>
+          <h3>Flipline</h3>
+          <p>Flip between lanes, build a green streak, and outrun the walls.</p>
+          <div class="card-actions"><button type="button" data-action="play">Play</button><button class="leaderboard-action" type="button" data-action="leaderboard">Leaderboard</button></div>
+        </article>
+        <article class="card" data-file="Ricochet.html" data-game="ricochet" data-title="Ricochet" style="--glow:#22e0ff">
+          <span class="card-top"><span class="icon" aria-hidden="true">↗</span><span class="number">09 / PUZZLE</span></span>
+          <h3>Ricochet</h3>
+          <p>Rotate gravity and guide the orb through pinball puzzles.</p>
+          <div class="card-actions"><button type="button" data-action="play">Play</button></div>
+        </article>
+        <article class="card" data-file="Ricochet_Rush.html" data-game="ricochet-rush" data-title="Ricochet Rush" style="--glow:#22d3ee">
+          <span class="card-top"><span class="icon" aria-hidden="true">🏓</span><span class="number">10 / ARCADE</span></span>
+          <h3>Ricochet Rush</h3>
+          <p>Chain bank shots, pulse your ball in midair, and clear each sector.</p>
+          <div class="card-actions"><button type="button" data-action="play">Play</button><button class="leaderboard-action" type="button" data-action="leaderboard">Leaderboard</button></div>
+        </article>
+        <article class="card" data-file="MooGen.html" data-game="moogen" data-title="MOOGEN" style="--glow:#8fbc58">
+          <span class="card-top"><span class="icon" aria-hidden="true">🐄</span><span class="number">11 / TYCOON</span></span>
+          <h3>MOOGEN</h3>
+          <p>Breed cattle, build a ranch, and grow a bovine empire.</p>
+          <div class="card-actions"><button type="button" data-action="play">Play</button><button class="leaderboard-action" type="button" data-action="leaderboard">Leaderboard</button></div>
+        </article>
+        <article class="card" data-file="TUFFBORN.html" data-game="tuffborn" data-title="TUFFBORN" style="--glow:#f5b731">
+          <span class="card-top"><span class="icon" aria-hidden="true">🐎</span><span class="number">12 / TYCOON</span></span>
+          <h3>TUFFBORN</h3>
+          <p>Breed, train, and race champions on the turf.</p>
+          <div class="card-actions"><button type="button" data-action="play">Play</button><button class="leaderboard-action" type="button" data-action="leaderboard">Leaderboard</button></div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <section class="player" aria-label="Game player" aria-hidden="true">
+    <header class="player-bar">
+      <button class="control back" id="back-button" type="button">← &nbsp;All games</button>
+      <div class="player-title" id="player-title"></div>
+      <div class="player-hint">Your game is ready</div>
+      <div class="player-actions">
+        <button class="control" id="fullscreen-button" type="button">⛶ &nbsp;Fullscreen</button>
+      </div>
+    </header>
+    <div class="frame-wrap">
+      <iframe id="game-frame" title="Selected game" allow="autoplay; fullscreen; gamepad"></iframe>
+    </div>
+  </section>
+
+  <div class="lb-backdrop" id="leaderboard" hidden>
+    <section class="lb-dialog" role="dialog" aria-modal="true" aria-labelledby="lb-title">
+      <div class="lb-heading">
+        <span aria-hidden="true">🏆</span>
+        <h2 id="lb-title">Global leaderboard</h2>
+        <button class="control close" id="close-leaderboard" type="button" aria-label="Close leaderboard">✕</button>
+      </div>
+      <div class="lb-controls">
+        <select class="lb-select" id="leaderboard-filter" aria-label="Choose a leaderboard">
+          <option value="all">All games · latest scores</option>
+          <option value="nuke-snake">Nuke Snake · apples</option>
+          <option value="sky-ninja">Sky Ninja · meters</option>
+          <option value="shardlock">Shardlock · stars + difficulty</option>
+          <option value="sporeling">Sporeling · points</option>
+          <option value="tiny-kingdom">Tiny Kingdom · minutes</option>
+          <option value="magnetron">Magnetron · points</option>
+          <option value="last-light">Last Light · points</option>
+          <option value="flipline">Flipline · points</option>
+          <option value="moogen-total-money">MOOGEN · total money</option>
+          <option value="moogen-best-cow">MOOGEN · best cow</option>
+          <option value="tuffborn-best-horse">TUFFBORN · best horse (unverified)</option>
+          <option value="tuffborn-best-lap-time">TUFFBORN · best lap time (unverified)</option>
+          <option value="tuffborn-most-money">TUFFBORN · most money (unverified)</option>
+        </select>
+        <button class="control lb-me" id="where-is-me" type="button">Where’s me?</button>
+      </div>
+      <p class="lb-status" id="leaderboard-status" role="status"></p>
+      <div class="lb-table-wrap">
+        <table class="lb-table">
+          <thead><tr><th>Rank</th><th>Player</th><th>Game</th><th>Score</th><th>When</th></tr></thead>
+          <tbody id="leaderboard-rows"><tr><td colspan="5">Connect a leaderboard backend to load scores.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <div class="lb-backdrop" id="name-prompt" hidden>
+    <section class="lb-dialog name-dialog" role="dialog" aria-modal="true" aria-labelledby="name-prompt-title">
+      <div class="lb-heading">
+        <h2 id="name-prompt-title">Choose your player name</h2>
+      </div>
+      <p class="lb-subtitle">This name will appear on the leaderboard. No account is needed.</p>
+      <form id="player-name-form">
+        <label for="leaderboard-player-name">Player name</label>
+        <input class="lb-input" id="leaderboard-player-name" maxlength="20" autocomplete="nickname" placeholder="Choose a name" required>
+        <p id="name-prompt-status" class="lb-status" role="status"></p>
+        <button class="control" type="submit">Save name</button>
+        <button class="control" id="skip-player-name" type="button">Skip for now</button>
+      </form>
+    </section>
+  </div>
+
+  <div class="lb-backdrop" id="account-modal" hidden>
+    <section class="lb-dialog account-dialog" role="dialog" aria-modal="true" aria-labelledby="account-title">
+      <div class="lb-heading">
+        <h2 id="account-title">Create your player account</h2>
+        <button class="control close" id="close-account-modal" type="button" aria-label="Close account prompt">✕</button>
+      </div>
+      <p class="lb-subtitle" id="account-subtitle">Create an account or sign in with your email to sync progress across devices.</p>
+      <div class="lb-config">
+        <label for="player-name">Player name</label>
+        <input class="lb-input" id="player-name" maxlength="20" autocomplete="nickname" placeholder="Choose a name">
+        <label for="account-email">Email address</label>
+        <input class="lb-input" id="account-email" type="email" autocomplete="email" placeholder="you@example.com">
+        <label for="account-password">Password</label>
+        <input class="lb-input" id="account-password" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters">
+      </div>
+      <p id="account-status" class="lb-status" role="status"></p>
+      <div class="account-actions">
+        <button class="control" id="save-player-name" type="button">Save player name</button>
+        <button class="control" id="upgrade-account" type="button">Create account</button>
+        <button class="control" id="sign-in-account" type="button">Sign in</button>
+        <button class="control" id="continue-guest" type="button">Continue as guest</button>
+        <button class="control" id="resend-confirmation" type="button">Resend confirmation link</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="lb-backdrop" id="feature-suggestion-modal" hidden>
+    <section class="lb-dialog feature-dialog" role="dialog" aria-modal="true" aria-labelledby="feature-suggestion-title">
+      <div class="lb-heading">
+        <h2 id="feature-suggestion-title">Suggest a feature</h2>
+        <button class="control close" id="close-feature-suggestion" type="button" aria-label="Close feature suggestion">✕</button>
+      </div>
+      <p class="lb-subtitle">Tell us what you have in mind. The more you put, the more it'll look like what you want.</p>
+      <form class="feature-form" id="feature-suggestion-form">
+        <label for="feature-kind">What would you like to suggest?</label>
+        <select class="lb-select" id="feature-kind" name="suggestion_type" required>
+          <option value="feature">A feature or improvement</option>
+          <option value="new_game">A completely new game</option>
+        </select>
+        <div id="feature-existing-game">
+          <label for="feature-game">Which game is this for?</label>
+          <select class="lb-select" id="feature-game" name="game" required>
+            <option value="Arcade overall">The whole arcade</option>
+            <option value="Nuke Snake">Nuke Snake</option>
+            <option value="Sky Ninja">Sky Ninja</option>
+            <option value="Shardlock">Shardlock</option>
+            <option value="Sporeling">Sporeling</option>
+            <option value="Tiny Kingdom">Tiny Kingdom</option>
+            <option value="Magnetron">Magnetron</option>
+            <option value="Last Light">Last Light</option>
+            <option value="Flipline">Flipline</option>
+            <option value="Ricochet">Ricochet</option>
+            <option value="Ricochet Rush">Ricochet Rush</option>
+            <option value="MOOGEN">MOOGEN</option>
+          </select>
+        </div>
+        <div id="feature-new-game" hidden>
+          <label for="feature-new-game-name">What should the new game be called? <span class="lb-muted">(a working title is fine)</span></label>
+          <input class="lb-input" id="feature-new-game-name" name="proposed_game" maxlength="80" placeholder="Your game's name">
+        </div>
+        <label for="feature-idea" id="feature-idea-label">What would you like to add or change? *</label>
+        <textarea class="lb-input" id="feature-idea" name="idea" minlength="10" maxlength="1200" placeholder="Describe the feature or improvement you have in mind…" required></textarea>
+        <label for="feature-behavior" id="feature-behavior-label">How should it work or look? *</label>
+        <textarea class="lb-input" id="feature-behavior" name="behavior" minlength="10" maxlength="1200" placeholder="What should happen? What details matter most?" required></textarea>
+        <label for="feature-reason">What would make it fun or useful for you? <span class="lb-muted">(optional)</span></label>
+        <textarea class="lb-input feature-details" id="feature-reason" name="reason" maxlength="800" placeholder="Share the reason behind your idea…"></textarea>
+        <label for="feature-extra">Anything else, like an example or reference? <span class="lb-muted">(optional)</span></label>
+        <textarea class="lb-input feature-details" id="feature-extra" name="extra" maxlength="800" placeholder="Add any other helpful specifics…"></textarea>
+        <label class="feature-honeypot" aria-hidden="true" for="feature-website">Leave this field empty</label>
+        <input class="feature-honeypot" id="feature-website" name="website" type="text" tabindex="-1" autocomplete="off">
+        <p class="feature-status" id="feature-suggestion-status" role="status" aria-live="polite"></p>
+        <button class="control feature-submit" id="submit-feature-suggestion" type="submit">Send suggestion</button>
+      </form>
+    </section>
+  </div>
+
+  <div class="lb-backdrop" id="developer-suggestions-modal" hidden>
+    <section class="lb-dialog suggestions-dialog" role="dialog" aria-modal="true" aria-labelledby="developer-suggestions-title">
+      <div class="lb-heading">
+        <h2 id="developer-suggestions-title">Feature &amp; game suggestions</h2>
+        <button class="control" id="refresh-developer-suggestions" type="button">Refresh</button>
+        <button class="control close" id="close-developer-suggestions" type="button" aria-label="Close suggestions">✕</button>
+      </div>
+      <p class="lb-status" id="developer-suggestions-status" role="status" aria-live="polite"></p>
+      <div class="suggestions-list" id="developer-suggestions-list"></div>
+    </section>
+  </div>
+
+  <script>
+    "use strict";
+    const cards = document.querySelectorAll(".card");
+    const frame = document.getElementById("game-frame");
+    const player = document.querySelector(".player");
+    const playerTitle = document.getElementById("player-title");
+    const backButton = document.getElementById("back-button");
+    const fullscreenButton = document.getElementById("fullscreen-button");
+    const leaderboard = document.getElementById("leaderboard");
+    const namePrompt = document.getElementById("name-prompt");
+    const namePromptInput = document.getElementById("leaderboard-player-name");
+    const namePromptStatus = document.getElementById("name-prompt-status");
+    const leaderboardRows = document.getElementById("leaderboard-rows");
+    const leaderboardStatus = document.getElementById("leaderboard-status");
+    const cloudConnectionStatus = document.getElementById("cloud-connection-status");
+    const leaderboardFilter = document.getElementById("leaderboard-filter");
+    const accountStatus = document.getElementById("account-status");
+    const featureSuggestionModal = document.getElementById("feature-suggestion-modal");
+    const featureSuggestionForm = document.getElementById("feature-suggestion-form");
+    const featureSuggestionStatus = document.getElementById("feature-suggestion-status");
+    const featureSuggestionSubmit = document.getElementById("submit-feature-suggestion");
+    const featureKind = document.getElementById("feature-kind");
+    const featureGameSelect = document.getElementById("feature-game");
+    const featureExistingGame = document.getElementById("feature-existing-game");
+    const featureNewGame = document.getElementById("feature-new-game");
+    const featureNewGameName = document.getElementById("feature-new-game-name");
+    const featureIdeaLabel = document.getElementById("feature-idea-label");
+    const featureBehaviorLabel = document.getElementById("feature-behavior-label");
+    const featureIdeaInput = document.getElementById("feature-idea");
+    const featureBehaviorInput = document.getElementById("feature-behavior");
+    const developerSuggestionsButton = document.getElementById("open-developer-suggestions");
+    const developerSuggestionsModal = document.getElementById("developer-suggestions-modal");
+    const developerSuggestionsStatus = document.getElementById("developer-suggestions-status");
+    const developerSuggestionsList = document.getElementById("developer-suggestions-list");
+    const games = new Map(Array.from(cards, (card) => [card.dataset.game, card.dataset.title]));
+    const CONFIG_KEY = "arcade.supabase.config";
+    const NAME_KEY = "arcade.player.name";
+    const SCORE_TABLE = "arcade_scores";
+    const SAVE_TABLE = "arcade_player_saves";
+    const SUGGESTION_TABLE = "arcade_feature_suggestions";
+    const LOCAL_SAVE_TIME_KEY = "arcade.cloud.updated-at";
+    const LOCAL_SAVE_OWNER_KEY = "arcade.cloud.owner";
+    const MAX_SAVE_VALUE_LENGTH = 1900000;
+    const GAME_SAVE_PREFIXES = [
+      "ricochet_", "ricochet.v", "ricochetRush.", "shardlock.", "sporeling", "nukesnake_",
+      "nukeSnake", "skyNinja", "tk_", "mg_", "ll.", "fl_", "moogen_", "turfborn."
+    ];
+    const publicConfig = window.ARCADE_SUPABASE_CONFIG || {};
+    let supabaseConfig = {
+      url: typeof publicConfig.url === "string" ? publicConfig.url.replace(/\/+$/, "") : "",
+      anonKey: typeof publicConfig.anonKey === "string" ? publicConfig.anonKey : ""
+    };
+    let cloudClient = null;
+    let cloudInitPromise = null;
+    let cloudAuthSubscription = null;
+    let cloudUser = null;
+    let cloudSaveData = {};
+    let cloudSaveTimer = null;
+    let currentGameId = "";
+    let gameLaunchId = 0;
+    let pendingScoreMessage = null;
+    let pendingLeaderboardGameId = "";
+    try {
+      const savedConfig = JSON.parse(localStorage.getItem(CONFIG_KEY) || "{}");
+      if (typeof savedConfig.url === "string" && typeof savedConfig.anonKey === "string"
+        && savedConfig.url && savedConfig.anonKey) {
+        supabaseConfig = {
+          url: savedConfig.url.replace(/\/+$/, ""),
+          anonKey: savedConfig.anonKey
+        };
+      }
+      document.getElementById("player-name").value = localStorage.getItem(NAME_KEY) || "";
+    } catch (error) {
+      console.error("Could not load arcade leaderboard settings:", error);
+    }
+
+    function isGameSaveKey(key) {
+      return GAME_SAVE_PREFIXES.some((prefix) => key.startsWith(prefix));
+    }
+
+    function collectLocalSaveData() {
+      const data = {};
+      for (let index = 0; index < localStorage.length; index += 1) {
+        const key = localStorage.key(index);
+        if (key && isGameSaveKey(key)) data[key] = localStorage.getItem(key);
+      }
+      return data;
+    }
+
+    function sanitizeSaveData(value) {
+      if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+      const data = {};
+      Object.entries(value).forEach(([key, storedValue]) => {
+        if (isGameSaveKey(key) && typeof storedValue === "string" && storedValue.length <= MAX_SAVE_VALUE_LENGTH) {
+          data[key] = storedValue;
+        }
+      });
+      return data;
+    }
+
+    function applyLocalSaveData(data) {
+      const next = {};
+      Object.entries(data).forEach(([key, value]) => {
+        if (isGameSaveKey(key) && typeof value === "string") next[key] = value;
+      });
+      Object.keys(collectLocalSaveData()).forEach((key) => {
+        if (!Object.prototype.hasOwnProperty.call(next, key)) localStorage.removeItem(key);
+      });
+      Object.entries(next).forEach(([key, value]) => localStorage.setItem(key, value));
+    }
+
+    function setAccountStatus(message, isError) {
+      accountStatus.textContent = message;
+      accountStatus.classList.toggle("error", Boolean(isError));
+    }
+
+    function openNamePrompt() {
+      document.getElementById("skip-player-name").hidden = Boolean(pendingScoreMessage || pendingLeaderboardGameId);
+      namePrompt.hidden = false;
+      namePromptInput.focus();
+    }
+
+    function savePlayerName(value) {
+      const name = value.trim();
+      if (!name || name.length > 20) {
+        return "Enter a player name between 1 and 20 characters.";
+      }
+      try {
+        localStorage.setItem(NAME_KEY, name);
+        document.getElementById("player-name").value = name;
+        updateAccountStatus();
+      } catch (error) {
+        console.error("Could not save the arcade player name:", error);
+        return "Could not save your player name. Check browser storage permissions.";
+      }
+      return "";
+    }
+
+    function setCloudConnectionStatus(message, isError) {
+      if (cloudConnectionStatus) {
+        cloudConnectionStatus.textContent = message;
+        cloudConnectionStatus.classList.toggle("error", Boolean(isError));
+      }
+    }
+
+    let developerAccessRequest = 0;
+    function clearDeveloperSuggestions() {
+      developerSuggestionsModal.hidden = true;
+      developerSuggestionsList.replaceChildren();
+    }
+    async function refreshDeveloperAccess() {
+      developerSuggestionsButton.hidden = true;
+      const requestId = ++developerAccessRequest;
+      if (!cloudUser || cloudUser.is_anonymous || !cloudClient) {
+        clearDeveloperSuggestions();
+        return;
+      }
+      try {
+        const { data, error } = await cloudClient.rpc("is_arcade_developer");
+        if (error) throw error;
+        if (requestId === developerAccessRequest) {
+          developerSuggestionsButton.hidden = data !== true;
+          if (data !== true) clearDeveloperSuggestions();
+        }
+      } catch (error) {
+        if (requestId === developerAccessRequest) clearDeveloperSuggestions();
+        console.error("Could not verify developer access:", error);
+      }
+    }
+
+    function getEmailRedirectUrl() {
+      const redirectUrl = new URL(window.location.href);
+      redirectUrl.search = "";
+      redirectUrl.hash = "";
+      return redirectUrl.href;
+    }
+
+    function updateAccountStatus() {
+      const guestControls = document.getElementById("guest-account-controls");
+      const guestName = document.getElementById("guest-player-name");
+      const signUpButton = document.getElementById("open-sign-up");
+      const loginButton = document.getElementById("open-login");
+      const accountManagementButton = document.getElementById("open-account-management");
+      const accountTitle = document.getElementById("account-title");
+      const accountSubtitle = document.getElementById("account-subtitle");
+      const upgradeAccountButton = document.getElementById("upgrade-account");
+      const signInAccountButton = document.getElementById("sign-in-account");
+      const resendConfirmationButton = document.getElementById("resend-confirmation");
+      const continueGuestButton = document.getElementById("continue-guest");
+      const signedInName = document.getElementById("signed-in-player-name");
+      const isGuest = !cloudUser || cloudUser.is_anonymous;
+      refreshDeveloperAccess();
+      guestControls.hidden = false;
+      guestControls.dataset.authState = isGuest ? "guest" : "signed-in";
+      signUpButton.hidden = !isGuest;
+      loginButton.hidden = !isGuest;
+      accountManagementButton.hidden = isGuest;
+      accountTitle.textContent = isGuest ? "Create your player account" : "Manage your player account";
+      accountSubtitle.textContent = isGuest
+        ? "Create an account or sign in with your email to sync progress across devices."
+        : "You are signed in. Continue as guest to sign out and switch accounts.";
+      upgradeAccountButton.hidden = !isGuest;
+      signInAccountButton.hidden = !isGuest;
+      resendConfirmationButton.hidden = !isGuest;
+      continueGuestButton.textContent = isGuest ? "Continue as guest" : "Sign out / continue as guest";
+      try {
+        const savedName = (localStorage.getItem(NAME_KEY) || "").trim();
+        guestName.textContent = savedName ? "Name: " + savedName : "";
+        guestName.title = savedName ? "Leaderboard name: " + savedName : "";
+        guestName.hidden = !isGuest || !savedName;
+        const accountName = savedName || (cloudUser && cloudUser.user_metadata
+          && (cloudUser.user_metadata.display_name || cloudUser.user_metadata.full_name)) || "Player";
+        signedInName.textContent = accountName;
+        signedInName.title = "Signed in as " + accountName;
+        signedInName.hidden = isGuest;
+      } catch (error) {
+        guestName.textContent = "";
+        guestName.hidden = true;
+        guestName.removeAttribute("title");
+        signedInName.textContent = "Player";
+        signedInName.hidden = isGuest;
+      }
+      if (!supabaseConfig.url || !supabaseConfig.anonKey) {
+        setAccountStatus("Cloud saves are not connected. Configure the shared project below.", false);
+        setCloudConnectionStatus("Supabase is not configured. The project owner must add its URL and public key to arcade-cloud-config.js.", true);
+      } else if (!cloudUser) {
+        setAccountStatus("Not signed in. Saves stay in this browser until you sign in.", false);
+        setCloudConnectionStatus("Supabase connected. Sign in to sync saves across devices.", false);
+      } else if (cloudUser.is_anonymous) {
+        setAccountStatus("Guest mode is active. Saves are linked to this browser; create an account for other devices.", false);
+        setCloudConnectionStatus("Supabase connected. Guest saves sync for this browser; create an account to sync across devices.", false);
+      } else {
+        setAccountStatus("Signed in as " + (cloudUser.email || "your player account") + ". Saves sync across devices.", false);
+        setCloudConnectionStatus("Supabase connected. Your player-account saves sync across devices.", false);
+      }
+    }
+
+    function initializeCloud() {
+      if (cloudInitPromise) return cloudInitPromise;
+      cloudInitPromise = (async () => {
+        if (!supabaseConfig.url || !supabaseConfig.anonKey) {
+          throw new Error("Add the Supabase project URL and public anon key to connect cloud saves.");
+        }
+        if (window.location.protocol === "file:") {
+          throw new Error("Supabase auth does not work from a file:// page. Open the arcade through localhost or its published HTTPS address.");
+        }
+        if (!window.supabase || typeof window.supabase.createClient !== "function") {
+          throw new Error("Supabase could not load. Check your internet connection and reload the arcade.");
+        }
+        if (!cloudClient) {
+          const storageKey = "arcade.supabase.auth." + new URL(supabaseConfig.url).hostname;
+          cloudClient = window.supabase.createClient(supabaseConfig.url, supabaseConfig.anonKey, {
+            auth: { storageKey, persistSession: true, autoRefreshToken: true }
+          });
+          const subscription = cloudClient.auth.onAuthStateChange((_event, session) => {
+            cloudUser = session ? session.user : null;
+            updateAccountStatus();
+          });
+          cloudAuthSubscription = subscription.data.subscription;
+        }
+        const { data, error } = await cloudClient.auth.getSession();
+        if (error) throw error;
+        if (data.session) {
+          cloudUser = data.session.user;
+        } else {
+          cloudUser = null;
+        }
+        updateAccountStatus();
+        return cloudUser;
+      })();
+      cloudInitPromise.catch(() => {
+        cloudInitPromise = null;
+      });
+      return cloudInitPromise;
+    }
+
+    async function readCloudSaveData() {
+      await initializeCloud();
+      const { data, error } = await cloudClient
+        .from(SAVE_TABLE)
+        .select("save_data,updated_at")
+        .eq("user_id", cloudUser.id)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    }
+
+    async function writeCloudSaveData(saveData) {
+      await initializeCloud();
+      const timestamp = new Date().toISOString();
+      const safeData = sanitizeSaveData(saveData);
+      const { error } = await cloudClient.from(SAVE_TABLE).upsert({
+        user_id: cloudUser.id,
+        save_data: safeData,
+        updated_at: timestamp
+      }, { onConflict: "user_id" });
+      if (error) throw error;
+      cloudSaveData = safeData;
+      localStorage.setItem(LOCAL_SAVE_TIME_KEY, String(Date.parse(timestamp)));
+      localStorage.setItem(LOCAL_SAVE_OWNER_KEY, cloudUser.id);
+      return safeData;
+    }
+
+    async function restoreCloudSaves() {
+      await initializeCloud();
+      if (!cloudUser) return;
+      const record = await readCloudSaveData();
+      const localOwner = localStorage.getItem(LOCAL_SAVE_OWNER_KEY);
+      const localBelongsToCurrentUser = !localOwner || localOwner === cloudUser.id;
+      const localData = localBelongsToCurrentUser ? collectLocalSaveData() : {};
+      const cloudData = sanitizeSaveData(record && record.save_data);
+      const localTimestamp = localBelongsToCurrentUser
+        ? Number(localStorage.getItem(LOCAL_SAVE_TIME_KEY)) || 0
+        : 0;
+      const cloudTimestamp = record ? Date.parse(record.updated_at) || 0 : 0;
+      const localIsNewer = localBelongsToCurrentUser && (!record
+        || (Object.keys(localData).length > 0 && (!localTimestamp || localTimestamp >= cloudTimestamp))
+        || (localTimestamp > cloudTimestamp));
+
+      if (localBelongsToCurrentUser) {
+        const merged = localIsNewer
+          ? Object.assign({}, cloudData, localData)
+          : Object.assign({}, localData, cloudData);
+        const cloudNeedsMerge = Object.keys(merged).some(key => merged[key] !== cloudData[key]);
+        applyLocalSaveData(merged);
+        if (localIsNewer || cloudNeedsMerge) {
+          await writeCloudSaveData(merged);
+        } else {
+          cloudSaveData = merged;
+          localStorage.setItem(LOCAL_SAVE_TIME_KEY, String(cloudTimestamp));
+          localStorage.setItem(LOCAL_SAVE_OWNER_KEY, cloudUser.id);
+        }
+      } else {
+        cloudSaveData = cloudData;
+        applyLocalSaveData(cloudData);
+        localStorage.setItem(LOCAL_SAVE_TIME_KEY, String(cloudTimestamp));
+        localStorage.setItem(LOCAL_SAVE_OWNER_KEY, cloudUser.id);
+      }
+    }
+
+    async function mergeLocalSavesIntoAccount() {
+      const localData = collectLocalSaveData();
+      const record = await readCloudSaveData();
+      const merged = Object.assign({}, sanitizeSaveData(record && record.save_data), localData);
+      applyLocalSaveData(merged);
+      await writeCloudSaveData(merged);
+    }
+
+    async function restoreSignedInAccountSaves() {
+      const record = await readCloudSaveData();
+      cloudSaveData = sanitizeSaveData(record && record.save_data);
+      applyLocalSaveData(cloudSaveData);
+      localStorage.setItem(LOCAL_SAVE_TIME_KEY, String(record ? Date.parse(record.updated_at) || 0 : 0));
+      localStorage.setItem(LOCAL_SAVE_OWNER_KEY, cloudUser.id);
+    }
+
+    async function flushPendingCloudSave() {
+      if (!cloudSaveTimer) return;
+      clearTimeout(cloudSaveTimer);
+      cloudSaveTimer = null;
+      await writeCloudSaveData(cloudSaveData);
+    }
+
+    function queueCloudSave() {
+      if (!cloudUser) return;
+      if (cloudSaveTimer) clearTimeout(cloudSaveTimer);
+      cloudSaveTimer = setTimeout(async () => {
+        cloudSaveTimer = null;
+        try {
+          await writeCloudSaveData(cloudSaveData);
+          updateAccountStatus();
+        } catch (error) {
+          console.error("Could not sync arcade saves:", error);
+          setAccountStatus("Cloud save failed: " + error.message + " Your local save is still available.", true);
+        }
+      }, 700);
+    }
+
+    async function openGame(card, mode) {
+      const file = card.dataset.file;
+      const title = card.dataset.title;
+      if (!file || !title) {
+        throw new Error("A game card is missing its title or file.");
+      }
+
+      playerTitle.textContent = title;
+      frame.title = title;
+      currentGameId = card.dataset.game;
+      const launchId = ++gameLaunchId;
+      frame.src = "about:blank";
+      player.setAttribute("aria-hidden", "false");
+      document.body.classList.add("playing");
+      backButton.focus();
+      if (supabaseConfig.url && supabaseConfig.anonKey) {
+        try {
+          await restoreCloudSaves();
+        } catch (error) {
+          console.error("Could not restore arcade cloud saves:", error);
+          setAccountStatus("Cloud sync failed: " + error.message + " Your local save is still available.", true);
+        }
+      }
+      if (launchId !== gameLaunchId) return;
+      const gameUrl = new URL(file, window.location.href);
+      if (mode === "learn" && card.dataset.game !== "shardlock") {
+        gameUrl.searchParams.set("mode", "learn");
+      }
+      frame.src = gameUrl.href;
+    }
+
+    function returnToLibrary() {
+      gameLaunchId += 1;
+      currentGameId = "";
+      frame.src = "about:blank";
+      player.setAttribute("aria-hidden", "true");
+      document.body.classList.remove("playing");
+    }
+
+    function setLeaderboardStatus(message, isError) {
+      leaderboardStatus.textContent = message;
+      leaderboardStatus.classList.toggle("error", Boolean(isError));
+    }
+
+    function getSupabaseHeaders() {
+      const headers = {
+        apikey: supabaseConfig.anonKey,
+        "Content-Type": "application/json"
+      };
+      if (/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(supabaseConfig.anonKey)) {
+        headers.Authorization = "Bearer " + supabaseConfig.anonKey;
+      }
+      return headers;
+    }
+
+    async function loadLeaderboard() {
+      if (!supabaseConfig.url || !supabaseConfig.anonKey) {
+        leaderboardRows.innerHTML = '<tr><td colspan="5">Add your Supabase URL and anon/public key below to connect the online leaderboard.</td></tr>';
+        setLeaderboardStatus("Leaderboard is not connected yet. Follow the setup steps below.", false);
+        return;
+      }
+      setLeaderboardStatus("Loading scores…", false);
+      const filter = leaderboardFilter.value;
+      const scoreTracks = {
+        "moogen-total-money": { gameId: "moogen", scoreType: "total_money", order: "desc" },
+        "moogen-best-cow": { gameId: "moogen", scoreType: "best_cow", order: "desc" },
+        "tuffborn-best-horse": { gameId: "tuffborn", scoreType: "best_horse", order: "desc" },
+        "tuffborn-best-lap-time": { gameId: "tuffborn", scoreType: "best_lap_time", order: "asc" },
+        "tuffborn-most-money": { gameId: "tuffborn", scoreType: "most_money", order: "desc" }
+      };
+      const track = scoreTracks[filter];
+      const gameId = track ? track.gameId : filter;
+      const query = filter === "all"
+        ? "select=game_id,player_name,score,score_label,created_at,verified,verification_method&order=created_at.desc&limit=100"
+        : "select=game_id,player_name,score,score_label,created_at,verified,verification_method&game_id=eq." + encodeURIComponent(gameId)
+          + (track ? "&score_type=eq." + track.scoreType : "")
+          + "&order=score." + (track ? track.order : "desc") + "&limit=100";
+      try {
+        const response = await fetch(supabaseConfig.url + "/rest/v1/" + SCORE_TABLE + "?" + query, {
+          headers: getSupabaseHeaders()
+        });
+        if (!response.ok) {
+          const detail = await response.text();
+          if (response.status === 404 && detail.includes("arcade_scores")) {
+            throw new Error("The arcade_scores table is missing. Run supabase-leaderboard.sql in this Supabase project's SQL Editor, then refresh.");
+          }
+          if (detail.includes("42703") && detail.includes("score_type")) {
+            throw new Error("The arcade_scores table is missing the score_type column. Run the latest supabase-leaderboard.sql in this Supabase project's SQL Editor, then refresh.");
+          }
+          if (detail.includes("42703") && detail.includes("verification_method")) {
+            throw new Error("The leaderboard database needs the latest supabase-leaderboard.sql migration. Run it in the Supabase SQL Editor, then refresh.");
+          }
+          throw new Error("Leaderboard request failed (" + response.status + "): " + detail.slice(0, 240));
+        }
+        const rows = await response.json();
+        if (!Array.isArray(rows)) throw new Error("Leaderboard returned an unexpected response.");
+        leaderboardRows.replaceChildren();
+        if (rows.length === 0) {
+          leaderboardRows.innerHTML = '<tr><td colspan="5">No scores posted yet. Play a game to add the first score.</td></tr>';
+        } else {
+          rows.forEach((row, index) => {
+            const tr = document.createElement("tr");
+            tr.dataset.player = String(row.player_name || "Player");
+            const date = new Date(row.created_at);
+            const values = [
+              String(index + 1),
+              String(row.player_name || "Player"),
+              (games.get(row.game_id) || String(row.game_id)) + (row.verification_method === "replay" ? " · replay verified" : row.verification_method === "legacy_schema" ? " · legacy checked" : " · server checked"),
+              String(row.score_label || row.score),
+              Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString()
+            ];
+            values.forEach((value) => {
+              const td = document.createElement("td");
+              td.textContent = value;
+              tr.appendChild(td);
+            });
+            leaderboardRows.appendChild(tr);
+          });
+        }
+        setLeaderboardStatus("Showing " + rows.length + " score" + (rows.length === 1 ? "" : "s") + ".", false);
+      } catch (error) {
+        console.error("Could not load global leaderboard:", error);
+        leaderboardRows.innerHTML = '<tr><td colspan="5">Scores could not be loaded. Check your Supabase settings and table setup.</td></tr>';
+        setLeaderboardStatus(error.message, true);
+      }
+    }
+
+    function showLeaderboard(gameId) {
+      let playerName;
+      try {
+        playerName = (localStorage.getItem(NAME_KEY) || "").trim();
+      } catch (error) {
+        console.error("Could not read the arcade player name:", error);
+        setLeaderboardStatus("Could not read your saved player name. Check browser storage permissions.", true);
+        return;
+      }
+      if (!playerName) {
+        pendingLeaderboardGameId = gameId || "all";
+        openNamePrompt();
+        return;
+      }
+      const defaults = { moogen: "moogen-total-money", tuffborn: "tuffborn-best-horse" };
+      leaderboardFilter.value = defaults[gameId] || gameId || "all";
+      leaderboard.hidden = false;
+      document.getElementById("close-leaderboard").focus();
+      loadLeaderboard();
+    }
+
+    function reportGameScoreResult(message, status, isError) {
+      if (frame.contentWindow && message.gameId === currentGameId) {
+        frame.contentWindow.postMessage({
+          type: "arcade:score-result",
+          gameId: message.gameId,
+          status,
+          isError: Boolean(isError)
+        }, "*");
+      }
+    }
+
+    async function submitScore(message) {
+      if (message.mode === "learn") return;
+      const hasReplayVerifier = message.gameId === "flipline" && Boolean(message.runProof);
+      let playerName;
+      try {
+        playerName = (localStorage.getItem(NAME_KEY) || "").trim();
+      } catch (error) {
+        setLeaderboardStatus("Could not read your saved player name.", true);
+        reportGameScoreResult(message, "Could not read the saved player name.", true);
+        return;
+      }
+      if (!playerName) {
+        pendingScoreMessage = message;
+        openNamePrompt();
+        reportGameScoreResult(message, "Choose a player name in the Arcade library to submit this score.", true);
+        return;
+      }
+      if (!supabaseConfig.url || !supabaseConfig.anonKey) {
+        setLeaderboardStatus("Score saved locally. Connect Supabase to submit leaderboard scores.", true);
+        reportGameScoreResult(message, "Score saved locally; Supabase is not connected.", true);
+        return;
+      }
+      try {
+        const response = await fetch(supabaseConfig.url + "/functions/v1/" + (hasReplayVerifier ? "verify-flipline-score" : "verify-arcade-score"), {
+          method: "POST",
+          headers: getSupabaseHeaders(),
+          body: JSON.stringify(hasReplayVerifier ? {
+            player_name: playerName,
+            proof: message.runProof
+          } : {
+            player_name: playerName,
+            game_id: message.gameId,
+            score_type: message.scoreType || "score",
+            score: message.score,
+            score_label: message.scoreLabel || String(message.score),
+            proof: message.proof || null,
+            mode: message.mode
+          })
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || "Verified score submission failed.");
+        if (!leaderboard.hidden) loadLeaderboard();
+        setLeaderboardStatus("Server-validated score submitted to the global leaderboard.", false);
+        reportGameScoreResult(message, hasReplayVerifier
+          ? "Score replay verified and submitted."
+          : "Score was validated by the server and submitted.", false);
+      } catch (error) {
+        console.error("Could not verify arcade score:", error);
+        setLeaderboardStatus("Score saved locally. " + error.message, true);
+        reportGameScoreResult(message, "Score saved locally. " + error.message, true);
+      }
+    }
+
+    cards.forEach((card) => {
+      card.querySelectorAll("[data-action]").forEach((action) => {
+        action.addEventListener("click", () => {
+          if (action.dataset.action === "leaderboard") {
+            showLeaderboard(card.dataset.game);
+          } else {
+            openGame(card, action.dataset.action === "learn" ? "learn" : "classic");
+          }
+        });
+      });
+    });
+    document.getElementById("open-leaderboard").addEventListener("click", () => showLeaderboard("all"));
+    function setDeveloperSuggestionsStatus(message, isError) {
+      developerSuggestionsStatus.textContent = message;
+      developerSuggestionsStatus.classList.toggle("error", Boolean(isError));
+    }
+    function appendSuggestionField(card, label, value) {
+      if (!value) return;
+      const field = document.createElement("p");
+      field.className = "suggestion-field";
+      const heading = document.createElement("strong");
+      heading.textContent = label + ": ";
+      field.append(heading, document.createTextNode(value));
+      card.appendChild(field);
+    }
+    async function loadDeveloperSuggestions() {
+      developerSuggestionsList.replaceChildren();
+      setDeveloperSuggestionsStatus("Loading suggestions…", false);
+      try {
+        const { data: authorized, error: authorizationError } = await cloudClient.rpc("is_arcade_developer");
+        if (authorizationError) throw authorizationError;
+        if (authorized !== true) {
+          developerSuggestionsButton.hidden = true;
+          clearDeveloperSuggestions();
+          setDeveloperSuggestionsStatus("Sign in with an authorized, confirmed developer account to view suggestions.", true);
+          return;
+        }
+        const suggestions = [];
+        const pageSize = 500;
+        for (let offset = 0; ; offset += pageSize) {
+          const { data, error } = await cloudClient
+            .from(SUGGESTION_TABLE)
+            .select("id,suggestion_type,game,proposed_game,idea,behavior,reason,extra,created_at")
+            .order("created_at", { ascending: false })
+            .range(offset, offset + pageSize - 1);
+          if (error) throw error;
+          suggestions.push(...data);
+          if (data.length < pageSize) break;
+        }
+        if (suggestions.length === 0) {
+          setDeveloperSuggestionsStatus("No suggestions yet.", false);
+          return;
+        }
+        suggestions.forEach((suggestion) => {
+          const card = document.createElement("article");
+          card.className = "suggestion-card";
+          const title = document.createElement("h3");
+          title.textContent = suggestion.suggestion_type === "new_game"
+            ? "New game: " + (suggestion.proposed_game || "Untitled")
+            : "Feature suggestion: " + suggestion.game;
+          card.appendChild(title);
+          const submittedAt = new Date(suggestion.created_at);
+          const meta = document.createElement("p");
+          meta.className = "suggestion-meta";
+          meta.textContent = Number.isNaN(submittedAt.getTime()) ? "" : submittedAt.toLocaleString();
+          card.appendChild(meta);
+          appendSuggestionField(card, suggestion.suggestion_type === "new_game" ? "Game concept" : "Requested feature", suggestion.idea);
+          appendSuggestionField(card, suggestion.suggestion_type === "new_game" ? "Gameplay" : "How it should work", suggestion.behavior);
+          appendSuggestionField(card, "Why it matters", suggestion.reason);
+          appendSuggestionField(card, "Additional details", suggestion.extra);
+          developerSuggestionsList.appendChild(card);
+        });
+        setDeveloperSuggestionsStatus("Showing " + suggestions.length + " suggestion" + (suggestions.length === 1 ? "" : "s") + ".", false);
+      } catch (error) {
+        console.error("Could not load arcade feature suggestions:", error);
+        setDeveloperSuggestionsStatus("Could not load suggestions: " + error.message, true);
+      }
+    }
+    developerSuggestionsButton.addEventListener("click", async () => {
+      developerSuggestionsModal.hidden = false;
+      document.getElementById("close-developer-suggestions").focus();
+      try {
+        await initializeCloud();
+        await loadDeveloperSuggestions();
+      } catch (error) {
+        console.error("Could not initialize developer suggestions:", error);
+        setDeveloperSuggestionsStatus("Could not connect to Supabase: " + error.message, true);
+      }
+    });
+    document.getElementById("refresh-developer-suggestions").addEventListener("click", loadDeveloperSuggestions);
+    function closeDeveloperSuggestions() {
+      developerSuggestionsModal.hidden = true;
+      developerSuggestionsButton.focus();
+    }
+    document.getElementById("close-developer-suggestions").addEventListener("click", closeDeveloperSuggestions);
+    developerSuggestionsModal.addEventListener("click", (event) => {
+      if (event.target === developerSuggestionsModal) closeDeveloperSuggestions();
+    });
+    const openFeatureSuggestionButton = document.getElementById("open-feature-suggestion");
+    function updateFeatureSuggestionKind() {
+      const isNewGame = featureKind.value === "new_game";
+      featureExistingGame.hidden = isNewGame;
+      featureGameSelect.required = !isNewGame;
+      featureNewGame.hidden = !isNewGame;
+      featureNewGameName.required = isNewGame;
+      featureIdeaLabel.textContent = isNewGame ? "What is the new game idea? *" : "What would you like to add or change? *";
+      featureIdeaInput.placeholder = isNewGame
+        ? "What's the core idea or setting for your game?"
+        : "Describe the feature or improvement you have in mind…";
+      featureBehaviorLabel.textContent = isNewGame ? "What would players do, and how would it play? *" : "How should it work or look? *";
+      featureBehaviorInput.placeholder = isNewGame
+        ? "Describe the gameplay, controls, goals, and what makes it fun…"
+        : "What should happen? What details matter most?";
+    }
+    featureKind.addEventListener("change", updateFeatureSuggestionKind);
+    updateFeatureSuggestionKind();
+    function closeFeatureSuggestion() {
+      featureSuggestionModal.hidden = true;
+      openFeatureSuggestionButton.focus();
+    }
+    openFeatureSuggestionButton.addEventListener("click", () => {
+      featureSuggestionModal.hidden = false;
+      featureKind.focus();
+    });
+    document.getElementById("close-feature-suggestion").addEventListener("click", closeFeatureSuggestion);
+    featureSuggestionModal.addEventListener("click", (event) => {
+      if (event.target === featureSuggestionModal) closeFeatureSuggestion();
+    });
+    featureSuggestionForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      featureSuggestionStatus.textContent = "";
+      featureSuggestionStatus.classList.remove("error");
+      const formData = new FormData(featureSuggestionForm);
+      if (formData.get("website")) return;
+      if (!supabaseConfig.url || !supabaseConfig.anonKey) {
+        featureSuggestionStatus.textContent = "Suggestions are not connected to Supabase yet.";
+        featureSuggestionStatus.classList.add("error");
+        return;
+      }
+      if (window.location.protocol === "file:") {
+        featureSuggestionStatus.textContent = "Open the arcade through its published HTTPS address to send a suggestion.";
+        featureSuggestionStatus.classList.add("error");
+        return;
+      }
+      const payload = {
+        suggestion_type: String(formData.get("suggestion_type") || ""),
+        game: featureKind.value === "new_game" ? "" : String(formData.get("game") || ""),
+        proposed_game: String(formData.get("proposed_game") || "").trim(),
+        idea: String(formData.get("idea") || "").trim(),
+        behavior: String(formData.get("behavior") || "").trim(),
+        reason: String(formData.get("reason") || "").trim(),
+        extra: String(formData.get("extra") || "").trim(),
+        website: ""
+      };
+      featureSuggestionSubmit.disabled = true;
+      featureSuggestionSubmit.textContent = "Sending…";
+      try {
+        await initializeCloud();
+        const { error } = await cloudClient.from(SUGGESTION_TABLE).insert({
+          suggestion_type: payload.suggestion_type,
+          game: payload.game || "New game",
+          proposed_game: payload.proposed_game,
+          idea: payload.idea,
+          behavior: payload.behavior,
+          reason: payload.reason,
+          extra: payload.extra
+        });
+        if (error) throw error;
+        featureSuggestionForm.reset();
+        updateFeatureSuggestionKind();
+        featureSuggestionStatus.textContent = "Thanks! Your suggestion was sent.";
+      } catch (error) {
+        console.error("Could not send arcade feature suggestion:", error);
+        if (error.code === "42501"
+          || /row-level security|not allowed|permission denied/i.test(error.message || "")) {
+          featureSuggestionStatus.textContent =
+            "Suggestion submissions are blocked by Supabase. Run supabase/feature-suggestions.sql in the project's SQL Editor.";
+        } else {
+          featureSuggestionStatus.textContent = error.message || "Could not send your suggestion. Please try again.";
+        }
+        featureSuggestionStatus.classList.add("error");
+      } finally {
+        featureSuggestionSubmit.disabled = false;
+        featureSuggestionSubmit.textContent = "Send suggestion";
+      }
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !featureSuggestionModal.hidden) closeFeatureSuggestion();
+      if (event.key === "Escape" && !developerSuggestionsModal.hidden) closeDeveloperSuggestions();
+    });
+    document.getElementById("player-name-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const error = savePlayerName(namePromptInput.value);
+      if (error) {
+        namePromptStatus.textContent = error;
+        namePromptStatus.classList.add("error");
+        namePromptInput.focus();
+        return;
+      }
+      namePromptStatus.textContent = "";
+      namePromptStatus.classList.remove("error");
+      namePrompt.hidden = true;
+      const pendingGameId = pendingLeaderboardGameId;
+      const pendingMessage = pendingScoreMessage;
+      pendingLeaderboardGameId = "";
+      pendingScoreMessage = null;
+      if (pendingGameId) showLeaderboard(pendingGameId);
+      if (pendingMessage) submitScore(pendingMessage);
+    });
+    document.getElementById("skip-player-name").addEventListener("click", () => {
+      namePrompt.hidden = true;
+      openFeatureSuggestionButton.focus();
+    });
+    document.getElementById("save-player-name").addEventListener("click", () => {
+      const error = savePlayerName(document.getElementById("player-name").value);
+      setAccountStatus(error || "Player name saved for the leaderboard.", Boolean(error));
+    });
+    document.getElementById("close-leaderboard").addEventListener("click", () => {
+      leaderboard.hidden = true;
+      document.getElementById("open-leaderboard").focus();
+    });
+    leaderboard.addEventListener("click", (event) => {
+      if (event.target === leaderboard) leaderboard.hidden = true;
+    });
+    leaderboardFilter.addEventListener("change", loadLeaderboard);
+    document.getElementById("where-is-me").addEventListener("click", () => {
+      const name = (localStorage.getItem(NAME_KEY) || "").trim().toLowerCase();
+      if (!name) {
+        openNamePrompt();
+        return;
+      }
+      const rows = Array.from(leaderboardRows.querySelectorAll("tr"));
+      rows.forEach((row) => row.classList.remove("lb-current-player"));
+      const match = rows.find((row) => (row.dataset.player || "").trim().toLowerCase() === name);
+      if (!match) {
+        setLeaderboardStatus("No score from “" + (localStorage.getItem(NAME_KEY) || "") + "” is visible in this leaderboard.", true);
+        return;
+      }
+      match.classList.add("lb-current-player");
+      match.scrollIntoView({ block: "center", behavior: "smooth" });
+      setLeaderboardStatus("Found “" + (localStorage.getItem(NAME_KEY) || "") + "” on the leaderboard.", false);
+    });
+    const accountModal = document.getElementById("account-modal");
+    const resendConfirmationButton = document.getElementById("resend-confirmation");
+    const RESEND_COOLDOWN_KEY = "arcade.auth.resend-cooldown-until";
+    const RESEND_COOLDOWN_MS = 60000;
+    let resendCooldownTimer = null;
+    function updateResendConfirmationButton() {
+      let cooldownUntil = 0;
+      try {
+        cooldownUntil = Number(localStorage.getItem(RESEND_COOLDOWN_KEY)) || 0;
+      } catch (error) {
+        console.warn("Could not read the email resend cooldown:", error);
+      }
+      const secondsLeft = Math.ceil((cooldownUntil - Date.now()) / 1000);
+      resendConfirmationButton.disabled = secondsLeft > 0;
+      resendConfirmationButton.textContent = secondsLeft > 0
+        ? "Resend link (" + secondsLeft + "s)"
+        : "Resend confirmation link";
+      if (secondsLeft > 0 && !resendCooldownTimer) {
+        resendCooldownTimer = window.setInterval(updateResendConfirmationButton, 250);
+      }
+      if (secondsLeft <= 0 && resendCooldownTimer) {
+        window.clearInterval(resendCooldownTimer);
+        resendCooldownTimer = null;
+      }
+    }
+    function startResendConfirmationCooldown() {
+      try {
+        localStorage.setItem(RESEND_COOLDOWN_KEY, String(Date.now() + RESEND_COOLDOWN_MS));
+      } catch (error) {
+        console.warn("Could not save the email resend cooldown:", error);
+      }
+      updateResendConfirmationButton();
+    }
+    updateResendConfirmationButton();
+    function openAccountModal(focusTargetId) {
+      accountModal.hidden = false;
+      document.getElementById(focusTargetId).focus();
+    }
+    document.getElementById("open-sign-up").addEventListener("click", () => {
+      openAccountModal("player-name");
+    });
+    document.getElementById("open-login").addEventListener("click", () => {
+      openAccountModal("account-email");
+    });
+    document.getElementById("open-account-management").addEventListener("click", () => {
+      openAccountModal("player-name");
+    });
+    resendConfirmationButton.addEventListener("click", async () => {
+      const email = document.getElementById("account-email").value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        setAccountStatus("Enter the email address you used to create your account.", true);
+        document.getElementById("account-email").focus();
+        return;
+      }
+      startResendConfirmationCooldown();
+      resendConfirmationButton.disabled = true;
+      setAccountStatus("Requesting a new confirmation email…", false);
+      try {
+        await initializeCloud();
+        const { error } = await cloudClient.auth.resend({
+          type: "signup",
+          email,
+          options: { emailRedirectTo: getEmailRedirectUrl() }
+        });
+        if (error) throw error;
+        setAccountStatus("If an unconfirmed account exists for this email, a new confirmation link has been sent.", false);
+      } catch (error) {
+        console.error("Could not resend the arcade confirmation email:", error);
+        setAccountStatus("Could not resend the confirmation email: " + error.message, true);
+      } finally {
+        updateResendConfirmationButton();
+      }
+    });
+    document.getElementById("close-account-modal").addEventListener("click", () => {
+      localStorage.setItem("arcade.account.prompt-dismissed", "true");
+      accountModal.hidden = true;
+    });
+    accountModal.addEventListener("click", (event) => {
+      if (event.target === accountModal) {
+        localStorage.setItem("arcade.account.prompt-dismissed", "true");
+        accountModal.hidden = true;
+      }
+    });
+    document.getElementById("upgrade-account").addEventListener("click", async () => {
+      const name = document.getElementById("player-name").value.trim();
+      const email = document.getElementById("account-email").value.trim();
+      const password = document.getElementById("account-password").value;
+      if (!name || name.length > 20) {
+        setAccountStatus("Enter a player name between 1 and 20 characters.", true);
+        return;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 8) {
+        setAccountStatus("Enter a valid email address and a password with at least 8 characters.", true);
+        return;
+      }
+      try {
+        localStorage.setItem(NAME_KEY, name);
+        updateAccountStatus();
+        await initializeCloud();
+        if (cloudUser && !cloudUser.is_anonymous) {
+          setAccountStatus("You are already using a player account.", true);
+          return;
+        }
+        if (cloudUser && cloudUser.is_anonymous) {
+          const { data, error } = await cloudClient.auth.updateUser(
+            { email, password },
+            { emailRedirectTo: getEmailRedirectUrl() }
+          );
+          if (error) throw error;
+          cloudUser = data.user;
+          updateAccountStatus();
+          localStorage.setItem("arcade.account.prompt-dismissed", "true");
+          accountModal.hidden = true;
+          setAccountStatus("Account setup submitted. Your guest progress stays with this account; confirm your email if Supabase requests it.", false);
+          return;
+        }
+        const { data, error } = await cloudClient.auth.signUp({
+          email,
+          password,
+          options: { emailRedirectTo: getEmailRedirectUrl() }
+        });
+        if (error) throw error;
+        cloudUser = data.session ? data.user : null;
+        if (cloudUser) {
+          const localOwner = localStorage.getItem(LOCAL_SAVE_OWNER_KEY);
+          if (!localOwner || localOwner === cloudUser.id) await mergeLocalSavesIntoAccount();
+          else await restoreSignedInAccountSaves();
+        }
+        updateAccountStatus();
+        localStorage.setItem("arcade.account.prompt-dismissed", "true");
+        accountModal.hidden = true;
+        setAccountStatus(data.session
+          ? "Account created. Your browser saves are linked to this account."
+          : "Account created. Check your email to confirm it, then sign in to sync your saves.", false);
+      } catch (error) {
+        console.error("Could not create the arcade player account:", error);
+        setAccountStatus("Account setup failed: " + error.message, true);
+      }
+    });
+    document.getElementById("sign-in-account").addEventListener("click", async () => {
+      const email = document.getElementById("account-email").value.trim();
+      const password = document.getElementById("account-password").value;
+      if (!email || !password) {
+        setAccountStatus("Enter your account email and password.", true);
+        return;
+      }
+      try {
+        await initializeCloud();
+        const importingGuestSaves = Boolean(cloudUser && cloudUser.is_anonymous);
+        await flushPendingCloudSave();
+        const { data, error } = await cloudClient.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        cloudUser = data.user;
+        const localOwner = localStorage.getItem(LOCAL_SAVE_OWNER_KEY);
+        const importingLocalSaves = importingGuestSaves || !localOwner || localOwner === cloudUser.id;
+        if (importingLocalSaves) await mergeLocalSavesIntoAccount();
+        else await restoreSignedInAccountSaves();
+        updateAccountStatus();
+        setAccountStatus(importingLocalSaves
+          ? "Signed in. This browser's saves were added to your account."
+          : "Signed in. Your account saves are loaded on this device.", false);
+      } catch (error) {
+        console.error("Could not sign in to the arcade player account:", error);
+        setAccountStatus("Sign-in failed: " + error.message, true);
+      }
+    });
+    document.getElementById("continue-guest").addEventListener("click", async () => {
+      try {
+        await initializeCloud();
+        if (!cloudUser) {
+          setAccountStatus("Guest mode is active on this browser. Saves stay local because anonymous cloud sign-ins are unavailable.", false);
+          localStorage.setItem("arcade.account.prompt-dismissed", "true");
+          accountModal.hidden = true;
+          return;
+        }
+        if (cloudUser.is_anonymous) {
+          localStorage.setItem("arcade.account.prompt-dismissed", "true");
+          accountModal.hidden = true;
+          return;
+        }
+        await flushPendingCloudSave();
+        const { error: signOutError } = await cloudClient.auth.signOut();
+        if (signOutError) throw signOutError;
+        const { data, error } = await cloudClient.auth.signInAnonymously();
+        if (error) {
+          if (error.code !== "anonymous_provider_disabled"
+            && !/anonymous sign-ins are disabled/i.test(error.message)) throw error;
+          cloudUser = null;
+          updateAccountStatus();
+          setAccountStatus("Guest mode is active on this browser. Saves stay local because anonymous cloud sign-ins are unavailable.", false);
+          localStorage.setItem("arcade.account.prompt-dismissed", "true");
+          accountModal.hidden = true;
+          return;
+        }
+        cloudUser = data.user;
+        applyLocalSaveData({});
+        localStorage.removeItem(LOCAL_SAVE_TIME_KEY);
+        localStorage.removeItem(LOCAL_SAVE_OWNER_KEY);
+        cloudSaveData = {};
+        await writeCloudSaveData(cloudSaveData);
+        updateAccountStatus();
+        localStorage.setItem("arcade.account.prompt-dismissed", "true");
+        accountModal.hidden = true;
+      } catch (error) {
+        console.error("Could not switch to guest mode:", error);
+        setAccountStatus("Could not start guest mode: " + error.message, true);
+      }
+    });
+    window.addEventListener("message", (event) => {
+      if (event.source !== frame.contentWindow) return;
+      const message = event.data;
+      if (!message) return;
+      if (message.type === "arcade:storage") {
+        if (!supabaseConfig.url || !supabaseConfig.anonKey) return;
+        if (!games.has(message.gameId) || message.gameId !== currentGameId
+          || typeof message.key !== "string" || !isGameSaveKey(message.key)) return;
+        if (message.action === "set" && typeof message.value === "string"
+          && message.value.length <= MAX_SAVE_VALUE_LENGTH) {
+          cloudSaveData[message.key] = message.value;
+          localStorage.setItem(LOCAL_SAVE_TIME_KEY, String(Date.now()));
+          queueCloudSave();
+        } else if (message.action === "remove") {
+          delete cloudSaveData[message.key];
+          localStorage.setItem(LOCAL_SAVE_TIME_KEY, String(Date.now()));
+          queueCloudSave();
+        } else {
+          setAccountStatus("A game save was too large to sync. Your local copy remains available.", true);
+        }
+        return;
+      }
+      if (message.type === "arcade:leaderboard") {
+        if (message.gameId !== currentGameId || !games.has(message.gameId)) return;
+        showLeaderboard(message.gameId);
+        return;
+      }
+      if (message.type !== "arcade:score") return;
+      if (!games.has(message.gameId) || message.gameId !== currentGameId
+        || !Number.isFinite(message.score) || message.score < 0 || message.score > 1e9
+        || message.mode !== "classic"
+        || (message.scoreType && !["score", "total_money", "best_cow", "best_horse", "best_lap_time", "most_money"].includes(message.scoreType))) {
+        console.error("Ignored invalid game score message:", message);
+        return;
+      }
+      submitScore(message);
+    });
+    updateAccountStatus();
+    const authCallbackParams = new URLSearchParams(window.location.hash.slice(1));
+    const expiredAuthLink = authCallbackParams.get("error_code") === "otp_expired";
+    if (authCallbackParams.has("error")) {
+      if (expiredAuthLink) {
+        accountModal.hidden = false;
+        setAccountStatus("That confirmation link has expired. Enter your email address and request a new link below.", true);
+      }
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
+    if (supabaseConfig.url && supabaseConfig.anonKey) {
+      initializeCloud()
+        .catch((error) => {
+          console.error("Could not connect arcade cloud saves:", error);
+          setCloudConnectionStatus("Could not connect to Supabase: " + error.message, true);
+          if (!expiredAuthLink) setAccountStatus("Cloud connection failed: " + error.message, true);
+        });
+    }
+    try {
+      if (!(localStorage.getItem(NAME_KEY) || "").trim()) openNamePrompt();
+    } catch (error) {
+      console.error("Could not read the arcade player name:", error);
+      namePromptStatus.textContent = "Could not read your saved player name. Check browser storage permissions.";
+      namePromptStatus.classList.add("error");
+      openNamePrompt();
+    }
+    backButton.addEventListener("click", returnToLibrary);
+    fullscreenButton.addEventListener("click", () => {
+      const target = document.querySelector(".player");
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch((error) => {
+          console.error("Could not exit fullscreen:", error);
+        });
+      } else {
+        target.requestFullscreen().catch((error) => {
+          console.error("Could not enter fullscreen:", error);
+        });
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TINY KINGDOM — Grow. Expand. Survive.</title>
+<style>
+@import url('https://cdn.jsdelivr.net/npm/@fontsource/press-start-2p@5/index.css');
+@import url('https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5/index.css');
+:root{
+  --bg:#0a120c; --bg2:#0e1a11; --panel:#12211a; --panel2:#0d1a12; --line:#24402c;
+  --ink:#eaf4e6; --dim:#9db89a; --faint:#6b8a6b;
+  --gold:#ffc94d; --amber:#ff9f1c; --grass:#5fae4a; --river:#3fa7d6; --stone:#9aa7b8;
+  --danger:#ff5063; --magic:#b06cff; --wood:#c98d5a; --food:#a7c957;
+  --good:#6fe08a; --bad:#ff7a8a; --info:#7fd4ff;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{
+  background:
+    radial-gradient(1200px 600px at 15% -10%, #14301c 0%, transparent 60%),
+    radial-gradient(900px 500px at 110% 110%, #10261a 0%, transparent 55%),
+    linear-gradient(180deg,var(--bg) 0%,var(--bg2) 100%);
+  color:var(--ink); font-family:'IBM Plex Mono',monospace; overflow-x:hidden;
+}
+.pixel{font-family:'Press Start 2p',monospace}
+#app{max-width:1400px;margin:0 auto;padding:14px 16px 26px;display:flex;flex-direction:column;gap:12px;min-height:100vh}
+#topbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  background:linear-gradient(180deg,#152a1c,#0f1f14);border:1px solid var(--line);
+  border-radius:14px;padding:10px 14px;box-shadow:0 6px 24px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.04)}
+#logo{display:flex;flex-direction:column;gap:3px;margin-right:6px}
+#logo .t{font-size:15px;color:var(--gold);text-shadow:0 0 14px rgba(255,201,77,.5),2px 2px 0 #3a2a00;letter-spacing:1px}
+#logo .s{font-size:10px;color:var(--dim);letter-spacing:2px}
+#resbar{display:flex;gap:8px;flex-wrap:wrap;flex:1}
+.chip{display:flex;align-items:center;gap:6px;background:#0c1810;border:1px solid var(--line);
+  border-radius:9px;padding:5px 10px;font-size:13px;min-width:74px}
+.chip .ic{font-size:15px}
+.chip b{font-weight:600;color:var(--ink)}
+.chip small{color:var(--faint);font-size:10px}
+.chip.warn b{color:var(--danger);animation:blink .6s infinite}
+@keyframes blink{50%{opacity:.4}}
+#controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.seg{display:flex;background:#0c1810;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{background:none;border:none;color:var(--dim);font-family:inherit;font-size:12px;padding:7px 11px;cursor:pointer;transition:.15s}
+.seg button:hover{color:var(--ink)}
+.seg button.on{background:linear-gradient(180deg,#2c4a2c,#1d3320);color:var(--gold)}
+.iconbtn{background:#0c1810;border:1px solid var(--line);color:var(--ink);border-radius:9px;
+  width:36px;height:34px;font-size:15px;cursor:pointer;transition:.15s;display:flex;align-items:center;justify-content:center}
+.iconbtn:hover{border-color:var(--gold);transform:translateY(-1px)}
+select{background:#0c1810;border:1px solid var(--line);color:var(--ink);border-radius:9px;padding:7px 9px;font-family:inherit;font-size:12px;cursor:pointer}
+#goBtn{font-family:'Press Start 2p',monospace;font-size:12px;border:none;border-radius:10px;padding:12px 18px;cursor:pointer;
+  background:linear-gradient(180deg,#ffd97a,#ff9f1c);color:#3a2400;box-shadow:0 0 0 rgba(255,159,28,0);transition:.2s;letter-spacing:1px}
+#goBtn:disabled{background:#22301f;color:#5c7a5c;cursor:not-allowed;box-shadow:none}
+#learnLivesHud{display:none;align-items:center;padding:6px 10px;border:1px solid rgba(255,201,77,.45);border-radius:9px;color:var(--gold);font-size:11px;font-weight:800;letter-spacing:1px;white-space:nowrap}
+#goBtn.armed{animation:gopulse 1.1s infinite}
+@keyframes gopulse{0%,100%{box-shadow:0 0 0 0 rgba(255,159,28,.6)}50%{box-shadow:0 0 0 9px rgba(255,159,28,0)}}
+#main{display:flex;gap:12px;align-items:stretch}
+#stageWrap{flex:1;position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);
+  box-shadow:0 10px 40px rgba(0,0,0,.5);background:#0a140c;min-width:0}
+#stage{display:block;width:100%;height:auto;image-rendering:pixelated;cursor:none;touch-action:none}
+#phaseTag{position:absolute;top:10px;left:10px;background:rgba(8,16,10,.85);border:1px solid var(--line);
+  border-radius:8px;padding:5px 10px;font-size:11px;color:var(--dim);pointer-events:none;letter-spacing:1px}
+#strikeTag{position:absolute;top:10px;right:10px;background:rgba(120,10,20,.9);border:1px solid var(--danger);
+  border-radius:8px;padding:6px 12px;font-size:12px;color:#ffd7dc;display:none;pointer-events:none;animation:blink .7s infinite;max-width:60%}
+#banner{position:absolute;top:38%;left:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .3s}
+#banner .b1{font-size:22px;color:var(--gold);text-shadow:0 0 20px rgba(255,201,77,.6),3px 3px 0 #2a1c00}
+#banner .b2{font-size:13px;color:var(--ink);margin-top:8px}
+#tutorial{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:min(560px,92%);
+  background:rgba(8,16,10,.94);border:1px solid var(--gold);border-radius:12px;padding:12px 16px;z-index:20;
+  box-shadow:0 8px 30px rgba(0,0,0,.6)}
+#tutorial .step{color:var(--gold);font-size:10px;margin-bottom:6px}
+#tutorial .txt{font-size:13px;line-height:1.5}
+#tutorial .hint{color:var(--dim);font-size:11px;margin-top:6px;line-height:1.4}
+#tutorial .action{display:none;margin-top:10px;margin-right:8px;background:linear-gradient(180deg,#ffd97a,#ff9f1c);
+  color:#3a2400;border:none;border-radius:8px;padding:10px 14px;font-size:10px;cursor:pointer;letter-spacing:1px;transition:.15s}
+#tutorial .action:hover{transform:scale(1.05);box-shadow:0 0 16px rgba(255,159,28,.5)}
+#tutorial .skip{margin-top:10px;background:none;border:1px solid var(--line);color:var(--faint);border-radius:6px;padding:6px 10px;font-family:inherit;font-size:10px;cursor:pointer}
+#tutorial .skip:hover{color:var(--ink);border-color:var(--dim)}
+#gameover{position:absolute;inset:0;background:rgba(5,10,6,.94);display:none;flex-direction:column;align-items:center;justify-content:center;z-index:30;text-align:center;padding:20px}
+#gameover h1{font-size:26px;color:var(--danger);text-shadow:0 0 24px rgba(255,80,99,.6),3px 3px 0 #2a0006;margin-bottom:16px}
+#gameover .st{font-size:14px;color:var(--gold);margin:5px 0}
+#gameover .sub{font-size:12px;color:var(--dim);margin:4px 0}
+#gameover button{margin-top:20px;font-family:'Press Start 2p',monospace;font-size:12px;background:linear-gradient(180deg,#ffd97a,#ff9f1c);color:#3a2400;border:none;border-radius:10px;padding:14px 24px;cursor:pointer}
+#gameover button:hover{transform:scale(1.05)}
+#side{width:300px;flex-shrink:0;display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 120px);overflow-y:auto;padding-right:2px}
+#side::-webkit-scrollbar{width:9px}
+#side::-webkit-scrollbar-track{background:#0c1810;border-radius:8px}
+#side::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#3a5a3a,#24402c);border-radius:8px;border:2px solid #0c1810}
+#side::-webkit-scrollbar-thumb:hover{background:#4a6a4a}
+.card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:12px;padding:11px}
+.card h3{font-size:10px;color:var(--gold);letter-spacing:1px;margin-bottom:9px;display:flex;align-items:center;gap:6px}
+#builds{display:flex;flex-direction:column;gap:6px}
+.bbtn{display:flex;align-items:center;gap:9px;background:#0c1810;border:1px solid var(--line);border-radius:9px;
+  padding:7px 9px;cursor:pointer;transition:.13s;text-align:left;width:100%;font-family:inherit;color:var(--ink)}
+.bbtn:hover{border-color:#4a6a4a;transform:translateX(2px)}
+.bbtn.on{border-color:var(--gold);background:#1c2a14;box-shadow:0 0 12px rgba(255,201,77,.25)}
+.bbtn.noaff{opacity:.45}
+.bbtn .ic{font-size:20px;width:26px;text-align:center}
+.bbtn .meta{flex:1;min-width:0}
+.bbtn .nm{font-size:12px;font-weight:600}
+.bbtn .cs{font-size:10px;color:var(--dim);margin-top:2px}
+.bbtn .key{font-size:9px;color:var(--faint);border:1px solid var(--line);border-radius:4px;padding:2px 5px}
+#intel{font-size:11px;line-height:1.5;min-height:70px}
+#intel .iname{font-size:12px;font-weight:600;color:var(--ink);margin-bottom:4px}
+#intel .terrain{color:var(--info);font-size:10px;margin-bottom:6px}
+#intel .mod{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
+#intel .mod.buff{color:var(--good)}
+#intel .mod.debuff{color:var(--bad)}
+#intel .mod.info{color:var(--dim)}
+#intel .invalid{color:var(--danger);font-weight:600}
+#intel .placeholder{color:var(--faint);font-style:italic}
+#upgradeInfo{font-size:11px;line-height:1.5;min-height:54px}
+#upgradeInfo .iname{font-size:12px;font-weight:600;color:var(--ink);margin-bottom:4px}
+#upgradeInfo .mod{display:flex;justify-content:space-between;gap:8px;padding:2px 0;color:var(--dim)}
+#upgradeInfo .placeholder{color:var(--faint);font-style:italic}
+#upgradeBtn{width:100%;margin-top:8px;background:linear-gradient(180deg,#2c4a2c,#1d3320);border:1px solid var(--grass);
+  border-radius:8px;padding:8px;color:var(--ink);font-family:inherit;font-size:11px;cursor:pointer}
+#upgradeBtn:hover:not(:disabled){border-color:var(--gold);color:var(--gold)}
+#upgradeBtn:disabled{opacity:.45;cursor:not-allowed}
+#upgradeAllInfo{font-size:10px;color:var(--dim);line-height:1.5;margin-top:8px}
+#upgradeAllBtn{width:100%;margin-top:5px;background:linear-gradient(180deg,#40351a,#2c2613);border:1px solid var(--gold);
+  border-radius:8px;padding:8px;color:var(--ink);font-family:inherit;font-size:11px;cursor:pointer}
+#upgradeAllBtn:hover:not(:disabled){color:var(--gold)}
+#upgradeAllBtn:disabled{opacity:.45;cursor:not-allowed}
+#abilities{display:flex;flex-direction:column;gap:6px}
+.abtn{position:relative;overflow:hidden;background:#0c1810;border:1px solid var(--line);border-radius:9px;padding:8px 10px;
+  cursor:pointer;font-family:inherit;color:var(--ink);text-align:left;transition:.13s;width:100%}
+.abtn:hover{border-color:var(--magic)}
+.abtn .fill{position:absolute;left:0;top:0;bottom:0;background:rgba(176,108,255,.18);width:0%;transition:width .1s linear}
+.abtn .lbl{position:relative;font-size:12px;display:flex;justify-content:space-between}
+.abtn .cost{color:var(--magic);font-size:10px}
+.abtn.nomagic{opacity:.5}
+.abtn.cd{opacity:.6}
+.legend{display:flex;flex-direction:column;gap:5px;font-size:10px;color:var(--dim)}
+.legend .row{display:flex;align-items:center;gap:7px}
+.sw{width:16px;height:16px;border-radius:4px;border:1px solid rgba(255,255,255,.15);flex-shrink:0}
+#records{font-size:11px;color:var(--dim);line-height:1.7}
+#records b{color:var(--gold)}
+#help{font-size:10px;color:var(--faint);line-height:1.7;text-align:center}
+#help kbd{background:#0c1810;border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:var(--dim)}
+#saveDialog{width:min(620px,calc(100% - 28px));max-height:85vh;margin:auto;padding:20px;border:1px solid var(--line);border-radius:14px;color:var(--ink);background:linear-gradient(180deg,#152a1c,#0d1a12);box-shadow:0 20px 70px #000b}
+#saveDialog::backdrop{background:rgba(0,0,0,.76);backdrop-filter:blur(4px)}
+#saveDialog h2{color:var(--gold);font:10px 'Press Start 2p',monospace;margin-bottom:12px}
+#saveDialog p{color:var(--dim);font-size:11px;line-height:1.6;margin-bottom:12px}
+#saveDialog input{width:100%;margin-bottom:8px;background:#0c1810;border:1px solid var(--line);border-radius:8px;padding:9px;color:var(--ink);font:inherit;font-size:12px}
+#saveDialog button{border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--ink);background:#0c1810;font:inherit;font-size:11px;cursor:pointer}
+#saveDialog button:hover:not(:disabled){border-color:var(--gold);color:var(--gold)}
+#saveDialog button:disabled{opacity:.45;cursor:not-allowed}
+#saveDialog .save-head{display:flex;align-items:center;gap:12px}
+#saveDialog .save-head button{margin-left:auto}
+#saveDialog .save-status{min-height:20px;color:var(--good);font-size:11px;margin:9px 0}
+#saveDialog .save-status.error{color:var(--bad)}
+#saveRows{display:flex;flex-direction:column;gap:7px;max-height:48vh;overflow:auto}
+#saveRows .save-row{display:flex;align-items:center;gap:8px;padding:9px;border:1px solid var(--line);border-radius:9px;background:#0c1810}
+#saveRows .save-meta{flex:1;min-width:0}
+#saveRows .save-name{font-size:12px;font-weight:700;overflow-wrap:anywhere}
+#saveRows .save-detail{margin-top:4px;color:var(--dim);font-size:10px}
+#saveRows .save-empty{color:var(--faint);font-size:11px;padding:10px}
+@media(max-width:900px){
+  #main{flex-direction:column}
+  #side{width:100%;max-height:none;flex-direction:column}
+  #builds{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+}
+@media(max-width:600px){
+  #saveRows .save-row{align-items:flex-start;flex-wrap:wrap}
+  #saveRows .save-meta{flex-basis:100%}
+}
+</style>
+<script src="arcade-cloud-save.js" data-game-id="tiny-kingdom"></script>
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <div id="logo"><span class="t pixel">TINY KINGDOM</span><span class="s">GROW &middot; EXPAND &middot; SURVIVE</span></div>
+    <div id="learnLivesHud" aria-live="polite"></div>
+    <div id="resbar">
+      <div class="chip"><span class="ic">🏰</span><b id="rCap">5000</b></div>
+      <div class="chip"><span class="ic">🪵</span><b id="rWood">0</b></div>
+      <div class="chip"><span class="ic">🪨</span><b id="rStone">0</b></div>
+      <div class="chip" id="foodChip"><span class="ic">🍞</span><b id="rFood">0</b></div>
+      <div class="chip"><span class="ic">🔮</span><b id="rMagic">0</b></div>
+      <div class="chip"><span class="ic">👥</span><b id="rWork">0/0</b></div>
+      <div class="chip"><span class="ic">⏱️</span><b id="rTime">00:00</b></div>
+      <div class="chip"><span class="ic">👑</span><b id="rKp">0</b><small>KP</small></div>
+    </div>
+    <div id="controls">
+      <select id="diff" title="Difficulty">
+        <option value="0">Peaceful</option>
+        <option value="1" selected>Standard</option>
+        <option value="2">Brutal</option>
+      </select>
+      <div class="seg" id="speedSeg">
+        <button data-sp="1" class="on">x1</button><button data-sp="2">x2</button><button data-sp="3">x3</button>
+      </div>
+      <button class="iconbtn" id="soundBtn" title="Sound">🔊</button>
+      <button class="iconbtn" id="pauseBtn" title="Pause">⏸</button>
+      <button class="iconbtn" id="saveBtn" title="Save and load kingdoms" aria-label="Save and load kingdoms">💾</button>
+      <button class="iconbtn" id="restartBtn" title="Restart">↻</button>
+      <button id="goBtn" disabled>GO</button>
+    </div>
+  </div>
+
+  <div id="main">
+    <div id="stageWrap">
+      <canvas id="stage" width="1000" height="600"></canvas>
+      <div id="phaseTag">TUTORIAL</div>
+      <div id="strikeTag">⚠️ STRIKE — workers starving! Build FARMS (they still forage).</div>
+      <div id="banner"><div class="b1 pixel"></div><div class="b2"></div></div>
+      <div id="tutorial">
+        <div class="step pixel"></div><div class="txt"></div><div class="hint"></div>
+        <div><button class="action pixel"></button><button class="skip">Skip tutorial [T]</button></div>
+      </div>
+      <div id="gameover">
+        <h1 class="pixel">KINGDOM FALLEN</h1>
+        <div class="st" id="goTime"></div>
+        <div class="st" id="goKp"></div>
+        <div class="sub" id="goBest"></div>
+        <button id="goRestart">REBUILD KINGDOM</button>
+      </div>
+    </div>
+
+    <div id="side">
+      <div class="card"><h3 class="pixel">🔨 BUILD</h3><div id="builds"></div></div>
+      <div class="card"><h3 class="pixel">🔍 PLACEMENT INTEL</h3><div id="intel"><span class="placeholder">Hover a tile to see boosts &amp; debuffs…</span></div></div>
+      <div class="card"><h3 class="pixel">⬆ UPGRADES</h3><div id="upgradeInfo"><span class="placeholder">Click a building to upgrade it.</span></div><button id="upgradeBtn" disabled>Select a building</button><div id="upgradeAllInfo"></div><select id="upgradeAllType" aria-label="Building type to upgrade"></select><button id="upgradeAllBtn" disabled>UPGRADE ALL</button></div>
+      <div class="card"><h3 class="pixel">✨ GUARDIAN</h3><div id="abilities"></div></div>
+      <div class="card"><h3 class="pixel">🗺️ TERRAIN</h3><div class="legend" id="legend"></div></div>
+      <div class="card"><h3 class="pixel">🏆 RECORDS</h3><div id="records"></div></div>
+    </div>
+  </div>
+  <dialog id="saveDialog" aria-labelledby="saveTitle">
+    <div class="save-head">
+      <h2 id="saveTitle">KINGDOM SAVES</h2>
+      <button id="closeSaveDialog" type="button" aria-label="Close saves">CLOSE</button>
+    </div>
+    <p>Keep up to 3 living kingdoms. Fallen kingdoms don’t use a slot. The rolling autosave is separate and updates at every sunrise and nightfall. Saves sync through your arcade account when signed in.</p>
+    <input id="saveName" type="text" maxlength="24" placeholder="Kingdom name (optional)" aria-label="Kingdom save name">
+    <button id="saveNewButton" type="button">SAVE AS NEW KINGDOM</button>
+    <div id="saveStatus" class="save-status" role="status" aria-live="polite"></div>
+    <div id="saveRows"></div>
+  </dialog>
+  <div id="help">
+    <kbd>1-9</kbd> build &nbsp; <kbd>Click</kbd> place / select building &nbsp; <kbd>Q/W/E</kbd> abilities &nbsp; <kbd>Space</kbd> GO / continue &nbsp; <kbd>P</kbd> pause &nbsp; <kbd>M</kbd> mute &nbsp; <kbd>T</kbd> skip tutorial
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ================= UTILS ================= */
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const dist2=(ax,ay,bx,by)=>{const dx=ax-bx,dy=ay-by;return dx*dx+dy*dy;};
+const LEARN_MODE=new URLSearchParams(window.location.search).get('mode')==='learn';
+let learnLives=3;
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+
+/* ================= AUDIO ================= */
+let AC=null, master=null, muted=false;
+function ensureAudio(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); master=AC.createGain(); master.gain.value=0.5; master.connect(AC.destination);}catch(e){} } if(AC&&AC.state==='suspended')AC.resume(); }
+function tone(f,type,dur,vol){ if(muted||!AC)return; try{ const o=AC.createOscillator(),g=AC.createGain(); o.type=type; o.frequency.setValueAtTime(f,AC.currentTime); g.gain.setValueAtTime(vol,AC.currentTime); g.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+dur); o.connect(g); g.connect(master); o.start(); o.stop(AC.currentTime+dur);}catch(e){} }
+const SFX={
+  place:()=>tone(660,'square',.06,.05), synergy:()=>{tone(880,'sine',.1,.06);setTimeout(()=>tone(1320,'sine',.12,.05),60);},
+  error:()=>tone(110,'sawtooth',.15,.06), shoot:()=>tone(900,'square',.04,.02),
+  kill:()=>tone(220,'triangle',.12,.05),
+  smite:()=>{tone(1500,'sine',.12,.08);tone(300,'sawtooth',.2,.05);}, aegis:()=>tone(400,'sine',.4,.06),
+  haste:()=>tone(600,'triangle',.25,.06), step:()=>tone(880,'sine',.08,.05),
+  go:()=>{tone(200,'sawtooth',.5,.09);setTimeout(()=>tone(150,'sawtooth',.5,.08),120);},
+  boss:()=>{tone(90,'sawtooth',.7,.1);}
+};
+const UPGRADE_COST_BASE={wood:5,stone:3};
+const UPGRADE_COST_GROWTH=1.8;
+const UPGRADE_POWER_GROWTH=1.3;
+const MANUAL_SAVES_KEY='tk_saves';
+const AUTOSAVE_KEY='tk_autosave';
+const MAX_LIVING_SAVES=3;
+const MAX_SAVE_LENGTH=1900000;
+
+/* ================= CONSTANTS ================= */
+const TILE=40, GW=25, GH=15, W=1000, H=600;
+const T_GRASS=0,T_RIVER=1,T_HILL=2,T_ROCK=3,T_FOREST=4;
+const TERRAIN_NAME=['Grassland','River','Hills','High Rocks','Forest'];
+const BUILD_ORDER=['Cottage','Farm','Quarry','Windmill','Cannon','Ballista','Spire','Wall','Sawmill'];
+const BUILDING_PLURALS={Capitol:'Capitols',Cottage:'Cottages',Farm:'Farms',Quarry:'Quarries',Windmill:'Windmills',Cannon:'Cannons',Ballista:'Ballistas',Spire:'Spires',Wall:'Walls',Sawmill:'Sawmills'};
+const TOWER_TYPES=['Cannon','Ballista'];
+const DAY_NIGHT_CYCLE=60;
+const DAY_LENGTH=DAY_NIGHT_CYCLE/2;
+const BDATA={
+  Capitol:{hp:5000,req:0,cost:{},pop:0,icon:'🏰',desc:'Your heart. Protect it.'},
+  Cottage:{hp:120,req:0,cost:{wood:15},pop:4,yield:{wood:0.8},icon:'🏠',desc:'+4 workers, +wood'},
+  Farm:{hp:100,req:1,cost:{wood:10},pop:0,yield:{food:3},icon:'🌾',desc:'Food. Loves rivers.'},
+  Quarry:{hp:160,req:1,cost:{wood:12},pop:0,yield:{stone:2},icon:'⛏️',desc:'Stone. Loves rocks.'},
+  Windmill:{hp:150,req:1,cost:{wood:20,stone:10},pop:0,yield:{},icon:'🌀',desc:'Boosts adjacent farms'},
+  Cannon:{hp:220,req:1,cost:{wood:8,stone:12},pop:0,yield:{},range:220,dmg:38,ammo:{stone:1},icon:'💣',desc:'Balanced tower. Uses 1 stone/shot'},
+  Ballista:{hp:260,req:1,cost:{wood:30,stone:12},pop:0,yield:{},range:250,dmg:115,ammo:{wood:4},icon:'🏹',desc:'Heavy damage. Uses 4 wood/shot'},
+  Spire:{hp:160,req:2,cost:{stone:30,food:20},pop:0,yield:{magic:1.5},icon:'🔮',desc:'Magic for abilities'},
+  Wall:{hp:600,req:0,cost:{stone:5},pop:0,yield:{},icon:'🧱',desc:'Blocks monsters. Towers can mount on walls.'},
+  Sawmill:{hp:200,req:2,cost:{wood:35,stone:10},pop:0,yield:{wood:6},icon:'🪚',desc:'Bulk wood production. Forest only.'}
+};
+const ICONS={wood:'🪵',stone:'🪨',food:'🍞',magic:'🔮'};
+const DIFF=[{hp:.7,spawn:1.4,dps:.7,name:'Peaceful'},{hp:1,spawn:1,dps:1,name:'Standard'},{hp:1.4,spawn:.7,dps:1.3,name:'Brutal'}];
+const ABILITIES={
+  smite:{key:'Q',name:'Smite',cost:10,cd:5,desc:'200+ dmg to nearest enemy'},
+  aegis:{key:'W',name:'Aegis',cost:15,cd:20,desc:'6s shield dome'},
+  haste:{key:'E',name:'Haste',cost:20,cd:25,desc:'6s double production nearby'}
+};
+const TUTORIAL=[
+  {txt:'Welcome to TINY KINGDOM! Let\'s learn the basics. Everything is PAUSED while you train — no enemies, no production, no clock.',hint:'Press START TRAINING below. We\'ll build your kingdom step by step.',action:'START TRAINING ▶'},
+  {txt:'Build a COTTAGE (15 wood). It houses 4 WORKERS and produces wood. Houses are NOT free — no wall-spam!',hint:'Press [1] then click a grass tile. Hover first to see the terrain intel.'},
+  {txt:'Build a FARM. Farms feed your workers. Try placing it NEXT TO THE RIVER for a big irrigation bonus!',hint:'Press [2]. Farms can be built on rivers for a higher cost, and hills debuff them.'},
+  {txt:'Build a QUARRY. Quarries make STONE — ammo for turrets and material for walls. High rocks give +50% stone.',hint:'Press [3].'},
+  {txt:'Build a CANNON. It auto-fires at enemies. Put it on HIGH ROCKS or a wall for +40% damage and +25% range!',hint:'Press [5]. A target dummy appears — watch your cannon fire! (Training shots are free.)'},
+  {txt:'Build a SPIRE. Spires make MAGIC for your Guardian abilities. Hills debuff spires, so pick low ground.',hint:'Press [7]. BONUS: +30 magic for completing this step!'},
+  {txt:'⚠️ Your buildings turned GRAY — the Spire needs 2 workers and you ran out! Build another COTTAGE to house more.',hint:'Press [1]. Farms always get workers first, so you never starve in a death spiral.'},
+  {txt:'Cast an ABILITY on the TRAINING DUMMY! Your Guardian does not auto-attack — magic is your weapon.',hint:'[Q] Smite 10🔮 &nbsp; [W] Aegis 15🔮 &nbsp; [E] Haste 20🔮'},
+  {txt:'You\'re ready! Build freely, stack synergies, and press GO when you want the siege to begin. No timer.',hint:'Tip: WALLS [8] block monsters. Farms near rivers, towers on rocks or walls, sawmills in forests.',action:'BUILD MY KINGDOM ▶'}
+];
+
+/* ================= STATE ================= */
+const G={
+  phase:'tutorial', paused:false, speed:1, diff:1,
+  time:0, res:{wood:120,stone:90,food:90,magic:0},
+  maxW:0,usedW:0,activeW:0, kp:0, shake:0,
+  sel:'Cottage', guard:{x:W/2,y:H/2,tx:W/2,ty:H/2,aegis:0,haste:0},
+  selectedBuilding:null,
+  grid:[], buildings:[], enemies:[], particles:[], texts:[],
+  spawnT:0, cd:{smite:0,aegis:0,haste:0}, onStrike:false,
+  tut:{step:0,checkT:0,dummyT:0},
+  nextBoss:6, banner:null, hover:{gx:-1,gy:-1},
+  seen:false, best:0, treasury:0
+};
+let terrain=[], deco=[], riverTiles=[], terrainCanvas=null;
+const CX=12, CY=7;
+
+/* ================= TERRAIN ================= */
+function genTerrain(){
+  const rnd=mulberry32((Math.random()*1e9)>>>0);
+  terrain=[];deco=[];riverTiles=[];
+  for(let y=0;y<GH;y++){const row=[];for(let x=0;x<GW;x++)row.push(T_GRASS);terrain.push(row);}
+  const phase=rnd()*6.28, amp=2+rnd()*2.5, base=GW*(0.2+rnd()*0.6);
+  for(let y=0;y<GH;y++){
+    let rx=Math.round(base+Math.sin(y*0.55+phase)*amp);
+    rx=clamp(rx,2,GW-3);
+    if(Math.abs(rx-CX)<=3) rx = rx<CX? CX-4 : CX+4;
+    terrain[y][rx]=T_RIVER;
+    if(rnd()<0.5&&rx+1<GW-1&&Math.abs(rx+1-CX)>3) terrain[y][rx+1]=T_RIVER;
+  }
+  const blob=(type,count,rmin,rmax)=>{
+    for(let i=0;i<count;i++){
+      const cx=2+rnd()*(GW-4), cy=2+rnd()*(GH-4), r=rmin+rnd()*(rmax-rmin);
+      for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){
+        if(dist2(x,y,cx,cy)<r*r && terrain[y][x]===T_GRASS && dist2(x,y,CX,CY)>9) terrain[y][x]=type;
+      }
+    }
+  };
+  blob(T_HILL,4,1.5,2.6); blob(T_ROCK,3,1.2,2.0); blob(T_FOREST,2,1.1,1.55);
+  for(let y=CY-2;y<=CY+2;y++)for(let x=CX-2;x<=CX+2;x++) if(terrain[y]&&terrain[y][x]!==undefined)terrain[y][x]=T_GRASS;
+  const count=t=>terrain.flat().filter(v=>v===t).length;
+  if(count(T_RIVER)<8){for(let y=2;y<GH-2;y++)terrain[y][3]=T_RIVER;}
+  if(count(T_HILL)<8){for(let y=2;y<5;y++)for(let x=2;x<6;x++)terrain[y][x]=T_HILL;}
+  if(count(T_ROCK)<5){for(let y=GH-5;y<GH-2;y++)for(let x=GW-6;x<GW-2;x++)terrain[y][x]=T_ROCK;}
+  if(count(T_FOREST)<3){
+    let planted=false;
+    for(let y=1;y<GH-2&&!planted;y++)for(let x=1;x<GW-2&&!planted;x++){
+      if(dist2(x,y,CX,CY)<36)continue;
+      if(terrain[y][x]===T_GRASS&&terrain[y][x+1]===T_GRASS&&terrain[y+1][x]===T_GRASS){
+        terrain[y][x]=T_FOREST;terrain[y][x+1]=T_FOREST;terrain[y+1][x]=T_FOREST;planted=true;
+      }
+    }
+  }
+  for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){
+    if(terrain[y][x]===T_RIVER)riverTiles.push([x,y]);
+    deco.push(terrain[y][x]===T_GRASS? (rnd()<0.1?1:(rnd()<0.12?2:0)) : 0);
+  }
+  prerenderTerrain();
+}
+function terrainAt(gx,gy){ if(gx<0||gx>=GW||gy<0||gy>=GH)return T_GRASS; return terrain[gy][gx]; }
+function prerenderTerrain(){
+  terrainCanvas=document.createElement('canvas');terrainCanvas.width=W;terrainCanvas.height=H;
+  const c=terrainCanvas.getContext('2d');
+  const rnd=mulberry32(12345);
+  for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){
+    const px=x*TILE,py=y*TILE,t=terrain[y][x];
+    if(t===T_GRASS){
+      c.fillStyle=rnd()<0.5?'#3f7d44':'#43854a';c.fillRect(px,py,TILE,TILE);
+      c.fillStyle='rgba(0,0,0,.08)';for(let i=0;i<4;i++){c.fillRect(px+rnd()*TILE,py+rnd()*TILE,2,2);}
+      c.fillStyle='rgba(255,255,255,.05)';for(let i=0;i<3;i++){c.fillRect(px+rnd()*TILE,py+rnd()*TILE,2,2);}
+      const d=deco[y*GW+x];
+      if(d===1){
+        c.fillStyle='#5a3d23';c.fillRect(px+18,py+24,4,8);
+        c.fillStyle='#2c5a30';c.beginPath();c.arc(px+20,py+18,9,0,7);c.fill();
+        c.fillStyle='#3a7a40';c.beginPath();c.arc(px+17,py+15,5,0,7);c.fill();
+      } else if(d===2){ c.fillStyle='#e9c46a';c.fillRect(px+10,py+12,2,2);c.fillRect(px+26,py+26,2,2);c.fillStyle='#ff8fa3';c.fillRect(px+20,py+20,2,2); }
+    } else if(t===T_RIVER){
+      c.fillStyle='#c9b27a';c.fillRect(px,py,TILE,TILE);
+      c.fillStyle='#2f6fb0';c.fillRect(px+2,py,TILE-4,TILE);
+      c.fillStyle='#3f86c9';c.fillRect(px+6,py,TILE-12,TILE);
+    } else if(t===T_HILL){
+      c.fillStyle='#3a6a3a';c.fillRect(px,py,TILE,TILE);
+      c.fillStyle='#6da34d';c.fillRect(px+2,py+2,TILE-4,TILE-6);
+      c.fillStyle='#7fb85c';c.fillRect(px+4,py+4,TILE-8,6);
+      c.strokeStyle='rgba(0,0,0,.15)';c.beginPath();c.moveTo(px+6,py+26);c.lineTo(px+34,py+26);c.stroke();
+    } else if(t===T_ROCK){
+      c.fillStyle='#4a525e';c.fillRect(px,py,TILE,TILE);
+      c.fillStyle='#7d8590';c.fillRect(px+2,py+2,TILE-4,TILE-6);
+      c.fillStyle='#9aa7b8';c.fillRect(px+5,py+4,TILE-10,7);
+      c.strokeStyle='rgba(0,0,0,.3)';c.beginPath();c.moveTo(px+10,py+16);c.lineTo(px+18,py+28);c.moveTo(px+26,py+12);c.lineTo(px+30,py+26);c.stroke();
+    } else if(t===T_FOREST){
+      c.fillStyle='#315d35';c.fillRect(px,py,TILE,TILE);
+      for(const [tx,ty,r] of [[12,22,9],[26,15,11],[27,29,8]]){
+        c.fillStyle='#573b27';c.fillRect(px+tx-2,py+ty+3,4,10);
+        c.fillStyle='#1f492a';c.beginPath();c.arc(px+tx,py+ty,r,0,7);c.fill();
+        c.fillStyle='#347b3b';c.beginPath();c.arc(px+tx-2,py+ty-3,r*.65,0,7);c.fill();
+      }
+    }
+  }
+  c.strokeStyle='rgba(0,0,0,.12)';c.lineWidth=1;
+  for(let x=0;x<=GW;x++){c.beginPath();c.moveTo(x*TILE,0);c.lineTo(x*TILE,H);c.stroke();}
+  for(let y=0;y<=GH;y++){c.beginPath();c.moveTo(0,y*TILE);c.lineTo(W,y*TILE);c.stroke();}
+}
+
+/* ================= STATS / EVALUATION ================= */
+function getB(gx,gy){ if(gx<0||gx>=GW||gy<0||gy>=GH)return null; return G.grid[gy][gx]; }
+function isTower(type){return TOWER_TYPES.includes(type);}
+function synergy(type,n,direct){
+  if(type==='Farm'&&n.type==='Windmill'){const hill=terrainAt(n.gx,n.gy)===T_HILL;return (direct?(hill?0.75:0.5):(hill?0.15:0.1))*Math.pow(1.2,n.level||0);}
+  if(type==='Quarry'&&n.type==='Spire')return direct?0.5:0.1;
+  if(isTower(type)&&n.type==='Spire')return direct?0.25:0.05;
+  return 0;
+}
+function computeStats(type,gx,gy,wallMounted=false){
+  const ter=terrainAt(gx,gy);
+  let syn=0, yieldT=1, pop=BDATA[type].pop||0, dmgT=1, rangeT=1, hpT=1;
+  const mods=[]; const src={};
+  const add=(t,v,k)=>mods.push({t,v,k});
+  if(type==='Farm'){
+    if(ter===T_HILL){yieldT*=0.65;add('Hill soil','−35% yield','debuff');}
+    let ra=0;for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){if(!dx&&!dy)continue;if(terrainAt(gx+dx,gy+dy)===T_RIVER)ra++;}
+    if(ra>0){const b=Math.min(0.9,ra*0.3);syn+=b;add('River irrigation','+'+Math.round(b*100)+'% yield','buff');}
+  }
+  if(type==='Spire'&&ter===T_HILL){yieldT*=0.6;add('Thin air','−40% magic','debuff');}
+  if(type==='Cottage'&&ter===T_HILL){pop=3;yieldT*=0.6;add('Rough climb','−1 worker, −40% wood','debuff');}
+  if(type==='Quarry'&&ter===T_ROCK){yieldT*=1.5;add('Rich vein','+50% stone','buff');}
+  if(isTower(type)&&(ter===T_ROCK||wallMounted)){
+    dmgT*=1.4;rangeT*=1.25;
+    add(wallMounted?'Wall elevation':'High ground','+40% damage, +25% range','buff');
+  }
+  if(isTower(type)&&ter===T_HILL)add('Hill crest','+35% damage/range vs distant non-hill monsters','buff');
+  if(type==='Wall'&&ter===T_ROCK){hpT*=1.5;add('Bedrock','+50% HP','buff');}
+  if(type==='Windmill'&&ter===T_HILL){add('Strong winds','Farm aura +75% (vs +50%)','buff');}
+  for(let dx=-2;dx<=2;dx++)for(let dy=-2;dy<=2;dy++){
+    if(!dx&&!dy)continue;const n=getB(gx+dx,gy+dy);if(!n)continue;
+    const direct=Math.abs(dx)<=1&&Math.abs(dy)<=1;
+    const s=synergy(type,n,direct);
+    if(s>0){syn+=s;src[n.type]=(src[n.type]||0)+s;}
+  }
+  for(const k in src)add(k+' synergy','+'+Math.round(src[k]*100)+'%','buff');
+  const synMult=Math.min(3,1+syn);
+  return {synMult,yieldT,mult:synMult*yieldT,pop,dmgT,rangeT,hpT,mods,ter};
+}
+function getBuildCost(type,gx,gy,wallMounted=false){
+  const multiplier=(terrainAt(gx,gy)===T_RIVER?1.5:1)*(wallMounted?1.5:1);
+  return Object.fromEntries(Object.entries(BDATA[type].cost).map(([resource,amount])=>[resource,Math.ceil(amount*multiplier)]));
+}
+function upgradeCost(level){
+  const multiplier=Math.pow(UPGRADE_COST_GROWTH,level);
+  return {wood:Math.ceil(UPGRADE_COST_BASE.wood*multiplier),stone:Math.ceil(UPGRADE_COST_BASE.stone*multiplier)};
+}
+function upgradeMultiplier(level){return Math.pow(UPGRADE_POWER_GROWTH,level);}
+function evaluatePlacement(type,gx,gy){
+  const inb=gx>=0&&gx<GW&&gy>=0&&gy<GH;
+  const occ=inb&&getB(gx,gy);
+  const ter=inb?terrainAt(gx,gy):T_GRASS;
+  const wallMounted=!!(occ&&occ.type==='Wall'&&isTower(type)&&!occ.turret);
+  const cost=inb?getBuildCost(type,gx,gy,wallMounted):BDATA[type].cost;
+  let afford=true;for(const k in cost)if(G.res[k]<cost[k])afford=false;
+  const stats=computeStats(type,gx,gy,wallMounted);
+  const forestOnly=type==='Sawmill'&&ter!==T_FOREST;
+  const occupied=!!occ&&!wallMounted;
+  const valid=inb&&!occupied&&!forestOnly&&afford;
+  let reason='';
+  if(!inb)reason='Out of bounds';else if(forestOnly)reason='Sawmills can only be built in forests';else if(occupied)reason=occ.type==='Wall'&&isTower(type)?'Wall already has a tower':'Tile occupied';else if(!afford)reason='Not enough resources';
+  const need=BDATA[type].req;
+  const workerWarn = need>0 && (G.usedW+need>G.maxW);
+  if(ter===T_RIVER&&inb)stats.mods.push({t:'River crossing',v:'Build cost +50%','k':'debuff'});
+  if(wallMounted)stats.mods.push({t:'Wall-mounted tower',v:'Falls with its wall','k':'buff'});
+  return {valid,reason,stats,afford,workerWarn,need,cost,wallMounted};
+}
+function canAfford(type){const c=BDATA[type].cost;for(const k in c)if(G.res[k]<c[k])return false;return true;}
+function pay(type,cost=BDATA[type].cost){for(const k in cost)G.res[k]-=cost[k];}
+function upgradeEffect(b){
+  const next=upgradeMultiplier(b.level+1).toFixed(2);
+  if(isTower(b.type))return 'Damage x'+next+', range scales exponentially';
+  if(b.type==='Wall'||b.type==='Capitol')return 'Max health x'+next;
+  if(b.type==='Windmill')return 'Farm aura scales exponentially';
+  return 'Production x'+next;
+}
+function applyBuildingUpgrade(b){
+  const oldMaxHp=b.maxHp;
+  b.level++;
+  if(b.type==='Wall'||b.type==='Capitol'){
+    const stats=computeStats(b.type,b.gx,b.gy);
+    b.maxHp=Math.round(BDATA[b.type].hp*stats.hpT*upgradeMultiplier(b.level));
+    b.hp=Math.min(b.maxHp,b.hp+b.maxHp-oldMaxHp);
+  }
+}
+function canAffordUpgradeCost(cost){return Object.keys(cost).every(k=>G.res[k]>=cost[k]);}
+function chargeUpgradeCost(cost){for(const k in cost)G.res[k]-=cost[k];}
+function upgradeBuilding(b){
+  if(!b||!G.buildings.includes(b)||G.phase==='over')return false;
+  const cost=upgradeCost(b.level);
+  if(!canAffordUpgradeCost(cost)){
+    SFX.error();addText(b.x,b.y-24,'NEED WOOD + STONE','#ff7a8a');return false;
+  }
+  chargeUpgradeCost(cost);
+  applyBuildingUpgrade(b);
+  recalcAll();
+  SFX.synergy();addText(b.x,b.y-24,'UPGRADE '+b.level+'!','#ffc94d');
+  renderUpgradePanel();
+  return true;
+}
+function getUpgradePlan(type){
+  const buildings=G.buildings.filter(b=>b.type===type);
+  const levels=new Map(buildings.map(b=>[b,b.level]));
+  const remaining={wood:G.res.wood,stone:G.res.stone};
+  const cost={wood:0,stone:0};
+  const upgrades=[];
+  let changed=true;
+  while(changed){
+    changed=false;
+    for(const b of buildings){
+      {
+        const level=levels.get(b);
+        const nextCost=upgradeCost(level);
+        if(!Number.isFinite(nextCost.wood)||!Number.isFinite(nextCost.stone))continue;
+        if(!Object.keys(nextCost).every(resource=>remaining[resource]>=nextCost[resource]))continue;
+        for(const resource in nextCost){
+          remaining[resource]-=nextCost[resource];
+          cost[resource]+=nextCost[resource];
+        }
+        levels.set(b,level+1);
+        upgrades.push(b);
+        changed=true;
+      }
+    }
+  }
+  return {upgrades,cost};
+}
+function upgradeAllBuildings(type){
+  if(G.phase==='over')return false;
+  const plan=getUpgradePlan(type);
+  if(!plan.upgrades.length)return false;
+  chargeUpgradeCost(plan.cost);
+  for(const b of plan.upgrades)applyBuildingUpgrade(b);
+  recalcAll();
+  SFX.synergy();
+  addText(W/2,H/2,'BOUGHT '+plan.upgrades.length+' '+type.toUpperCase()+' UPGRADES!','#ffc94d');
+  renderUpgradePanel();
+  return true;
+}
+
+/* ================= WORKERS / STRIKE ================= */
+const PRIORITY={Farm:0,Sawmill:1,Quarry:2,Cannon:3,Ballista:3,Spire:4,Windmill:5};
+function recalcWorkers(){
+  let max=0,used=0;for(const b of G.buildings){max+=b.pop;used+=b.req;}
+  G.maxW=max;G.usedW=used;
+  const order=G.buildings.filter(b=>b.req>0).sort((a,b)=>(PRIORITY[a.type]??9)-(PRIORITY[b.type]??9));
+  let avail=max;
+  for(const b of G.buildings)b.staffed=true;
+  for(const b of order){ if(avail>=b.req){avail-=b.req;b.staffed=true;} else b.staffed=false; }
+  G.activeW=max-avail;
+}
+function recalcAll(){ for(const b of G.buildings){const s=computeStats(b.type,b.gx,b.gy,!!b.parentWall);b.synMult=s.synMult;b.yieldT=s.yieldT;b.mult=s.mult;b.pop=s.pop;b.dmgT=s.dmgT;b.rangeT=s.rangeT;} recalcWorkers(); }
+
+/* ================= BUILDING ================= */
+class Building{
+  constructor(type,gx,gy){
+    this.type=type;this.gx=gx;this.gy=gy;this.x=gx*TILE+TILE/2;this.y=gy*TILE+TILE/2;
+    const d=BDATA[type];const s=computeStats(type,gx,gy);
+    this.level=0;this.maxHp=Math.round(d.hp*s.hpT);this.hp=this.maxHp;this.req=d.req;
+    this.yield=d.yield?{...d.yield}:{};this.pop=s.pop;
+    this.synMult=s.synMult;this.yieldT=s.yieldT;this.mult=s.mult;this.dmgT=s.dmgT;this.rangeT=s.rangeT;
+    this.staffed=true;this.cd=Math.random()*0.5;this.aim=0;this.flash=0;this.bob=Math.random()*6.28;
+  }
+  update(dt){
+    this.bob+=dt;this.flash=Math.max(0,this.flash-dt);
+    if(G.phase==='running'&&!isNight()&&this.hp<this.maxHp){
+      this.hp=Math.min(this.maxHp,this.hp+this.maxHp*0.02*dt);
+    }
+    if(isTower(this.type)){
+      this.cd-=dt*(G.onStrike?0.5:1);
+      if(this.cd<=0&&this.staffed){
+        const range=BDATA[this.type].range*this.rangeT*Math.pow(1.06,this.level);
+        const t=findTowerTarget(this,range);
+        const ammo=BDATA[this.type].ammo;
+        const hasAmmo=Object.keys(ammo).every(resource=>G.res[resource]>=ammo[resource])||G.phase!=='running';
+        if(t&&hasAmmo){
+          if(G.phase==='running')for(const resource in ammo)G.res[resource]-=ammo[resource];
+          const targetOnHill=terrainAt(Math.floor(t.x/TILE),Math.floor(t.y/TILE))===T_HILL;
+          const distantHillShot=terrainAt(this.gx,this.gy)===T_HILL&&!targetOnHill&&dist2(this.x,this.y,t.x,t.y)>=100*100;
+          t.hp-=BDATA[this.type].dmg*this.synMult*this.dmgT*upgradeMultiplier(this.level)*(distantHillShot?1.35:1);
+          this.cd=this.type==='Ballista'?1.65:1;
+          this.aim=Math.atan2(t.y-this.y,t.x-this.x);this.flash=0.09;
+          const shotColor=this.type==='Ballista'?'#c98d5a':'#ffd97a';
+          addLine(this.x,this.y,t.x,t.y,shotColor);addSpark(t.x,t.y,shotColor);SFX.shoot();
+        } else if(t){ this.cd=0.3; if(Math.random()<0.02)addText(this.x,this.y-22,'NO AMMO!','#ff7a8a'); }
+      }
+      return;
+    }
+    if(G.phase!=='running')return;
+    let rate;
+    if(this.type==='Farm') rate=this.staffed?(G.onStrike?0.6:1):(G.onStrike?0.5:0);
+    else rate=this.staffed?(G.onStrike?0.35:1):0;
+    if(rate<=0)return;
+    const haste=(G.guard.haste>0&&dist2(this.x,this.y,G.guard.x,G.guard.y)<130*130)?2:1;
+    for(const r in this.yield){
+      const amt=this.yield[r]*this.mult*upgradeMultiplier(this.level)*rate*haste*dt;
+      G.res[r]+=amt;
+      if(Math.random()<0.04*dt){const col={wood:'#c98d5a',stone:'#9aa7b8',food:'#a7c957',magic:'#b06cff'}[r];addText(this.x,this.y-10,'+'+Math.max(1,Math.floor(this.yield[r]*this.mult)),col);}
+    }
+  }
+}
+
+/* ================= ENEMIES ================= */
+function findEnemy(x,y,range){let best=null,bd=range*range;for(const e of G.enemies){if(e.hp<=0)continue;const d=dist2(x,y,e.x,e.y);if(d<bd){bd=d;best=e;}}return best;}
+function findTowerTarget(tower,range){
+  let best=null,bestDist=Infinity;
+  for(const enemy of G.enemies){
+    if(enemy.hp<=0)continue;
+    const d=dist2(tower.x,tower.y,enemy.x,enemy.y);
+    const targetOnHill=terrainAt(Math.floor(enemy.x/TILE),Math.floor(enemy.y/TILE))===T_HILL;
+    const hillShot=terrainAt(tower.gx,tower.gy)===T_HILL&&!targetOnHill&&d>=100*100;
+    const targetRange=range*(hillShot?1.25:1);
+    if(d<targetRange*targetRange&&d<bestDist){best=enemy;bestDist=d;}
+  }
+  return best;
+}
+function riverBoundaryAt(gy){
+  const row=terrain[clamp(gy,0,GH-1)]||[];
+  const boundary=row.indexOf(T_RIVER);
+  return boundary<0?CX:boundary;
+}
+function riverBankAt(x,y){return Math.floor(x/TILE)<riverBoundaryAt(Math.floor(y/TILE))?'west':'east';}
+class Enemy{
+  constructor(kind){
+    this.kind=kind||'slime';
+    const small=this.kind==='slime'||this.kind==='runner';
+    const capitolBank=riverBankAt(CX*TILE+TILE/2,CY*TILE+TILE/2);
+    let side=Math.floor(Math.random()*4);
+    if(small)side=capitolBank==='west'?3:1;
+    if(side===0){this.x=Math.random()*W;this.y=-20;}else if(side===1){this.x=W+20;this.y=Math.random()*H;}
+    else if(side===2){this.x=Math.random()*W;this.y=H+20;}else{this.x=-20;this.y=Math.random()*H;}
+    if(small){
+      if(capitolBank==='west')this.x=-20;
+      else this.x=W+20;
+    }
+    const T=getMinute(),d=DIFF[G.diff];
+    const base={slime:{hp:50,sp:35,dps:15,r:12},brute:{hp:130,sp:21,dps:24,r:16},runner:{hp:30,sp:60,dps:12,r:9},boss:{hp:450,sp:16,dps:38,r:24}}[this.kind];
+    this.maxHp=Math.round(base.hp*Math.pow(1.15,T)*d.hp);
+    this.hp=this.maxHp;this.baseSp=base.sp;this.dps=base.dps*Math.pow(1.08,T)*d.dps;this.r=base.r;
+    this.target=null;this.wob=Math.random()*6.28;this.findTarget();
+  }
+  findTarget(){
+    let best=null,bd=Infinity;
+    const small=this.kind==='slime'||this.kind==='runner',bank=riverBankAt(this.x,this.y),seen=new Set();
+    for(const building of G.buildings){
+      const b=building.parentWall||building;
+      if(seen.has(b))continue;
+      seen.add(b);
+      if(small&&riverBankAt(b.x,b.y)!==bank)continue;
+      const d=dist2(this.x,this.y,b.x,b.y);
+      if(d<bd){bd=d;best=b;}
+    }
+    this.target=best;
+  }
+  update(dt){
+    this.wob+=dt*6;
+    if(!isNight()){
+      this.hp-=this.maxHp*dt;
+      if(this.hp<=0){this.die();return true;}
+    }
+    if(!this.target||this.target.hp<=0)this.findTarget();
+    if(!this.target)return false;
+    const t=this.target;
+    const dx=t.x-this.x,dy=t.y-this.y,d=Math.hypot(dx,dy)||1;
+    const gx=Math.floor(this.x/TILE),gy=Math.floor(this.y/TILE),ter=terrainAt(gx,gy);
+    const slow=ter===T_ROCK?0.45:ter===T_HILL?0.7:ter===T_RIVER?0.5:1;
+    const sp=this.baseSp*slow;
+    if(d>26){
+      const nx=this.x+(dx/d)*sp*dt, ny=this.y+(dy/d)*sp*dt;
+      const nb=getB(Math.floor(nx/TILE),Math.floor(ny/TILE));
+      if(nb&&nb!==t&&nb.hp>0){this.target=nb;}
+      else if((this.kind==='slime'||this.kind==='runner')&&terrainAt(Math.floor(nx/TILE),Math.floor(ny/TILE))===T_RIVER){
+        const bank=riverBankAt(this.x,this.y);
+        const options=[[nx,this.y],[this.x,ny]].filter(([x,y])=>terrainAt(Math.floor(x/TILE),Math.floor(y/TILE))!==T_RIVER&&riverBankAt(x,y)===bank);
+        if(options.length){
+          options.sort((a,b)=>dist2(a[0],a[1],t.x,t.y)-dist2(b[0],b[1],t.x,t.y));
+          [this.x,this.y]=options[0];
+        }
+      } else {this.x=nx;this.y=ny;}
+    } else {
+      let dmg=this.dps*dt;
+      if(G.guard.aegis>0&&dist2(this.x,this.y,G.guard.x,G.guard.y)<90*90)dmg=0;
+      t.hp-=dmg;
+      if(Math.random()<0.03)addText(t.x,t.y-14,'-'+Math.floor(this.dps),'#ff7a8a');
+    }
+    if(this.hp<=0){this.die();return true;}
+    return false;
+  }
+  die(){
+    addExplosion(this.x,this.y,this.kind==='boss'?'#b06cff':'#ffc94d');SFX.kill();G.shake=this.kind==='boss'?14:5;
+    const drop={slime:{wood:2},runner:{food:2},brute:{stone:3},boss:{magic:15,stone:10}}[this.kind];
+    for(const k in drop){G.res[k]+=drop[k];addText(this.x,this.y-20,'+'+drop[k]+' '+ICONS[k],'#6fe08a');}
+    G.kp+=this.kind==='boss'?50:5;
+    if(this.kind==='boss')showBanner('BOSS SLAIN!','+15 magic, +10 stone','#b06cff');
+  }
+}
+class Dummy{
+  constructor(){
+    this.isDummy=true;
+    let ax=G.guard.x+130,ay=G.guard.y;
+    if(G.phase==='tutorial'&&G.tut.step<7){const tur=G.buildings.find(b=>b.type==='Cannon');if(tur){ax=tur.x+90;ay=tur.y;}}
+    this.x=clamp(ax,30,W-30);this.y=clamp(ay,60,H-120);
+    this.maxHp=150;this.hp=150;this.bob=Math.random()*6.28;this.r=14;
+  }
+  update(dt){
+    let ax=G.guard.x+130,ay=G.guard.y;
+    if(G.phase==='tutorial'&&G.tut.step<7){const tur=G.buildings.find(b=>b.type==='Cannon');if(tur){ax=tur.x+90;ay=tur.y;}}
+    const tx=clamp(ax,30,W-30),ty=clamp(ay,60,H-120);
+    this.x+=(tx-this.x)*dt*1.5;this.y+=(ty-this.y)*dt*1.5;this.bob+=dt*4;
+    if(this.hp<=0){addExplosion(this.x,this.y,'#7fd4ff');addText(this.x,this.y-25,'DUMMY DOWN!','#7fd4ff');tone(500,'triangle',.15,.05);return true;}
+    return false;
+  }
+}
+
+/* ================= FX ================= */
+function addText(x,y,text,color){G.texts.push({x,y,text,color,life:1.3});}
+function addLine(x1,y1,x2,y2,color){G.particles.push({kind:'line',x1,y1,x2,y2,color,life:0.15});}
+function addSpark(x,y,color){for(let i=0;i<4;i++){const a=Math.random()*6.28,s=30+Math.random()*40;G.particles.push({kind:'spark',x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,color,life:0.3});}}
+function addExplosion(x,y,color){for(let i=0;i<10;i++){const a=Math.random()*6.28,s=60+Math.random()*70;G.particles.push({kind:'spark',x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,color,life:0.6});}}
+function showBanner(t,s,color){G.banner={t,s,color:color||'#ffc94d',life:2.5};}
+
+/* ================= PLACEMENT ================= */
+function placeBuilding(type,gx,gy){
+  const ev=evaluatePlacement(type,gx,gy);
+  if(!ev.valid){SFX.error();addText(gx*TILE+20,gy*TILE,'CAN\'T BUILD','#ff7a8a');return false;}
+  pay(type,ev.cost);
+  const b=new Building(type,gx,gy);
+  if(ev.wallMounted){b.parentWall=getB(gx,gy);b.parentWall.turret=b;}
+  G.buildings.push(b);
+  if(!ev.wallMounted)G.grid[gy][gx]=b;
+  recalcAll();SFX.place();
+  if(b.synMult>1.01){addText(b.x,b.y-24,'SYNERGY!','#ffc94d');SFX.synergy();}
+  G.shake=3;checkTutorial();
+  return true;
+}
+
+/* ================= TUTORIAL ================= */
+const tutEl=document.getElementById('tutorial');
+function showTutorial(step){
+  const t=TUTORIAL[step];if(!t){tutEl.style.display='none';return;}
+  tutEl.style.display='block';
+  tutEl.querySelector('.step').textContent='STEP '+(step+1)+'/'+TUTORIAL.length;
+  tutEl.querySelector('.txt').innerHTML=t.txt;
+  tutEl.querySelector('.hint').innerHTML=t.hint;
+  const act=tutEl.querySelector('.action');
+  if(t.action){act.style.display='inline-block';act.textContent=t.action;}
+  else{act.style.display='none';}
+}
+function advanceTutorial(){
+  if(G.tut.step<TUTORIAL.length-1){G.tut.step++;showTutorial(G.tut.step);SFX.step();}
+  else finishTutorial();
+}
+function finishTutorial(){
+  G.phase='prep';G.seen=true;try{localStorage.setItem('tk_seen','1');}catch(e){}
+  G.enemies=G.enemies.filter(e=>!e.isDummy);
+  tutEl.style.display='none';
+  showBanner('BUILD YOUR KINGDOM','Press GO when you are ready','#6fe08a');
+}
+function skipTutorial(){G.tut.step=TUTORIAL.length-1;finishTutorial();}
+function checkTutorial(){
+  if(G.phase!=='tutorial')return;
+  const s=G.tut.step,has=t=>G.buildings.some(b=>b.type===t);
+  if(s===1&&has('Cottage'))advanceTutorial();
+  else if(s===2&&has('Farm'))advanceTutorial();
+  else if(s===3&&has('Quarry'))advanceTutorial();
+  else if(s===4&&has('Cannon')){showBanner('CANNON ONLINE','Watch it fire on the dummy!','#6fe08a');advanceTutorial();}
+  else if(s===5&&has('Spire')){G.res.magic+=30;addText(G.guard.x,G.guard.y-30,'+30 MAGIC!','#b06cff');SFX.synergy();advanceTutorial();}
+  else if(s===6&&G.maxW>=G.usedW)advanceTutorial();
+  else if(s===7&&(G.cd.smite>0||G.cd.aegis>0||G.cd.haste>0))advanceTutorial();
+}
+function goStart(){
+  if(G.phase!=='prep')return;
+  G.phase='running';ensureAudio();SFX.go();
+  showBanner('THE SIEGE BEGINS','Defend the Capitol!','#ff5063');
+}
+
+/* ================= ABILITIES ================= */
+function castSmite(){
+  if(G.cd.smite>0||G.res.magic<ABILITIES.smite.cost){if(G.res.magic<ABILITIES.smite.cost){SFX.error();addText(G.guard.x,G.guard.y-25,'NEED MAGIC','#b06cff');}return;}
+  const t=findEnemy(G.guard.x,G.guard.y,300);
+  if(!t){addText(G.guard.x,G.guard.y-25,'NO TARGET','#9db89a');return;}
+  G.res.magic-=ABILITIES.smite.cost;
+  t.hp-=200*Math.max(1,getMinute());
+  addLine(G.guard.x,G.guard.y,t.x,t.y,'#ffffff');addExplosion(t.x,t.y,'#ffffff');
+  SFX.smite();G.shake=10;G.cd.smite=ABILITIES.smite.cd;checkTutorial();
+}
+function castAegis(){
+  if(G.cd.aegis>0||G.res.magic<ABILITIES.aegis.cost){if(G.res.magic<ABILITIES.aegis.cost){SFX.error();addText(G.guard.x,G.guard.y-25,'NEED MAGIC','#b06cff');}return;}
+  G.res.magic-=ABILITIES.aegis.cost;G.guard.aegis=6;SFX.aegis();G.cd.aegis=ABILITIES.aegis.cd;checkTutorial();
+}
+function castHaste(){
+  if(G.cd.haste>0||G.res.magic<ABILITIES.haste.cost){if(G.res.magic<ABILITIES.haste.cost){SFX.error();addText(G.guard.x,G.guard.y-25,'NEED MAGIC','#b06cff');}return;}
+  G.res.magic-=ABILITIES.haste.cost;G.guard.haste=6;SFX.haste();G.cd.haste=ABILITIES.haste.cd;checkTutorial();
+}
+
+/* ================= DIFFICULTY / TIME ================= */
+function getMinute(){return G.time/15;}
+function isNight(){return G.time%DAY_NIGHT_CYCLE>=DAY_LENGTH;}
+function spawnInterval(){return Math.max(0.35,3/(1+0.1*getMinute()))*DIFF[G.diff].spawn*0.5;}
+function spawnEnemy(){
+  const T=getMinute();let kind='slime';const r=Math.random();
+  if(T>=8&&r<0.22)kind='runner';else if(T>=4&&r<0.3)kind='brute';
+  G.enemies.push(new Enemy(kind));
+}
+
+/* ================= INIT ================= */
+function init(){
+  learnLives=3;
+  const learnLivesHud=document.getElementById('learnLivesHud');
+  learnLivesHud.style.display=LEARN_MODE?'flex':'none';
+  learnLivesHud.textContent=LEARN_MODE?'LEARN MODE · '+'♥'.repeat(learnLives):'';
+  G.phase=G.seen?'prep':'tutorial';
+  G.paused=false;G.time=0;G.res={wood:120,stone:90,food:90,magic:0};
+  G.buildings=[];G.enemies=[];G.particles=[];G.texts=[];G.selectedBuilding=null;
+  G.grid=Array.from({length:GH},()=>Array(GW).fill(null));
+  G.guard={x:W/2,y:H/2,tx:W/2,ty:H/2,aegis:0,haste:0};
+  G.spawnT=0;G.shake=0;G.cd={smite:0,aegis:0,haste:0};G.onStrike=false;
+  G.kp=0;G.nextBoss=6;G.banner=null;
+  G.tut={step:0,checkT:0,dummyT:0};
+  genTerrain();
+  const cap=new Building('Capitol',CX,CY);G.buildings.push(cap);G.grid[CY][CX]=cap;
+  recalcAll();
+  renderUpgradePanel();
+  document.getElementById('gameover').style.display='none';
+  document.getElementById('pauseBtn').textContent='⏸';
+  if(G.phase==='tutorial')showTutorial(0);else{tutEl.style.display='none';showBanner('BUILD YOUR KINGDOM','Press GO when you are ready','#6fe08a');}
+  syncUI();
+}
+
+/* ================= SAVES ================= */
+let activeSaveId=null;
+function getSnapshot(){
+  const buildingIndexes=new Map(G.buildings.map((building,index)=>[building,index]));
+  return {
+    version:1,
+    savedAt:new Date().toISOString(),
+    terrain:terrain.map(row=>row.slice()),
+    deco:deco.slice(),
+    phase:G.phase,
+    time:G.time,
+    res:{...G.res},
+    speed:G.speed,
+    diff:G.diff,
+    kp:G.kp,
+    nextBoss:G.nextBoss,
+    spawnT:G.spawnT,
+    onStrike:G.onStrike,
+    cd:{...G.cd},
+    guard:{...G.guard},
+    buildings:G.buildings.map(building=>({
+      type:building.type,gx:building.gx,gy:building.gy,x:building.x,y:building.y,
+      level:building.level,maxHp:building.maxHp,hp:building.hp,req:building.req,
+      yield:{...building.yield},pop:building.pop,synMult:building.synMult,
+      yieldT:building.yieldT,mult:building.mult,dmgT:building.dmgT,rangeT:building.rangeT,
+      staffed:building.staffed,cd:building.cd,aim:building.aim,flash:building.flash,bob:building.bob,
+      parentWallIndex:building.parentWall?buildingIndexes.get(building.parentWall):null,
+      turretIndex:building.turret?buildingIndexes.get(building.turret):null
+    })),
+    enemies:G.enemies.filter(enemy=>!enemy.isDummy).map(enemy=>({
+      kind:enemy.kind,x:enemy.x,y:enemy.y,maxHp:enemy.maxHp,hp:enemy.hp,
+      baseSp:enemy.baseSp,dps:enemy.dps,r:enemy.r,wob:enemy.wob,
+      targetIndex:enemy.target?buildingIndexes.get(enemy.target):null
+    }))
+  };
+}
+function isValidSnapshot(snapshot){
+  return Boolean(snapshot&&snapshot.version===1
+    &&['prep','running','over'].includes(snapshot.phase)
+    &&Array.isArray(snapshot.terrain)&&snapshot.terrain.length===GH
+    &&snapshot.terrain.every(row=>Array.isArray(row)&&row.length===GW&&row.every(tile=>Number.isInteger(tile)&&tile>=T_GRASS&&tile<=T_FOREST))
+    &&Array.isArray(snapshot.deco)&&snapshot.deco.length===GW*GH&&snapshot.deco.every(value=>Number.isInteger(value)&&value>=0&&value<=2)
+    &&Array.isArray(snapshot.buildings)&&snapshot.buildings.length<=GW*GH
+    &&snapshot.buildings.every(building=>building&&Object.prototype.hasOwnProperty.call(BDATA,building.type)
+      &&Number.isInteger(building.gx)&&building.gx>=0&&building.gx<GW
+      &&Number.isInteger(building.gy)&&building.gy>=0&&building.gy<GH
+      &&['x','y','hp','maxHp','level','req','pop','synMult','yieldT','mult','dmgT','rangeT','cd','aim','flash','bob'].every(key=>Number.isFinite(building[key]))
+      &&building.yield&&typeof building.yield==='object'
+      &&Object.values(building.yield).every(value=>Number.isFinite(value))
+      &&[building.parentWallIndex,building.turretIndex].every(index=>index===null||index===undefined
+        ||Number.isInteger(index)&&index>=0&&index<snapshot.buildings.length))
+    &&Array.isArray(snapshot.enemies)&&snapshot.enemies.length<=1000
+    &&snapshot.enemies.every(enemy=>enemy&&['slime','brute','runner','boss'].includes(enemy.kind)
+      &&['x','y','hp','maxHp','baseSp','dps','r','wob'].every(key=>Number.isFinite(enemy[key]))
+      &&(enemy.targetIndex===null||enemy.targetIndex===undefined
+        ||Number.isInteger(enemy.targetIndex)&&enemy.targetIndex>=0&&enemy.targetIndex<snapshot.buildings.length))
+    &&snapshot.res&&['wood','stone','food','magic'].every(resource=>Number.isFinite(snapshot.res[resource]))
+    &&snapshot.guard&&['x','y','tx','ty','aegis','haste'].every(key=>Number.isFinite(snapshot.guard[key]))
+    &&snapshot.cd&&Object.values(snapshot.cd).every(value=>Number.isFinite(value))
+    &&Number.isFinite(snapshot.time)&&Number.isFinite(snapshot.kp)&&Number.isFinite(snapshot.nextBoss)
+    &&Number.isFinite(snapshot.spawnT)&&Number.isInteger(snapshot.diff)&&snapshot.diff>=0&&snapshot.diff<DIFF.length);
+}
+function readManualSaves(){
+  const raw=localStorage.getItem(MANUAL_SAVES_KEY);
+  if(!raw)return [];
+  const saves=JSON.parse(raw);
+  if(!Array.isArray(saves)||!saves.every(save=>save&&typeof save.id==='string'
+    &&typeof save.name==='string'&&typeof save.savedAt==='string'&&isValidSnapshot(save.snapshot))){
+    throw new Error('The saved kingdoms list is damaged. Remove the invalid save data to continue.');
+  }
+  return saves;
+}
+function writeSaveValue(key,value){
+  const serialized=JSON.stringify(value);
+  if(serialized.length>MAX_SAVE_LENGTH)throw new Error('This kingdom is too large to sync. Its local state was not changed.');
+  localStorage.setItem(key,serialized);
+}
+function livingSaveCount(saves){
+  return saves.filter(save=>save.snapshot.phase!=='over').length;
+}
+function setSaveStatus(message,isError=false){
+  const status=document.getElementById('saveStatus');
+  status.textContent=message;
+  status.classList.toggle('error',isError);
+}
+function saveSnapshotToAutosave(){
+  if(LEARN_MODE||G.phase==='tutorial')return;
+  try{
+    const snapshot=getSnapshot();
+    writeSaveValue(AUTOSAVE_KEY,snapshot);
+    if(document.getElementById('saveDialog').open)renderSaveList();
+  }catch(error){
+    console.error('Could not autosave Tiny Kingdom:',error);
+    setSaveStatus('Autosave failed: '+error.message,true);
+  }
+}
+function saveNewKingdom(){
+  if(LEARN_MODE||G.phase==='tutorial'){
+    setSaveStatus('Finish the tutorial before saving a kingdom.',true);
+    return;
+  }
+  try{
+    const saves=readManualSaves();
+    if(G.phase!=='over'&&livingSaveCount(saves)>=MAX_LIVING_SAVES){
+      setSaveStatus('All 3 living kingdom slots are full. Overwrite or delete a save first.',true);
+      return;
+    }
+    const enteredName=document.getElementById('saveName').value.trim().slice(0,24);
+    const savedAt=new Date().toISOString();
+    const id=window.crypto&&typeof window.crypto.randomUUID==='function'
+      ?window.crypto.randomUUID()
+      :'tk-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+    const save={id,name:enteredName||'Kingdom '+(livingSaveCount(saves)+1),savedAt,snapshot:getSnapshot()};
+    saves.push(save);
+    writeSaveValue(MANUAL_SAVES_KEY,saves);
+    activeSaveId=save.id;
+    document.getElementById('saveName').value='';
+    setSaveStatus('Kingdom saved in this browser and queued for arcade cloud sync.');
+    renderSaveList();
+  }catch(error){
+    console.error('Could not save Tiny Kingdom:',error);
+    setSaveStatus('Save failed: '+error.message,true);
+  }
+}
+function overwriteKingdom(id){
+  try{
+    const saves=readManualSaves();
+    const index=saves.findIndex(save=>save.id===id);
+    if(index<0)throw new Error('That save no longer exists.');
+    saves[index].snapshot=getSnapshot();
+    saves[index].savedAt=new Date().toISOString();
+    writeSaveValue(MANUAL_SAVES_KEY,saves);
+    activeSaveId=id;
+    setSaveStatus('Kingdom updated and queued for arcade cloud sync.');
+    renderSaveList();
+  }catch(error){
+    console.error('Could not update Tiny Kingdom save:',error);
+    setSaveStatus('Update failed: '+error.message,true);
+  }
+}
+function loadKingdom(snapshot,id){
+  if(!isValidSnapshot(snapshot)){
+    setSaveStatus('This save is invalid or from an unsupported version.',true);
+    return;
+  }
+  try{
+    terrain=snapshot.terrain.map(row=>row.slice());
+    deco=snapshot.deco.slice();
+    riverTiles=[];
+    for(let y=0;y<GH;y++)for(let x=0;x<GW;x++)if(terrain[y][x]===T_RIVER)riverTiles.push([x,y]);
+    prerenderTerrain();
+    G.phase=snapshot.phase;G.paused=false;G.time=snapshot.time;G.res={...snapshot.res};
+    G.speed=snapshot.speed===2||snapshot.speed===3?snapshot.speed:1;
+    G.diff=snapshot.diff;G.kp=snapshot.kp;G.nextBoss=snapshot.nextBoss;G.spawnT=snapshot.spawnT;
+    G.onStrike=Boolean(snapshot.onStrike);G.cd={...snapshot.cd};
+    G.guard={x:W/2,y:H/2,tx:W/2,ty:H/2,aegis:0,haste:0,...snapshot.guard};
+    G.buildings=snapshot.buildings.map(data=>{
+      const building=new Building(data.type,data.gx,data.gy);
+      Object.assign(building,data);
+      return building;
+    });
+    snapshot.buildings.forEach((data,index)=>{
+      const building=G.buildings[index];
+      building.parentWall=Number.isInteger(data.parentWallIndex)?G.buildings[data.parentWallIndex]:null;
+      building.turret=Number.isInteger(data.turretIndex)?G.buildings[data.turretIndex]:null;
+    });
+    G.grid=Array.from({length:GH},()=>Array(GW).fill(null));
+    G.buildings.forEach(building=>{if(!building.parentWall)G.grid[building.gy][building.gx]=building;});
+    G.enemies=snapshot.enemies.map(data=>{
+      const enemy=new Enemy(data.kind);
+      Object.assign(enemy,data);
+      enemy.target=Number.isInteger(data.targetIndex)?G.buildings[data.targetIndex]||null:null;
+      return enemy;
+    });
+    G.particles=[];G.texts=[];G.selectedBuilding=null;G.shake=0;G.banner=null;
+    G.seen=true;G.tut={step:0,checkT:0,dummyT:0};
+    G.best=parseFloat(localStorage.getItem('tk_best'))||G.best||0;
+    G.treasury=parseInt(localStorage.getItem('tk_treasury'))||G.treasury||0;
+    recalcAll();renderUpgradePanel();
+    document.getElementById('diff').value=String(G.diff);
+    document.querySelectorAll('#speedSeg button').forEach(button=>button.classList.toggle('on',+button.dataset.sp===G.speed));
+    document.getElementById('pauseBtn').textContent='⏸';
+    tutEl.style.display='none';
+    document.getElementById('gameover').style.display=G.phase==='over'?'flex':'none';
+    if(G.phase==='over'){
+      const mins=getMinute();
+      const earned=G.kp+G.buildings.length*15;
+      document.getElementById('goTime').textContent='Survived '+mins.toFixed(1)+' minutes';
+      document.getElementById('goKp').textContent='Earned '+earned+' Kingdom Points';
+      document.getElementById('goBest').textContent='Best: '+G.best.toFixed(1)+' min · Treasury: '+G.treasury+' KP';
+    }else if(G.phase==='prep')showBanner('KINGDOM RESTORED','Your saved realm is ready','#6fe08a');
+    activeSaveId=id||null;
+    syncUI();refreshIntel();
+    document.getElementById('saveDialog').close();
+    setSaveStatus('Kingdom loaded.');
+  }catch(error){
+    console.error('Could not load Tiny Kingdom:',error);
+    setSaveStatus('Load failed: '+error.message,true);
+  }
+}
+function deleteKingdom(id){
+  try{
+    const saves=readManualSaves().filter(save=>save.id!==id);
+    writeSaveValue(MANUAL_SAVES_KEY,saves);
+    if(activeSaveId===id)activeSaveId=null;
+    setSaveStatus('Saved kingdom deleted.');
+    renderSaveList();
+  }catch(error){
+    console.error('Could not delete Tiny Kingdom save:',error);
+    setSaveStatus('Delete failed: '+error.message,true);
+  }
+}
+function renderSaveList(){
+  const rows=document.getElementById('saveRows');
+  rows.replaceChildren();
+  const newButton=document.getElementById('saveNewButton');
+  const canSave=!LEARN_MODE&&G.phase!=='tutorial';
+  newButton.disabled=!canSave;
+  try{
+    const saves=readManualSaves();
+    const aliveCount=livingSaveCount(saves);
+    newButton.disabled=!canSave||(G.phase!=='over'&&aliveCount>=MAX_LIVING_SAVES);
+    if(G.phase==='over')newButton.disabled=LEARN_MODE;
+    const autosaveRaw=localStorage.getItem(AUTOSAVE_KEY);
+    if(autosaveRaw){
+      const autosave=JSON.parse(autosaveRaw);
+      if(!isValidSnapshot(autosave))throw new Error('The autosave is damaged and cannot be loaded.');
+      appendSaveRow(rows,'Rolling autosave',autosave.savedAt,autosave,null,true);
+    }
+    saves.forEach(save=>appendSaveRow(rows,save.name,save.savedAt,save.snapshot,save.id,false));
+    if(!autosaveRaw&&!saves.length){
+      const empty=document.createElement('div');
+      empty.className='save-empty';
+      empty.textContent='No kingdoms saved yet. Your first sunrise or nightfall creates an autosave.';
+      rows.append(empty);
+    }
+    setSaveStatus(aliveCount+' / '+MAX_LIVING_SAVES+' living slots used. Fallen kingdoms do not count.');
+  }catch(error){
+    console.error('Could not read Tiny Kingdom saves:',error);
+    rows.replaceChildren();
+    setSaveStatus('Could not read saves: '+error.message,true);
+  }
+}
+function appendSaveRow(container,name,savedAt,snapshot,id,isAutosave){
+  const row=document.createElement('div');
+  row.className='save-row';
+  const meta=document.createElement('div');meta.className='save-meta';
+  const title=document.createElement('div');title.className='save-name';
+  title.textContent=name+(snapshot.phase==='over'?' · FALLEN':'')+(isAutosave?' · AUTO':'');
+  const detail=document.createElement('div');detail.className='save-detail';
+  const date=new Date(savedAt);
+  detail.textContent=(Number.isNaN(date.getTime())?'Saved date unknown':date.toLocaleString())+' · '+Math.floor(snapshot.time/30)+' cycles';
+  meta.append(title,detail);
+  const load=document.createElement('button');load.type='button';load.textContent='LOAD';
+  load.addEventListener('click',()=>loadKingdom(snapshot,id));
+  row.append(meta,load);
+  if(!isAutosave){
+    const overwrite=document.createElement('button');overwrite.type='button';overwrite.textContent='OVERWRITE';
+    overwrite.disabled=LEARN_MODE||G.phase==='tutorial';
+    overwrite.addEventListener('click',()=>overwriteKingdom(id));
+    const remove=document.createElement('button');remove.type='button';remove.textContent='DELETE';
+    remove.addEventListener('click',()=>deleteKingdom(id));
+    row.append(overwrite,remove);
+  }
+  container.append(row);
+}
+document.getElementById('saveBtn').addEventListener('click',()=>{
+  if(typeof document.getElementById('saveDialog').showModal==='function')document.getElementById('saveDialog').showModal();
+  renderSaveList();
+});
+document.getElementById('closeSaveDialog').addEventListener('click',()=>document.getElementById('saveDialog').close());
+document.getElementById('saveNewButton').addEventListener('click',saveNewKingdom);
+
+/* ================= UPDATE ================= */
+function update(dt){
+  G.guard.x+=(G.guard.tx-G.guard.x)*Math.min(1,dt*10);
+  G.guard.y+=(G.guard.ty-G.guard.y)*Math.min(1,dt*10);
+  if(G.phase==='over')return;
+
+  for(const k in G.cd)if(G.cd[k]>0)G.cd[k]-=dt;
+  if(G.guard.aegis>0)G.guard.aegis-=dt;
+  if(G.guard.haste>0)G.guard.haste-=dt;
+
+  if(G.phase==='tutorial'){
+    G.tut.checkT+=dt;if(G.tut.checkT>0.3){G.tut.checkT=0;checkTutorial();}
+    // Target dummy from the cannon step through the ability step
+    if(G.tut.step>=4&&G.tut.step<=7){
+      if(!G.enemies.some(e=>e.isDummy)){G.tut.dummyT-=dt;if(G.tut.dummyT<=0){G.enemies.push(new Dummy());G.tut.dummyT=1.2;}}
+      else G.tut.dummyT=1.2;
+    }
+  }
+
+  if(G.phase==='running'){
+    const ration=G.onStrike?0.25:1;
+    G.res.food-=G.activeW*0.35*ration*dt;
+    if(G.onStrike){G.res.food+=0.4*dt; if(G.res.food>=8)G.onStrike=false;}
+    if(G.res.food<=0){G.res.food=0;if(!G.onStrike){G.onStrike=true;showBanner('WORKERS STRIKE!','Build farms — they still forage','#ff5063');}}
+    const previousNight=isNight();
+    G.time+=dt;
+    if(previousNight!==isNight()){
+      showBanner(isNight()?'NIGHTFALL':'SUNRISE',isNight()?'Monsters emerge from the dark':'The sun is burning the monsters','#ffc94d');
+      saveSnapshotToAutosave();
+    }
+    if(isNight()){
+      G.spawnT+=dt;
+      if(G.spawnT>=spawnInterval()){G.spawnT=0;spawnEnemy();}
+      if(getMinute()>=G.nextBoss){G.enemies.push(new Enemy('boss'));G.nextBoss+=6;SFX.boss();showBanner('A BOSS APPROACHES!','Focus your fire!','#b06cff');}
+    }
+  }
+
+  for(const b of G.buildings)b.update(dt);
+  for(let i=G.enemies.length-1;i>=0;i--)if(G.enemies[i].update(dt))G.enemies.splice(i,1);
+  for(let i=G.particles.length-1;i>=0;i--){const p=G.particles[i];p.life-=dt;if(p.kind==='spark'){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=0.96;p.vy*=0.96;}if(p.life<=0)G.particles.splice(i,1);}
+  for(let i=G.texts.length-1;i>=0;i--){const t=G.texts[i];t.y-=35*dt;t.life-=dt;if(t.life<=0)G.texts.splice(i,1);}
+  for(let i=G.buildings.length-1;i>=0;i--){
+    const b=G.buildings[i];
+    if(b.hp<=0){
+      addExplosion(b.x,b.y,'#ff9f1c');tone(80,'sawtooth',.4,.08);
+      if(b.parentWall){
+        b.parentWall.turret=null;
+        G.buildings.splice(i,1);
+      }else{
+        const mounted=b.turret;
+        G.grid[b.gy][b.gx]=null;G.buildings.splice(i,1);
+        if(mounted){
+          const turretIndex=G.buildings.indexOf(mounted);
+          if(turretIndex>=0)G.buildings.splice(turretIndex,1);
+          if(mounted===G.selectedBuilding)selectBuilding(null);
+        }
+      }
+      recalcAll();G.shake=12;
+      if(b===G.selectedBuilding)selectBuilding(null);
+      if(b.type==='Capitol'){
+        if(LEARN_MODE){
+          learnLives=Math.max(0,learnLives-1);
+          document.getElementById('learnLivesHud').textContent='LEARN MODE · '+'♥'.repeat(learnLives);
+          if(learnLives>0){
+            const replacement=new Building('Capitol',CX,CY);
+            G.buildings.push(replacement);G.grid[CY][CX]=replacement;G.enemies=[];
+            recalcAll();showBanner('HEART LOST',learnLives+' Capitol chances remain','#ffc94d');
+          }else gameOver();
+        }else gameOver();
+      }
+    }
+  }
+  if(G.banner){G.banner.life-=dt;if(G.banner.life<=0)G.banner=null;}
+  G.shake*=Math.pow(0.02,dt);if(G.shake<0.1)G.shake=0;
+}
+function gameOver(){
+  G.phase='over';
+  const mins=getMinute();
+  const earned=G.kp+G.buildings.length*15;
+  if(!LEARN_MODE){
+    G.treasury+=earned;
+    if(mins>G.best)G.best=mins;
+    try{localStorage.setItem('tk_best',G.best.toFixed(2));localStorage.setItem('tk_treasury',String(G.treasury));}catch(e){}
+    if(window.parent!==window){
+      window.parent.postMessage({
+        type:'arcade:score',
+        gameId:'tiny-kingdom',
+        score:Number(mins.toFixed(2)),
+        scoreLabel:mins.toFixed(1)+' min',
+        mode:'classic'
+      },'*');
+    }
+  }
+  document.getElementById('goTime').textContent='Survived '+mins.toFixed(1)+' minutes';
+  document.getElementById('goKp').textContent=LEARN_MODE?'Learn Mode run — Kingdom Points are not awarded':'Earned '+earned+' Kingdom Points';
+  document.getElementById('goBest').textContent='Best: '+G.best.toFixed(1)+' min · Treasury: '+G.treasury+' KP';
+  document.getElementById('gameover').style.display='flex';
+  saveSnapshotToAutosave();
+}
+
+/* ================= DRAW ================= */
+const cv=document.getElementById('stage'),ctx=cv.getContext('2d');
+function drawBuildingSprite(c,type,x,y,t,b){
+  c.save();c.translate(x,y);
+  const unstaffed=b&&(!b.staffed)&&type!=='Capitol'&&type!=='Cottage'&&type!=='Wall';
+  c.fillStyle='rgba(0,0,0,.25)';c.beginPath();c.ellipse(0,14,14,5,0,0,7);c.fill();
+  if(type==='Cottage'){
+    c.fillStyle='#d9a066';c.fillRect(-12,-4,24,16);
+    c.fillStyle='#b5533c';c.beginPath();c.moveTo(-15,-4);c.lineTo(0,-17);c.lineTo(15,-4);c.closePath();c.fill();
+    c.fillStyle='#7a3b28';c.fillRect(-3,2,6,10);
+    c.fillStyle='#ffd97a';c.fillRect(6,-1,5,5);
+  } else if(type==='Farm'){
+    c.fillStyle='#7a5230';c.fillRect(-15,-12,30,26);
+    c.strokeStyle='#5a3d23';for(let i=-9;i<=9;i+=6){c.beginPath();c.moveTo(-13,i);c.lineTo(13,i);c.stroke();}
+    c.fillStyle='#a7c957';for(let i=-10;i<=10;i+=5){c.fillRect(i,-8+Math.sin(t*2+i)*1,3,5);}
+    c.fillStyle='#e9c46a';for(let i=-8;i<=8;i+=5){c.fillRect(i,2,3,5);}
+  } else if(type==='Quarry'){
+    c.fillStyle='#6a7280';c.beginPath();c.moveTo(-14,12);c.lineTo(-6,-8);c.lineTo(4,-2);c.lineTo(12,-10);c.lineTo(15,12);c.closePath();c.fill();
+    c.fillStyle='#9aa7b8';c.fillRect(-8,-2,6,6);c.fillRect(3,-6,6,6);
+    c.strokeStyle='#c98d5a';c.lineWidth=2;c.beginPath();c.moveTo(8,-12);c.lineTo(14,-2);c.stroke();
+  } else if(type==='Windmill'){
+    c.fillStyle='#f4a261';c.beginPath();c.moveTo(-8,12);c.lineTo(-5,-8);c.lineTo(5,-8);c.lineTo(8,12);c.closePath();c.fill();
+    c.fillStyle='#b5533c';c.fillRect(-6,-12,12,5);
+    c.save();c.translate(0,-10);c.rotate(t*2);
+    c.fillStyle='#e9e2d0';for(let i=0;i<4;i++){c.rotate(Math.PI/2);c.fillRect(-2,-14,4,14);}
+    c.restore();c.fillStyle='#7a3b28';c.beginPath();c.arc(0,-10,3,0,7);c.fill();
+  } else if(isTower(type)){
+    c.fillStyle='#6a7280';c.fillRect(-12,-2,24,14);
+    c.fillStyle='#9aa7b8';c.fillRect(-12,-6,24,5);
+    c.fillStyle='#4a525e';for(let i=-12;i<=8;i+=6)c.fillRect(i,-9,4,4);
+    c.save();c.rotate(b?b.aim:0);
+    if(type==='Ballista'){
+      c.strokeStyle='#c98d5a';c.lineWidth=3;c.beginPath();c.moveTo(2,-11);c.lineTo(7,0);c.lineTo(2,11);c.stroke();
+      c.fillStyle='#573b27';c.fillRect(3,-2,19,4);
+      if(b&&b.flash>0){c.fillStyle='#ffd97a';c.beginPath();c.arc(22,0,3,0,7);c.fill();}
+    }else{
+      c.fillStyle='#2f3540';c.fillRect(0,-3,16,6);
+      if(b&&b.flash>0){c.fillStyle='#ffd97a';c.beginPath();c.arc(17,0,4,0,7);c.fill();}
+    }
+    c.restore();c.fillStyle='#e63946';c.beginPath();c.arc(0,0,4,0,7);c.fill();
+  } else if(type==='Sawmill'){
+    c.fillStyle='#8b5e34';c.fillRect(-14,-4,28,18);
+    c.fillStyle='#c98d5a';c.beginPath();c.moveTo(-17,-4);c.lineTo(-8,-14);c.lineTo(14,-14);c.lineTo(17,-4);c.closePath();c.fill();
+    c.fillStyle='#573b27';c.fillRect(-8,2,16,4);
+    c.strokeStyle='#e4c28a';c.lineWidth=2;c.beginPath();c.arc(0,5,7,0,7);c.moveTo(-5,0);c.lineTo(5,10);c.moveTo(5,0);c.lineTo(-5,10);c.stroke();
+  } else if(type==='Spire'){
+    c.fillStyle='#4a3a6a';c.fillRect(-8,4,16,8);
+    const g=0.6+Math.sin(t*3)*0.3;
+    c.fillStyle='rgba(176,108,255,'+g+')';c.beginPath();c.moveTo(0,-18);c.lineTo(8,-2);c.lineTo(0,8);c.lineTo(-8,-2);c.closePath();c.fill();
+    c.fillStyle='#d9b8ff';c.beginPath();c.moveTo(0,-14);c.lineTo(4,-2);c.lineTo(0,4);c.lineTo(-4,-2);c.closePath();c.fill();
+  } else if(type==='Wall'){
+    c.fillStyle='#6a7280';c.fillRect(-16,-8,32,22);
+    c.fillStyle='#9aa7b8';c.fillRect(-16,-12,32,5);
+    c.fillStyle='#4a525e';for(let i=-16;i<=12;i+=8)c.fillRect(i,-15,5,4);
+    c.strokeStyle='rgba(0,0,0,.25)';c.beginPath();c.moveTo(-16,2);c.lineTo(16,2);c.moveTo(0,-8);c.lineTo(0,2);c.moveTo(-8,2);c.lineTo(-8,14);c.moveTo(8,2);c.lineTo(8,14);c.stroke();
+  } else if(type==='Capitol'){
+    c.fillStyle='#8d99ae';c.fillRect(-16,-6,32,20);
+    c.fillStyle='#ffb703';c.fillRect(-16,-10,32,5);
+    c.fillStyle='#6a7280';c.fillRect(-18,-16,8,10);c.fillRect(10,-16,8,10);
+    c.fillStyle='#ffb703';c.fillRect(-18,-19,8,4);c.fillRect(10,-19,8,4);
+    c.fillStyle='#7a3b28';c.fillRect(-4,2,8,12);
+    c.strokeStyle='#e63946';c.lineWidth=2;c.beginPath();c.moveTo(0,-16);c.lineTo(0,-26);c.stroke();
+    c.fillStyle='#e63946';c.beginPath();c.moveTo(0,-26);c.lineTo(10,-23);c.lineTo(0,-20);c.closePath();c.fill();
+  }
+  if(unstaffed){c.fillStyle='rgba(40,40,40,.55)';c.fillRect(-16,-18,32,32);c.fillStyle='#ffd7dc';c.font='10px monospace';c.textAlign='center';c.fillText('zZ',0,-14);}
+  c.restore();
+}
+function drawEnemy(c,e){
+  c.save();c.translate(e.x,e.y+Math.sin(e.wob)*2);
+  c.fillStyle='rgba(0,0,0,.25)';c.beginPath();c.ellipse(0,e.r*0.8,e.r*0.9,e.r*0.35,0,0,7);c.fill();
+  const col={slime:'#e63946',brute:'#8d3fbf',runner:'#ff9f1c',boss:'#b06cff'}[e.kind]||'#e63946';
+  c.fillStyle='#1d3557';c.beginPath();c.arc(0,0,e.r,0,7);c.fill();
+  c.fillStyle=col;c.beginPath();c.arc(0,0,e.r*0.72,0,7);c.fill();
+  c.fillStyle='#fff';c.beginPath();c.arc(-e.r*0.3,-e.r*0.2,e.r*0.22,0,7);c.arc(e.r*0.3,-e.r*0.2,e.r*0.22,0,7);c.fill();
+  c.fillStyle='#000';c.beginPath();c.arc(-e.r*0.3,-e.r*0.2,e.r*0.1,0,7);c.arc(e.r*0.3,-e.r*0.2,e.r*0.1,0,7);c.fill();
+  if(e.kind==='boss'){c.fillStyle='#ffc94d';c.beginPath();c.moveTo(-e.r*0.6,-e.r*0.7);c.lineTo(-e.r*0.3,-e.r*1.1);c.lineTo(0,-e.r*0.7);c.lineTo(e.r*0.3,-e.r*1.1);c.lineTo(e.r*0.6,-e.r*0.7);c.closePath();c.fill();}
+  c.restore();
+  const w=e.r*2;c.fillStyle='#000';c.fillRect(e.x-w/2,e.y-e.r-10,w,4);
+  c.fillStyle='#ff5063';c.fillRect(e.x-w/2,e.y-e.r-10,w*clamp(e.hp/e.maxHp,0,1),4);
+}
+function drawDummy(c,d){
+  const yy=d.y+Math.sin(d.bob)*4;
+  c.fillStyle='#333';c.beginPath();c.arc(d.x,yy,15,0,7);c.fill();
+  c.strokeStyle='#7fd4ff';c.lineWidth=2;c.beginPath();c.arc(d.x,yy,10,0,7);c.stroke();
+  c.beginPath();c.arc(d.x,yy,4,0,7);c.stroke();
+  c.fillStyle='#7fd4ff';c.font='9px monospace';c.textAlign='center';c.fillText('DUMMY',d.x,yy+26);
+  c.fillStyle='#000';c.fillRect(d.x-16,yy-25,32,5);c.fillStyle='#7fd4ff';c.fillRect(d.x-16,yy-25,32*clamp(d.hp/d.maxHp,0,1),5);
+}
+function draw(){
+  ctx.save();
+  if(G.shake>0)ctx.translate((Math.random()-0.5)*G.shake,(Math.random()-0.5)*G.shake);
+  ctx.drawImage(terrainCanvas,0,0);
+  const t=performance.now()/1000;
+  ctx.fillStyle='rgba(255,255,255,.25)';
+  for(const [x,y] of riverTiles){
+    const off=(t*30+y*13)%TILE;
+    ctx.fillRect(x*TILE+8,y*TILE+off,3,6);
+    ctx.fillRect(x*TILE+22,y*TILE+((off+20)%TILE),3,6);
+  }
+  const h=G.hover;
+  if(h.gx>=0&&h.gy>=0&&G.phase!=='over'){
+    const ev=evaluatePlacement(G.sel,h.gx,h.gy);
+    const px=h.gx*TILE,py=h.gy*TILE;
+    ctx.fillStyle=ev.valid?'rgba(111,224,138,.22)':'rgba(255,80,99,.25)';
+    ctx.fillRect(px,py,TILE,TILE);
+    ctx.strokeStyle=ev.valid?'#6fe08a':'#ff5063';ctx.lineWidth=2;ctx.strokeRect(px+1,py+1,TILE-2,TILE-2);
+    if(ev.valid){
+      ctx.globalAlpha=0.6;drawBuildingSprite(ctx,G.sel,px+TILE/2,py+TILE/2,t,null);ctx.globalAlpha=1;
+      if(isTower(G.sel)){const r=BDATA[G.sel].range*ev.stats.rangeT;ctx.strokeStyle='rgba(255,217,122,.4)';ctx.beginPath();ctx.arc(px+TILE/2,py+TILE/2,r,0,7);ctx.stroke();}
+      ctx.strokeStyle='rgba(255,201,77,.5)';ctx.setLineDash([4,4]);
+      for(let dx=-2;dx<=2;dx++)for(let dy=-2;dy<=2;dy++){if(!dx&&!dy)continue;const n=getB(h.gx+dx,h.gy+dy);if(n&&synergy(G.sel,n,Math.abs(dx)<=1&&Math.abs(dy)<=1)>0){ctx.beginPath();ctx.moveTo(px+TILE/2,py+TILE/2);ctx.lineTo(n.x,n.y);ctx.stroke();}}
+      ctx.setLineDash([]);
+    }
+  }
+  const sorted=[...G.buildings].sort((a,b)=>a.gy-b.gy);
+  for(const b of sorted){
+    drawBuildingSprite(ctx,b.type,b.x,b.y-(b.parentWall?12:0),t+b.bob,b);
+    if(b.hp<b.maxHp){ctx.fillStyle='#300';ctx.fillRect(b.gx*TILE,b.gy*TILE-6,TILE,4);ctx.fillStyle='#6fe08a';ctx.fillRect(b.gx*TILE,b.gy*TILE-6,TILE*clamp(b.hp/b.maxHp,0,1),4);}
+    if(b.synMult>1.01&&b.staffed){ctx.strokeStyle='rgba(255,201,77,'+(0.35+Math.sin(t*3+b.bob)*0.2)+')';ctx.lineWidth=2;ctx.strokeRect(b.gx*TILE+1,b.gy*TILE+1,TILE-2,TILE-2);}
+    if(b===G.selectedBuilding){ctx.strokeStyle='#ffc94d';ctx.lineWidth=2;ctx.strokeRect(b.gx*TILE+2,b.gy*TILE+2,TILE-4,TILE-4);}
+    if(isTower(b.type)&&b.staffed){
+      const ammo=BDATA[b.type].ammo,hasAmmo=Object.keys(ammo).every(resource=>G.res[resource]>=ammo[resource]);
+      ctx.fillStyle=hasAmmo?'#6fe08a':'#ff5063';ctx.beginPath();ctx.arc(b.x+15,b.y-15,3,0,7);ctx.fill();
+    }
+  }
+  for(const e of G.enemies){ if(e.isDummy)drawDummy(ctx,e);else drawEnemy(ctx,e); }
+  for(const p of G.particles){
+    ctx.globalAlpha=clamp(p.life*3,0,1);
+    if(p.kind==='line'){ctx.strokeStyle=p.color;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.x1,p.y1);ctx.lineTo(p.x2,p.y2);ctx.stroke();}
+    else{ctx.fillStyle=p.color;ctx.fillRect(p.x-2,p.y-2,4,4);}
+    ctx.globalAlpha=1;
+  }
+  ctx.font='bold 13px "IBM Plex Mono",monospace';ctx.textAlign='center';
+  for(const tx of G.texts){ctx.globalAlpha=clamp(tx.life,0,1);ctx.fillStyle='#000';ctx.fillText(tx.text,tx.x+1,tx.y+1);ctx.fillStyle=tx.color;ctx.fillText(tx.text,tx.x,tx.y);ctx.globalAlpha=1;}
+  const g=G.guard;
+  const grd=ctx.createRadialGradient(g.x,g.y,2,g.x,g.y,26);
+  grd.addColorStop(0,'rgba(127,212,255,.8)');grd.addColorStop(1,'rgba(127,212,255,0)');
+  ctx.fillStyle=grd;ctx.beginPath();ctx.arc(g.x,g.y,26,0,7);ctx.fill();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(g.x,g.y,8,0,7);ctx.fill();
+  ctx.fillStyle='#7fd4ff';ctx.beginPath();ctx.arc(g.x,g.y,4,0,7);ctx.fill();
+  if(g.aegis>0){ctx.strokeStyle='rgba(127,212,255,'+(0.5+Math.sin(t*8)*0.25)+')';ctx.lineWidth=3;ctx.beginPath();ctx.arc(g.x,g.y,90,0,7);ctx.stroke();}
+  if(g.haste>0){ctx.strokeStyle='rgba(255,201,77,'+(0.3+Math.sin(t*6)*0.2)+')';ctx.lineWidth=2;ctx.beginPath();ctx.arc(g.x,g.y,130,0,7);ctx.stroke();}
+  ctx.fillStyle=isNight()?'rgba(8,12,35,.25)':'rgba(255,215,120,.06)';
+  ctx.fillRect(0,0,W,H);
+  const vg=ctx.createRadialGradient(W/2,H/2,H*0.4,W/2,H/2,H*0.85);
+  vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.4)');
+  ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
+  ctx.restore();
+  const bEl=document.getElementById('banner');
+  if(G.banner){bEl.style.opacity=1;bEl.querySelector('.b1').textContent=G.banner.t;bEl.querySelector('.b1').style.color=G.banner.color;bEl.querySelector('.b2').textContent=G.banner.s;}
+  else bEl.style.opacity=0;
+  if(G.paused){ctx.fillStyle='rgba(5,10,6,.6)';ctx.fillRect(0,0,W,H);ctx.fillStyle='#ffc94d';ctx.font='20px "Press Start 2p",monospace';ctx.textAlign='center';ctx.fillText('PAUSED',W/2,H/2);}
+}
+
+/* ================= UI SYNC ================= */
+const els={cap:rCap,wood:rWood,stone:rStone,food:rFood,magic:rMagic,work:rWork,time:rTime,kp:rKp};
+function buildUI(){
+  const wrap=document.getElementById('builds');wrap.innerHTML='';
+  BUILD_ORDER.forEach((type,i)=>{
+    const d=BDATA[type];
+    const btn=document.createElement('button');btn.className='bbtn';btn.dataset.type=type;
+    btn.title=d.desc;
+    const cost=Object.keys(d.cost).length?Object.entries(d.cost).map(([k,v])=>v+ICONS[k]).join(' '):'FREE';
+    btn.innerHTML='<span class="ic">'+d.icon+'</span><span class="meta"><span class="nm">'+type+'</span><span class="cs">'+cost+(d.req?' · '+d.req+'👥':'')+'</span></span><span class="key">'+(i+1)+'</span>';
+    btn.addEventListener('click',()=>selectBuild(type));
+    wrap.appendChild(btn);
+  });
+  const upgradeAllType=document.getElementById('upgradeAllType');
+  for(const type in BDATA){
+    const option=document.createElement('option');option.value=type;option.textContent=type;
+    upgradeAllType.appendChild(option);
+  }
+  const ab=document.getElementById('abilities');ab.innerHTML='';
+  for(const k in ABILITIES){
+    const a=ABILITIES[k];
+    const btn=document.createElement('button');btn.className='abtn';btn.dataset.ab=k;
+    btn.innerHTML='<span class="fill"></span><span class="lbl"><span>['+a.key+'] '+a.name+'</span><span class="cost">'+a.cost+'🔮</span></span>';
+    btn.title=a.desc;
+    btn.addEventListener('click',()=>{ensureAudio();if(k==='smite')castSmite();else if(k==='aegis')castAegis();else castHaste();});
+    ab.appendChild(btn);
+  }
+  const lg=document.getElementById('legend');
+  lg.innerHTML=[
+    ['#43854a','Grass — buildable'],
+    ['#3f86c9','River — buildable at +50% cost; small red/yellow monsters cannot cross'],
+    ['#6da34d','Hills — farm/spire/house debuffs; towers excel vs distant lowland foes'],
+    ['#7d8590','High Rocks — towers +40% damage/+25% range; quarry +50%; slow monsters'],
+    ['#315d35','Forest — scarce; sawmills only; bulk wood']
+  ].map(([c,s])=>'<div class="row"><span class="sw" style="background:'+c+'"></span>'+s+'</div>').join('');
+}
+function selectBuild(type){G.sel=type;document.querySelectorAll('.bbtn').forEach(b=>b.classList.toggle('on',b.dataset.type===type));refreshIntel();}
+function selectBuilding(b){G.selectedBuilding=b;renderUpgradePanel();}
+function renderUpgradePanel(){
+  const info=document.getElementById('upgradeInfo');
+  const b=G.selectedBuilding;
+  if(!b||!G.buildings.includes(b)){
+    G.selectedBuilding=null;
+    info.innerHTML='<span class="placeholder">Click a building to upgrade it.</span>';
+    return;
+  }
+  info.innerHTML='<div class="iname">'+BDATA[b.type].icon+' '+b.type+'</div>'+
+    '<div class="mod"><span>Level</span><span>'+b.level+' · no cap</span></div>'+
+    '<div class="mod"><span>Next upgrade</span><span>'+upgradeEffect(b)+'</span></div>';
+}
+function refreshIntel(){
+  const el=document.getElementById('intel');const h=G.hover;
+  if(h.gx<0||h.gy<0){el.innerHTML='<span class="placeholder">Hover a tile to see boosts &amp; debuffs…</span>';return;}
+  const ev=evaluatePlacement(G.sel,h.gx,h.gy);const s=ev.stats;
+  let html='<div class="iname">'+BDATA[G.sel].icon+' '+G.sel+'</div><div class="terrain">'+TERRAIN_NAME[s.ter]+'</div>';
+  if(!ev.valid)html+='<div class="invalid">✕ '+ev.reason+'</div>';
+  for(const m of s.mods)html+='<div class="mod '+m.k+'"><span>'+m.t+'</span><span>'+m.v+'</span></div>';
+  if(ev.valid){
+    const cost=Object.entries(ev.cost).map(([k,v])=>v+ICONS[k]).join(' ')||'FREE';
+    html+='<div class="mod info"><span>Build cost</span><span>'+cost+'</span></div>';
+  }
+  if(s.mods.length===0)html+='<div class="mod info"><span>No terrain modifiers</span><span>—</span></div>';
+  if(ev.workerWarn)html+='<div class="mod debuff"><span>Needs workers</span><span>build Cottage</span></div>';
+  html+='<div class="mod info"><span>Multiplier</span><span>x'+s.mult.toFixed(2)+'</span></div>';
+  el.innerHTML=html;
+}
+let uiT=0;
+function syncUI(){
+  els.cap.textContent=Math.max(0,Math.floor((getB(CX,CY)||{hp:0}).hp));
+  els.wood.textContent=Math.floor(G.res.wood);
+  els.stone.textContent=Math.floor(G.res.stone);
+  els.food.textContent=Math.floor(G.res.food);
+  els.magic.textContent=Math.floor(G.res.magic);
+  els.work.textContent=G.activeW+'/'+G.maxW;
+  els.kp.textContent=G.kp;
+  const m=Math.floor(getMinute()),s=Math.floor((getMinute()%1)*60);
+  els.time.textContent=G.phase==='running'?String(m).padStart(2,'0')+':'+String(s).padStart(2,'0'):(G.phase==='prep'?'READY':'--:--');
+  document.getElementById('foodChip').classList.toggle('warn',G.onStrike);
+  document.getElementById('strikeTag').style.display=G.onStrike?'block':'none';
+  document.getElementById('phaseTag').textContent=G.phase==='tutorial'?'TUTORIAL':G.phase==='prep'?'PREP — BUILD FREELY':G.phase==='running'?(isNight()?'🌙 NIGHT · ':'☀ DAY · ')+DIFF[G.diff].name.toUpperCase():'FALLEN';
+  const go=document.getElementById('goBtn');
+  go.disabled=G.phase!=='prep';
+  go.classList.toggle('armed',G.phase==='prep');
+  go.textContent=G.phase==='running'?'SIEGE ACTIVE':G.phase==='prep'?'▶ GO':'GO';
+  document.querySelectorAll('.bbtn').forEach(b=>b.classList.toggle('noaff',!canAfford(b.dataset.type)));
+  document.querySelectorAll('.abtn').forEach(b=>{
+    const k=b.dataset.ab,a=ABILITIES[k];
+    const cdFrac=clamp(G.cd[k]/a.cd,0,1);
+    b.querySelector('.fill').style.width=(cdFrac*100)+'%';
+    b.classList.toggle('cd',G.cd[k]>0);
+    b.classList.toggle('nomagic',G.res.magic<a.cost);
+  });
+  const upgradeBtn=document.getElementById('upgradeBtn'),selected=G.selectedBuilding;
+  if(selected&&G.buildings.includes(selected)){
+    const cost=upgradeCost(selected.level);
+    const costText=Object.entries(cost).map(([k,v])=>v+ICONS[k]).join(' ');
+    upgradeBtn.textContent='UPGRADE ('+costText+')';
+    upgradeBtn.disabled=G.phase==='over'||Object.keys(cost).some(k=>G.res[k]<cost[k]);
+  }else{
+    upgradeBtn.textContent='Select a building';
+    upgradeBtn.disabled=true;
+  }
+  const upgradeAllType=document.getElementById('upgradeAllType').value;
+  const plan=getUpgradePlan(upgradeAllType),upgradeAllInfo=document.getElementById('upgradeAllInfo');
+  const typePlural=BUILDING_PLURALS[upgradeAllType];
+  const costText=Object.entries(plan.cost).map(([k,v])=>v+ICONS[k]).join(' ');
+  upgradeAllInfo.textContent=plan.upgrades.length
+    ?plan.upgrades.length+' upgrades available for '+typePlural+' · cost '+costText+' · spend all possible'
+    :'No upgradeable '+typePlural;
+  const upgradeAllBtn=document.getElementById('upgradeAllBtn');
+  upgradeAllBtn.disabled=G.phase==='over'||!plan.upgrades.length;
+  upgradeAllBtn.textContent='UPGRADE ALL '+typePlural.toUpperCase();
+  document.getElementById('records').innerHTML='Best survival: <b>'+G.best.toFixed(1)+' min</b><br>Treasury: <b>'+G.treasury+' KP</b>';
+}
+
+/* ================= INPUT ================= */
+function canvasPos(e){const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)*(W/r.width),y:(e.clientY-r.top)*(H/r.height)};}
+cv.addEventListener('pointermove',e=>{
+  const p=canvasPos(e);G.guard.tx=p.x;G.guard.ty=p.y;
+  G.hover.gx=Math.floor(p.x/TILE);G.hover.gy=Math.floor(p.y/TILE);
+  refreshIntel();
+});
+cv.addEventListener('pointerleave',()=>{G.hover.gx=-1;G.hover.gy=-1;refreshIntel();});
+cv.addEventListener('pointerdown',e=>{
+  ensureAudio();
+  const p=canvasPos(e);G.guard.tx=p.x;G.guard.ty=p.y;
+  const gx=Math.floor(p.x/TILE),gy=Math.floor(p.y/TILE);
+  G.hover.gx=gx;G.hover.gy=gy;
+  if(G.phase!=='over'){
+    const building=getB(gx,gy);
+    if(building&&building.type==='Wall'&&building.turret&&p.y<building.y)selectBuilding(building.turret);
+    else if(building&&building.type==='Wall'&&isTower(G.sel)&&!building.turret)placeBuilding(G.sel,gx,gy);
+    else if(building)selectBuilding(building);
+    else{selectBuilding(null);placeBuilding(G.sel,gx,gy);}
+  }
+  refreshIntel();
+});
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+document.getElementById('upgradeBtn').addEventListener('click',()=>upgradeBuilding(G.selectedBuilding));
+document.getElementById('upgradeAllType').addEventListener('change',syncUI);
+document.getElementById('upgradeAllBtn').addEventListener('click',()=>upgradeAllBuildings(document.getElementById('upgradeAllType').value));
+document.addEventListener('keydown',e=>{
+  ensureAudio();
+  const k=e.key.toLowerCase();
+  if(k>='1'&&k<='9'){selectBuild(BUILD_ORDER[+k-1]);}
+  else if(k==='q')castSmite();else if(k==='w')castAegis();else if(k==='e')castHaste();
+  else if(k==='t'&&G.phase==='tutorial')skipTutorial();
+  else if(k==='p')togglePause();
+  else if(k==='m')toggleSound();
+  else if(k===' '||k==='enter'){
+    e.preventDefault();
+    if(G.phase==='prep')goStart();
+    else if(G.phase==='tutorial'){if(G.tut.step===0)advanceTutorial();else if(G.tut.step===TUTORIAL.length-1)finishTutorial();}
+  }
+});
+document.getElementById('speedSeg').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  G.speed=+b.dataset.sp;
+  document.querySelectorAll('#speedSeg button').forEach(x=>x.classList.toggle('on',x===b));
+});
+document.getElementById('diff').addEventListener('change',e=>{G.diff=+e.target.value;});
+document.getElementById('soundBtn').addEventListener('click',toggleSound);
+document.getElementById('pauseBtn').addEventListener('click',togglePause);
+document.getElementById('restartBtn').addEventListener('click',()=>{init();});
+document.getElementById('goBtn').addEventListener('click',goStart);
+document.getElementById('goRestart').addEventListener('click',()=>{init();});
+tutEl.querySelector('.skip').addEventListener('click',skipTutorial);
+tutEl.querySelector('.action').addEventListener('click',()=>{ensureAudio();if(G.tut.step===0)advanceTutorial();else if(G.tut.step===TUTORIAL.length-1)finishTutorial();});
+function toggleSound(){muted=!muted;document.getElementById('soundBtn').textContent=muted?'🔇':'🔊';if(!muted)ensureAudio();}
+function togglePause(){if(G.phase==='over')return;G.paused=!G.paused;document.getElementById('pauseBtn').textContent=G.paused?'▶':'⏸';}
+
+/* ================= LOOP ================= */
+let last=performance.now();
+function frame(now){
+  requestAnimationFrame(frame);
+  let raw=(now-last)/1000;last=now;raw=Math.min(raw,0.05);
+  if(!G.paused){const sim=raw*G.speed;update(sim);}
+  draw();
+  uiT+=raw;if(uiT>0.1){uiT=0;syncUI();refreshIntel();}
+}
+try{G.best=parseFloat(localStorage.getItem('tk_best'))||0;G.treasury=parseInt(localStorage.getItem('tk_treasury'))||0;G.seen=localStorage.getItem('tk_seen')==='1';}catch(e){}
+buildUI();selectBuild('Cottage');init();requestAnimationFrame(frame);
+</script>
+</body>
+</html>

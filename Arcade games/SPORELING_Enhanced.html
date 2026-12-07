@@ -1,0 +1,2484 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>SPORELING — grow · risk · root</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; overflow:hidden; }
+  body {
+    background:#020604 radial-gradient(ellipse at 50% 30%, #07130d 0%, #020604 70%);
+    font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+    color:#dfeee6; display:flex; align-items:center; justify-content:center;
+    user-select:none; -webkit-user-select:none;
+  }
+  #stage { position:relative; touch-action:none; overflow:hidden;
+    box-shadow:0 0 80px rgba(61,255,180,0.06), 0 0 0 1px rgba(141,255,203,0.07); }
+  #cv { display:block; }
+
+  /* ---------- HUD ---------- */
+  #hud { position:absolute; inset:0; pointer-events:none; }
+  #hudTop { position:absolute; top:0; left:0; right:0; display:flex; justify-content:space-between;
+    align-items:flex-start; padding:10px 12px; }
+  #hudLeft,#hudRight { width:110px; }
+  #hudRight { text-align:right; }
+  #hudBest { font-size:11px; letter-spacing:0.08em; color:#8fb8a3; font-weight:600; }
+  #hudMode { font-size:10px; color:#6c9a83; margin-top:2px; letter-spacing:0.06em; }
+  #hudCenter { text-align:center; }
+  #hudScore { font-size:26px; font-weight:800; letter-spacing:0.03em; color:#eafff3;
+    text-shadow:0 0 14px rgba(141,255,203,0.45); font-variant-numeric:tabular-nums; }
+  #hudMult { font-size:12px; color:#ffe08a; font-weight:700; margin-top:1px; }
+  #hudStage { font-size:11px; letter-spacing:0.14em; color:#8fb8a3; font-weight:700; text-transform:uppercase; }
+  #muteBtn { pointer-events:auto; margin-top:6px; background:rgba(10,30,22,0.6); border:1px solid rgba(141,255,203,0.2);
+    color:#dfeee6; border-radius:8px; width:34px; height:30px; font-size:14px; cursor:pointer; }
+
+  #toasts { position:absolute; top:70px; left:0; right:0; display:flex; flex-direction:column; align-items:center; gap:6px; }
+  .toast { background:rgba(6,20,14,0.85); border:1px solid rgba(141,255,203,0.25); color:#cfe8d8;
+    padding:6px 14px; border-radius:20px; font-size:13px; font-weight:600; letter-spacing:0.03em;
+    opacity:1; transition:opacity 0.4s, transform 0.4s; max-width:92%; text-align:center; }
+  .toast.out { opacity:0; transform:translateY(-8px); }
+  .toast.good { border-color:rgba(141,255,203,0.6); color:#8dffcb; }
+  .toast.bad { border-color:rgba(255,60,90,0.6); color:#ff8fa3; }
+  .toast.ach { border-color:rgba(255,215,108,0.6); color:#ffd76c; }
+  .toast.secret { border-color:rgba(255,215,108,0.9); color:#ffd76c; background:rgba(40,28,4,0.9);
+    box-shadow:0 0 20px rgba(255,215,108,0.25); }
+  .toast.stage { border-color:rgba(108,199,255,0.5); color:#9fd8ff; letter-spacing:0.12em; }
+  .toast.env { color:#b98cff; border-color:rgba(200,107,255,0.4); }
+  .toast.hint { color:#9fc4ae; font-weight:500; }
+
+  /* ---------- root controls ---------- */
+  #rootWrap { position:absolute; right:14px; bottom:18px; display:none; flex-direction:column; align-items:center; gap:6px; pointer-events:none; }
+  #rootWrap.left { right:auto; left:14px; }
+  #pips { font-size:12px; letter-spacing:2px; color:#8dffcb; text-shadow:0 0 8px rgba(141,255,203,0.6); min-height:14px; }
+  #rootRow { display:flex; align-items:flex-end; gap:10px; }
+  #rootWrap.left #rootRow { flex-direction:row-reverse; }
+  #rootBtn { pointer-events:auto; position:relative; width:66px; height:66px; border-radius:50%;
+    background:rgba(8,26,18,0.8); border:2px solid rgba(141,255,203,0.35); cursor:pointer;
+    display:flex; align-items:center; justify-content:center; transition:box-shadow 0.2s, border-color 0.2s, opacity 0.2s; }
+  #rootBtn svg { width:36px; height:36px; }
+  #rootBtn.glow { border-color:#8dffcb; box-shadow:0 0 18px rgba(141,255,203,0.5); }
+  #rootBtn.dim { opacity:0.45; }
+  #rootBtn.deny { border-color:#ff5f6b; box-shadow:0 0 14px rgba(255,95,107,0.5); }
+  #rootCd { position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    font-size:20px; font-weight:800; color:#ff8fa3; text-shadow:0 0 6px #000; }
+  #brakeBtn { pointer-events:auto; width:46px; height:46px; border-radius:50%; font-size:18px;
+    background:rgba(8,20,30,0.8); border:2px solid rgba(108,199,255,0.4); color:#9fd8ff; cursor:pointer;
+    display:none; align-items:center; justify-content:center; }
+  #rootHint { font-size:9px; letter-spacing:0.08em; color:#6c9a83; }
+  #rootTip {
+    position:absolute; right:0; bottom:78px; width:220px; max-width:70vw;
+    padding:11px 13px; border:2px solid #fff; border-radius:11px;
+    background:rgba(0,0,0,0.94); color:#fff; font-size:13px; line-height:1.35;
+    font-weight:900; letter-spacing:0.035em; text-align:center;
+    text-shadow:0 1px 2px #000; box-shadow:0 0 0 2px rgba(0,0,0,.65),0 0 22px rgba(255,255,255,.3);
+    z-index:30; pointer-events:none; animation:rootTipPulse 1.1s ease-in-out infinite alternate;
+  }
+  #rootTip:after { content:""; position:absolute; right:25px; bottom:-9px; width:14px; height:14px;
+    background:#000; border-right:2px solid #fff; border-bottom:2px solid #fff; transform:rotate(45deg); }
+  @keyframes rootTipPulse { from { transform:translateY(0); } to { transform:translateY(-4px); } }
+  .daily-brief { padding:10px 12px; border:1px solid rgba(255,215,108,.42); border-radius:11px;
+    background:rgba(255,215,108,.07); color:#ffe9ae; font-size:12px; line-height:1.5; margin:10px 0; }
+  .lb-list { display:flex; flex-direction:column; gap:6px; margin:10px 0; text-align:left; }
+  .lb-row { display:grid; grid-template-columns:26px 1fr auto; gap:8px; align-items:center;
+    padding:8px 10px; border-radius:9px; background:rgba(141,255,203,.06); font-size:12px; }
+  .lb-row strong { color:#8dffcb; font-variant-numeric:tabular-nums; }
+  .lb-muted { color:#8fb8a3; font-size:11px; line-height:1.45; }
+  .lb-input { width:100%; padding:10px 12px; margin:6px 0; border:1px solid rgba(141,255,203,.3);
+    border-radius:9px; background:#06140e; color:#eafff3; font:inherit; }
+  .research-card { text-align:left; padding:10px 12px; border:1px solid rgba(141,255,203,.15);
+    background:rgba(141,255,203,.045); border-radius:10px; margin:7px 0; }
+  .research-card b { color:#eafff3; }
+  .research-card small { display:block; color:#8fb8a3; line-height:1.45; margin-top:3px; }
+
+  /* ---------- overlays ---------- */
+  .overlay { position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    background:rgba(2,8,5,0.62); backdrop-filter:blur(3px); opacity:0; pointer-events:none;
+    transition:opacity 0.18s; z-index:10; }
+  .overlay.show { opacity:1; pointer-events:auto; }
+  .panel { width:min(92%,420px); max-height:94%; overflow-y:auto; background:rgba(6,18,13,0.92);
+    border:1px solid rgba(141,255,203,0.18); border-radius:18px; padding:22px 20px;
+    box-shadow:0 10px 60px rgba(0,0,0,0.6), 0 0 40px rgba(61,255,180,0.05); text-align:center; }
+  .panel h1 { font-size:34px; font-weight:900; letter-spacing:0.22em; color:#eafff3;
+    text-shadow:0 0 24px rgba(141,255,203,0.6); margin-bottom:2px; }
+  .panel h2 { font-size:16px; letter-spacing:0.18em; color:#8dffcb; margin:8px 0 12px; }
+  .tag { font-size:12px; letter-spacing:0.3em; color:#6c9a83; margin-bottom:14px; text-transform:uppercase; }
+  .small { font-size:12px; color:#8fb8a3; line-height:1.5; margin:8px 0; }
+  .dim { opacity:0.6; }
+  button { font-family:inherit; }
+  .big { display:block; width:100%; padding:14px; margin:8px 0; font-size:17px; font-weight:800;
+    letter-spacing:0.06em; color:#04150c; background:linear-gradient(180deg,#8dffcb,#49e89b);
+    border:none; border-radius:12px; cursor:pointer; box-shadow:0 4px 20px rgba(73,232,155,0.3); }
+  .big:active { transform:scale(0.98); }
+  .big.alt { background:linear-gradient(180deg,#ffd76c,#e8a83d); box-shadow:0 4px 20px rgba(232,168,61,0.25); }
+  .row { display:flex; gap:8px; margin:8px 0; }
+  .row button { flex:1; padding:10px 6px; font-size:13px; font-weight:600; color:#cfe8d8;
+    background:rgba(141,255,203,0.08); border:1px solid rgba(141,255,203,0.2); border-radius:10px; cursor:pointer; }
+  .row button:active { background:rgba(141,255,203,0.18); }
+  .back { display:block; margin:0 auto 6px; padding:6px 16px; font-size:13px; color:#8dffcb;
+    background:none; border:1px solid rgba(141,255,203,0.3); border-radius:16px; cursor:pointer; }
+
+  /* choice cards */
+  .card { display:flex; width:100%; text-align:left; gap:12px; align-items:flex-start; padding:12px;
+    margin:8px 0; background:rgba(141,255,203,0.05); border:1px solid rgba(141,255,203,0.2);
+    border-radius:12px; cursor:pointer; color:#dfeee6; }
+  .card:hover, .card:active { background:rgba(141,255,203,0.13); border-color:rgba(141,255,203,0.5); }
+  .card .ic { font-size:26px; line-height:1.2; }
+  .card .cbody { display:flex; flex-direction:column; gap:3px; }
+  .card b { font-size:15px; }
+  .card small { font-size:12px; color:#9fc4ae; line-height:1.4; }
+  .card .rar { font-size:10px; font-style:normal; letter-spacing:0.1em; text-transform:uppercase; opacity:0.8; }
+
+  /* death screen */
+  #dNew { display:none; font-size:13px; font-weight:800; letter-spacing:0.2em; color:#ffd76c;
+    text-shadow:0 0 16px rgba(255,215,108,0.6); margin-bottom:4px; }
+  #dScore { font-size:44px; font-weight:900; color:#eafff3; text-shadow:0 0 24px rgba(141,255,203,0.5);
+    font-variant-numeric:tabular-nums; }
+  #dBest { font-size:14px; color:#8fb8a3; font-weight:600; }
+  #dMeta { font-size:12px; color:#9fd8ff; margin:8px 0 2px; letter-spacing:0.05em; }
+  #dCause { font-size:14px; color:#ff8fa3; font-weight:700; margin:6px 0; }
+  #dTip { font-size:12px; color:#cfe8d8; background:rgba(141,255,203,0.06); border-radius:10px;
+    padding:8px 10px; line-height:1.5; margin:8px 0; }
+  #dStats { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:10px 0; }
+  #dStats div { background:rgba(141,255,203,0.05); border-radius:8px; padding:6px 2px; }
+  #dStats b { display:block; font-size:16px; color:#8dffcb; }
+  #dStats small { font-size:9px; color:#6c9a83; letter-spacing:0.05em; text-transform:uppercase; }
+  #learnLivesHud { position:fixed; z-index:100; top:8px; left:50%; transform:translateX(-50%); padding:7px 12px;
+    border:1px solid rgba(141,255,203,.5); border-radius:999px; background:rgba(2,8,5,.9); color:#8dffcb;
+    font-size:12px; font-weight:800; letter-spacing:.08em; white-space:nowrap; }
+  #learnLivesHud:empty { display:none; }
+
+  /* grids (skins / achievements) */
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+  .tile { display:flex; flex-direction:column; align-items:center; gap:4px; padding:10px 6px;
+    background:rgba(141,255,203,0.05); border:1px solid rgba(141,255,203,0.15); border-radius:10px;
+    color:#dfeee6; cursor:pointer; text-align:center; }
+  .tile b { font-size:12px; }
+  .tile small { font-size:10px; color:#8fb8a3; line-height:1.35; }
+  .tile.locked { opacity:0.45; cursor:default; }
+  .tile.sel { border-color:#8dffcb; box-shadow:0 0 12px rgba(141,255,203,0.25); }
+  .tile .dot { width:22px; height:22px; border-radius:50%; }
+  .tile span { font-size:18px; }
+  .setrow { display:flex; width:100%; justify-content:space-between; align-items:center; gap:10px;
+    padding:10px 12px; margin:6px 0; background:rgba(141,255,203,0.05); border:1px solid rgba(141,255,203,0.15);
+    border-radius:10px; color:#dfeee6; cursor:pointer; text-align:left; }
+  .setrow span { display:flex; flex-direction:column; gap:2px; }
+  .setrow b { font-size:13px; }
+  .setrow small { font-size:10px; color:#8fb8a3; }
+  .setrow i { font-style:normal; font-size:12px; font-weight:800; color:#6c9a83; }
+  .setrow i.on { color:#8dffcb; }
+  .guide { text-align:left; }
+  .guide p { font-size:12.5px; color:#b8d4c4; line-height:1.55; margin:8px 0; }
+  .guide b { color:#8dffcb; }
+</style>
+<script src="arcade-cloud-save.js" data-game-id="sporeling"></script>
+</head>
+<body>
+<div id="learnLivesHud" aria-live="polite"></div>
+<div id="stage">
+  <canvas id="cv"></canvas>
+
+  <div id="hud">
+    <div id="hudTop">
+      <div id="hudLeft"><div id="hudBest">BEST 0</div><div id="hudMode"></div></div>
+      <div id="hudCenter"><div id="hudScore">0</div><div id="hudMult">×1.00</div></div>
+      <div id="hudRight"><div id="hudStage">Learning</div><button id="muteBtn" class="ctl">🔊</button></div>
+    </div>
+    <div id="toasts"></div>
+    <div id="rootWrap" class="ctl">
+      <div id="pips"></div>
+      <div id="rootRow">
+        <button id="brakeBtn" class="ctl" title="Spore Brake (B)">⏳</button>
+        <button id="rootBtn" class="ctl" title="Tap: store · Hold: Root Dash (Space)">
+          <svg viewBox="0 0 48 48" fill="none" stroke="#8dffcb" stroke-width="3" stroke-linecap="round">
+            <path d="M24 6 v16"/>
+            <path d="M24 22 C24 30 16 32 12 40"/>
+            <path d="M24 22 C24 30 32 32 36 40"/>
+            <path d="M24 22 v18"/>
+            <path d="M18 12 C20 14 22 14 24 13"/>
+            <path d="M30 10 C28 12 26 12 24 11"/>
+          </svg>
+          <span id="rootCd"></span>
+        </button>
+      </div>
+      <div id="rootHint">tap store · hold dash</div>
+      <div id="rootTip" style="display:none">SPACE: TAP TO STORE ENERGY<br>HOLD TO ROOT DASH</div>
+    </div>
+  </div>
+
+  <div id="menu" class="overlay">
+    <div class="panel">
+      <div id="menuMain">
+        <h1>SPORELING</h1>
+        <p class="tag">grow · risk · root</p>
+        <p id="bestLine" class="small"></p>
+        <button id="btnPlay" class="big">▶&nbsp; Play</button>
+        <button id="btnDaily" class="big alt">🌞&nbsp; Daily Challenge</button>
+        <p id="dailyInfo" class="small dim"></p>
+        <div class="row">
+          <button data-panel="skins">🦠 Organism</button>
+          <button data-panel="records">🏆 Records & Research</button>
+        </div>
+        <div class="row">
+          <button data-panel="leaderboard">🌐 Leaderboard</button>
+          <button data-panel="guide">❓ How to play</button>
+        </div>
+        <div class="row">
+          <button data-panel="settings">⚙️ Settings</button>
+        </div>
+      </div>
+      <div id="menuSub" style="display:none"></div>
+    </div>
+  </div>
+
+  <div id="choice" class="overlay">
+    <div class="panel">
+      <h2>✦ EVOLUTION NODE ✦</h2>
+      <p class="small dim">choose 1 of 3</p>
+      <div id="choiceCards"></div>
+    </div>
+  </div>
+
+  <div id="death" class="overlay">
+    <div class="panel">
+      <div id="dNew">★ NEW BEST ★</div>
+      <div id="dScore">0</div>
+      <div id="dBest"></div>
+      <div id="dMeta"></div>
+      <div id="dCause"></div>
+      <div id="dTip"></div>
+      <div id="dStats"></div>
+      <button id="btnRetry" class="big">↻&nbsp; Retry</button>
+      <div class="row">
+        <button id="btnMenu">Menu</button>
+        <button id="btnDaily2">Daily</button>
+      </div>
+      <p class="small dim">space / enter → instant retry</p>
+    </div>
+  </div>
+
+  <div id="pause" class="overlay">
+    <div class="panel">
+      <h2>PAUSED</h2>
+      <button id="btnResume" class="big">Resume</button>
+      <div class="row"><button id="btnQuit">Menu</button></div>
+      <p class="small dim">Esc to resume</p>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ================================================================
+   SPORELING — a bioluminescent arcade survival game
+   Part 1: utils, tuning, data (upgrades / secrets / achievements /
+   environments / modifiers / skins), persistence, audio
+   ================================================================ */
+
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const hyp = Math.hypot;
+const fmt = n => Math.floor(n).toLocaleString('en-US');
+
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function hashStr(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function hexRGB(h) {
+  h = h.replace('#', '');
+  return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+}
+function mixHex(a, b, t) {
+  const A = hexRGB(a), B = hexRGB(b);
+  const c = A.map((v, i) => Math.round(lerp(v, B[i], t)));
+  return `rgb(${c[0]},${c[1]},${c[2]})`;
+}
+function rgba(hex, a) {
+  const c = hexRGB(hex);
+  return `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+}
+
+/* ---------------- persistence (safe in sandboxed iframes) ---------------- */
+const store = (() => {
+  try {
+    localStorage.setItem('__spore_t', '1');
+    localStorage.removeItem('__spore_t');
+    return localStorage;
+  } catch (e) {
+    const m = {};
+    return {
+      getItem: k => (k in m ? m[k] : null),
+      setItem: (k, v) => { m[k] = String(v); },
+      removeItem: k => { delete m[k]; }
+    };
+  }
+})();
+
+const SAVE_KEY = 'sporeling.save.v1';
+const LEADERBOARD_CONFIG = {
+  // Create a Supabase project, run the supplied SQL, then paste these two values.
+  // The anon key is designed to be public; never put a service_role key in this file.
+  url: '',
+  anonKey: '',
+  table: 'sporeling_scores'
+};
+let leaderboardRows = [];
+let leaderboardLoading = false;
+let leaderboardMode = 'daily';
+let save = {
+  best: 0, bestTime: 0, bestDaily: {}, dailyHistory: [], runs: 0, dailies: 0,
+  totalEnergy: 0, totalStored: 0, oneRootSaves: 0,
+  ach: [], secrets: [], skin: 'sprout', username: '', seenRootTip: false,
+  researchUnlocked: [],
+  settings: { sound: true, shake: true, particles: true, contrast: false, leftHand: false, gentle: false }
+};
+try {
+  const raw = store.getItem(SAVE_KEY);
+  if (raw) {
+    const s = JSON.parse(raw);
+    save = Object.assign(save, s);
+    save.settings = Object.assign({ sound: true, shake: true, particles: true, contrast: false, leftHand: false, gentle: false }, s.settings || {});
+    save.dailyHistory = Array.isArray(save.dailyHistory) ? save.dailyHistory : [];
+    save.researchUnlocked = Array.isArray(save.researchUnlocked) ? save.researchUnlocked : [];
+    save.username = typeof save.username === 'string' ? save.username.slice(0, 20) : '';
+    save.seenRootTip = !!save.seenRootTip;
+  }
+} catch (e) { /* fresh save */ }
+function persist() { try { store.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { } }
+
+/* ---------------- tuning ---------------- */
+const TUNE = {
+  baseR: 16, maxExposed: 12, speed: 260,
+  rootCaps: [0, 3, 6, 10], guardCDs: [0, 5, 4, 3],
+  step: 1 / 60
+};
+
+const PHASES = [
+  { name: 'Learning', speed: 0.70, tele: 1.20, gap: 3.5, scroll: 80,  hazInt: 2.7, moteInt: 0.55, bonus: 0,    nodeInt: 20 },
+  { name: 'Growth',   speed: 1.00, tele: 0.80, gap: 2.2, scroll: 100, hazInt: 2.0, moteInt: 0.80, bonus: 500,  nodeInt: 35 },
+  { name: 'Mastery',  speed: 1.25, tele: 0.60, gap: 1.5, scroll: 120, hazInt: 1.55, moteInt: 1.10, bonus: 1000, nodeInt: 45 },
+  { name: 'Survival', speed: 1.40, tele: 0.50, gap: 1.2, scroll: 140, hazInt: 1.25, moteInt: 1.50, bonus: 2000, nodeInt: 50 },
+  { name: 'Elite',    speed: 1.50, tele: 0.45, gap: 1.1, scroll: 152, hazInt: 1.05, moteInt: 1.80, bonus: 4000, nodeInt: 50 }
+];
+function phaseIdx(t) { return t < 20 ? 0 : t < 45 ? 1 : t < 80 ? 2 : t < 120 ? 3 : 4; }
+
+const ENVS = {
+  sunlit:  { name: 'Sunlit Shallows', bgTop: '#03140d', bgBot: '#0a2b1c', glow: '#3dffb4', dust: '#7dffc9',
+             pool: { thorn: 3, spore: 3, wall: 2, gate: 1, vent: 1 } },
+  fungal:  { name: 'Fungal Hollow',   bgTop: '#0d0716', bgBot: '#1c0f30', glow: '#c86bff', dust: '#b98cff',
+             pool: { bloom: 3, spore: 2, leech: 2, predator: 2, wall: 1, thorn: 1 } },
+  crystal: { name: 'Crystal Caverns', bgTop: '#03101c', bgBot: '#082238', glow: '#5fd4ff', dust: '#9fe8ff',
+             pool: { beam: 3, rotor: 3, thorn: 2, gate: 2, wall: 1 } },
+  thermal: { name: 'Thermal Vents',   bgTop: '#190803', bgBot: '#2e1206', glow: '#ff9a4d', dust: '#ffc79f',
+             pool: { crusher: 3, vent: 2, bloom: 2, rotor: 2, predator: 1, beam: 1 } }
+};
+const ENV_ORDER = ['sunlit', 'fungal', 'crystal', 'thermal'];
+function envAtTime(t) { return t < 45 ? 'sunlit' : t < 90 ? 'fungal' : t < 135 ? 'crystal' : 'thermal'; }
+
+const CAUSE_NAMES = {
+  thorn: 'Thorn Pillar', spore: 'Drifting Spore', wall: 'Wall Growth', gate: 'Closing Gate',
+  crusher: 'Crusher Columns', rotor: 'Rotating Barrier', predator: 'Predator Mote',
+  beam: 'Light Beam', bloom: 'Toxic Bloom', parasite: 'False Energy'
+};
+const TIPS = {
+  thorn: 'Thorn clusters always leave a gap — store energy to shrink before threading it.',
+  spore: 'Drifting spores are slow. Let them pass, or Root Dash straight through.',
+  wall: 'Wall growth narrows the path. Tap the root button to shrink before the corridor.',
+  gate: 'Gates flash before closing. Store energy before narrow gates to shrink your body.',
+  crusher: 'Crushers shake before slamming. Cross on the shake, not after it.',
+  rotor: 'Follow the rotating gap — keep moving with it instead of waiting.',
+  predator: 'Predators hunt bright organisms. Store energy to dim your glow and escape.',
+  beam: 'The thin warning line is safe. Store energy before entering beam corridors.',
+  bloom: 'Toxic blooms drain exposed energy. Only the bright core kills — skirt the edge.',
+  parasite: 'False energy flickers unevenly and burns violet. Real motes pulse calmly.',
+  generic: 'Deep Roots turns greed into survival: store energy, shrink, and dash at the right moment.'
+};
+
+/* ---------------- daily modifiers ---------------- */
+const MODS = {
+  low:      { name: 'Low Energy',        desc: 'Fewer energy motes spawn.' },
+  over:     { name: 'Overgrowth',        desc: 'You start with 6 exposed energy.' },
+  rootless: { name: 'Rootless',          desc: 'Deep Roots cannot appear.' },
+  glass:    { name: 'Glass Membrane',    desc: 'Higher score multiplier, but auto-guard is disabled.' },
+  predator: { name: 'Predator Bloom',    desc: 'Predators appear far more often.' },
+  slippery: { name: 'Slippery Currents', desc: 'All currents are much stronger.' },
+  falseAb:  { name: 'False Abundance',   desc: 'Many motes are false energy in disguise.' },
+  dark:     { name: 'Dark Growth',       desc: 'Visibility is reduced. Hazards glow faintly.' },
+  oneRoot:  { name: 'One Root',          desc: 'Deep Roots capacity is reduced to 1.' },
+  greed:    { name: 'Greed Storm',       desc: 'Exposed energy scores much more, but grows you faster.' },
+  still:    { name: 'Still Air',         desc: 'No currents — but more static hazards.' },
+  lastCell: { name: 'Last Cell',         desc: 'Start with one Bark Shell. No shell upgrades appear.' }
+};
+function dailyInfo() {
+  const d = new Date();
+  const key = d.getUTCFullYear() + '-' + (d.getUTCMonth() + 1) + '-' + d.getUTCDate();
+  const h = hashStr('SPORE' + key);
+  const rng = mulberry32(h);
+  const env = ENV_ORDER[Math.floor(rng() * ENV_ORDER.length)];
+  const modKeys = Object.keys(MODS);
+  const mod = modKeys[Math.floor(rng() * modKeys.length)];
+  return { key, seed: 'SPORE-' + (1000 + h % 9000), seedNum: h, env, mod };
+}
+
+/* ---------------- upgrades ---------------- */
+const RESEARCH_UNLOCKS = {
+  mycelium: { at: 100, metric: 'totalEnergy', title: 'Mycelial Network', note: 'Collect 100 energy across all runs.' },
+  sporeburst: { at: 300, metric: 'totalEnergy', title: 'Sporeburst', note: 'Collect 300 energy across all runs.' },
+  prism: { at: 3, metric: 'dailies', title: 'Prism Coat', note: 'Complete 3 daily challenge attempts.' }
+};
+function researchHas(id) {
+  const r = RESEARCH_UNLOCKS[id];
+  return !r || Number(save[r.metric] || 0) >= r.at || (save.researchUnlocked || []).includes(id);
+}
+function refreshResearchUnlocks() {
+  if (LEARN_MODE) return;
+  for (const [id, r] of Object.entries(RESEARCH_UNLOCKS)) {
+    if (Number(save[r.metric] || 0) >= r.at && !save.researchUnlocked.includes(id)) {
+      save.researchUnlocked.push(id);
+      toast('📖 RESEARCH UNLOCKED — ' + r.title, 'secret', 3600);
+    }
+  }
+}
+const UPGRADES = {
+  roots:    { name: 'Deep Roots',           icon: '🌱', rar: 'common',   desc: 'Store energy: tap the root button to shrink and bank energy. Hold to Root Dash. Stored energy auto-saves you from one fatal hit.' },
+  sense:    { name: 'Nutrient Sense',       icon: '🫧', rar: 'common',   desc: 'Energy motes are pulled toward you from farther away.' },
+  elastic:  { name: 'Elastic Membrane',     icon: '🪼', rar: 'common',   desc: 'Each exposed energy grows your body much less. Slightly lower multiplier per energy.' },
+  bark:     { name: 'Bark Shell',           icon: '🛡️', rar: 'common',   desc: 'Blocks one fatal hit. Recharges after collecting 8 energy. Slightly larger body.' },
+  tendril:  { name: 'Tendril Dash',         icon: '🌀', rar: 'uncommon', desc: 'Root Dash goes farther with longer invulnerability.', req: 'roots' },
+  brake:    { name: 'Spore Brake',          icon: '⏳', rar: 'uncommon', desc: 'New button: spend 1 stored energy to slow nearby hazards for 1.5s.', req: 'roots' },
+  anchor:   { name: 'Root Anchor',          icon: '⚓', rar: 'uncommon', desc: 'Currents and knockback push you far less.' },
+  echo:     { name: 'Echo Sense',           icon: '👁️', rar: 'uncommon', desc: 'Hazards telegraph earlier and incoming danger is marked at the top edge.' },
+  lure:     { name: 'Luminous Lure',        icon: '✨', rar: 'uncommon', desc: 'Energy flies to you from far away. Predators are drawn to your light.' },
+  valve:    { name: 'Pressure Valve',       icon: '💨', rar: 'rare',     desc: 'When auto-guard saves you, release a pulse that blasts hazards away.', req: 'roots' },
+  burrow:   { name: 'Burrow Step',          icon: '🕳️', rar: 'rare',     desc: 'Root Dash becomes a longer phase through anything. Short cooldown.', req: 'roots' },
+  photo:    { name: 'Photosynthetic Layer', icon: '🍃', rar: 'rare',     desc: 'Generate 1 energy every 6s while no hazard is near.' },
+  split:    { name: 'Split Membrane',       icon: '🧬', rar: 'rare',     desc: 'On death, continue once as a smaller organism. Lose exposed energy, keep half stored.' },
+  overgrown:{ name: 'Overgrown Core',       icon: '🌰', rar: 'rare',     desc: 'Each stored energy makes your Root Dash stronger.', req: 'roots' },
+  trail:    { name: 'Thorn Trail',          icon: '🌵', rar: 'rare',     desc: 'Your wake destroys minor hazards behind you. +40 points each.' },
+  volatile: { name: 'Volatile Bloom',       icon: '💥', rar: 'rare',     desc: 'When hazards strip your energy, you explode outward, destroying minor hazards.' },
+  mycelium:{ name: 'Mycelial Network',      icon: '🍄', rar: 'uncommon', desc: 'A living underground network gently pulls nearby real energy motes toward you.' },
+  sporeburst:{ name: 'Sporeburst',          icon: '🌼', rar: 'rare',     desc: 'Every 5 energy collected releases a pulse that destroys nearby minor hazards and scores bonus points.' },
+  prism:   { name: 'Prism Coat',             icon: '🔷', rar: 'rare',     desc: 'Crystal beams telegraph longer and have a narrower lethal core.' }
+};
+const SECRETS = {
+  fortress:  { name: 'Living Fortress', icon: '🏰', combo: ['roots', 'valve'],   desc: 'Your stored roots harden into armor — auto-guard releases a huge protective pulse.' },
+  rootstep:  { name: 'Rootstep',        icon: '👣', combo: ['roots', 'burrow'],  desc: 'Root Dash becomes a short teleport and leaves a root decoy behind.' },
+  overgrowth:{ name: 'Overgrowth',      icon: '🌿', combo: ['roots', 'photo'],   desc: 'Stored energy slowly grows a shield that absorbs one minor hazard.' },
+  timedash:  { name: 'Time Dash',       icon: '⌛', combo: ['tendril', 'brake'], desc: 'Root Dash leaves a slowing field in your wake. Costs 2 stored energy.' },
+  hungry:    { name: 'Hungry Form',     icon: '😋', combo: ['elastic', 'sense'], desc: 'Greater pickup radius and even less body growth. Greedy, but mobile.' },
+  bramble:   { name: 'Bramble Body',    icon: '🥀', combo: ['bark', 'trail'],    desc: 'Larger and dangerous: destroy minor hazards on contact. Double near-miss bonus.' },
+  moth:      { name: 'Moth Bloom',      icon: '🦋', combo: ['lure', 'brake'],    desc: 'Huge magnetism and a free slowing pulse every 8s. Predators love you.' },
+  lastspore: { name: 'Last Spore',      icon: '🎇', combo: ['split', 'volatile'],desc: 'Splitting after death releases a huge explosion and bonus score.' }
+};
+const RAR_COL = { common: '#7dd87d', uncommon: '#6cc7ff', rare: '#d78bff', secret: '#ffd76c' };
+
+/* ---------------- achievements ---------------- */
+const ACH = [
+  { id: 'firstGrowth', name: 'First Growth',        icon: '🌱', desc: 'Collect 10 energy in one run.' },
+  { id: 'deepSleeper', name: 'Deep Sleeper',        icon: '😴', desc: 'Use Deep Roots for the first time.' },
+  { id: 'rooted',      name: 'Rooted',              icon: '🪵', desc: 'Store 30 total energy.' },
+  { id: 'closeCall',   name: 'Close Call',          icon: '😅', desc: 'Survive using auto-guard.' },
+  { id: 'longHaul',    name: 'Long Haul',           icon: '⏱️', desc: 'Survive 60 seconds.' },
+  { id: 'deepSurv',    name: 'Deep Survival',       icon: '🌊', desc: 'Survive 120 seconds.' },
+  { id: 'needle',      name: 'Thread the Needle',   icon: '🪡', desc: 'Pass a closing gate with minimal clearance.' },
+  { id: 'untouched',   name: 'Untouched Growth',    icon: '🕊️', desc: 'Reach Survival without being hit.' },
+  { id: 'greedy',      name: 'Greedy but Careful',  icon: '💎', desc: 'Carry 12 exposed energy for 15 seconds.' },
+  { id: 'oneRoot',     name: 'One Root Remaining',  icon: '🌾', desc: 'Auto-guard with exactly 1 stored energy.' },
+  { id: 'noWaste',     name: 'No Waste',            icon: '♻️', desc: 'Spend every stored energy in a 90s+ run.' },
+  { id: 'hoarder',     name: 'Hoarder',             icon: '🐿️', desc: 'Die holding maximum stored energy.' },
+  { id: 'overgrownA',  name: 'Overgrown',           icon: '🎈', desc: 'Reach maximum body size.' },
+  { id: 'regret',      name: 'Regret',              icon: '🫠', desc: 'Store energy right before dying anyway.' },
+  { id: 'snack',       name: 'Spore Snack',         icon: '🍽️', desc: 'Be killed by false energy.' },
+  { id: 'oneMore',     name: 'One More Cell',       icon: '🔬', desc: 'Survive 10s after losing all exposed energy.' },
+  { id: 'pacifist',    name: 'Photosynthetic Pacifist', icon: '☮️', desc: 'Survive 60s without destroying a hazard.' },
+  { id: 'scholar',     name: 'Root Scholar',        icon: '📚', desc: 'Discover 3 secret combinations.' }
+];
+
+/* ---------------- cosmetics ---------------- */
+const SKINS = [
+  { id: 'sprout',  name: 'Sproutling',    body: '#49e89b', glow: '#8dffcb', node: '#ffe08a', unlock: 'Default organism.', cond: s => true },
+  { id: 'moss',    name: 'Mossback',      body: '#5a9e46', glow: '#a4d977', node: '#e8ffb0', unlock: 'Collect 1000 total energy.', cond: s => s.totalEnergy >= 1000 },
+  { id: 'ghost',   name: 'Ghost Root',    body: '#dfe9f5', glow: '#9fc4ff', node: '#cfe4ff', unlock: 'Discover a secret combination.', cond: s => s.secrets.length >= 1 },
+  { id: 'ember',   name: 'Ember Polyp',   body: '#ff8a3d', glow: '#ffc37a', node: '#ffe9a8', unlock: 'Survive 90 seconds in a run.', cond: s => s.bestTime >= 90 },
+  { id: 'frost',   name: 'Frost Spore',   body: '#8fd8ef', glow: '#d6f6ff', node: '#ffffff', unlock: 'Survive 60 seconds in a run.', cond: s => s.bestTime >= 60 },
+  { id: 'void',    name: 'Void Spore',    body: '#7a4fd8', glow: '#c9a8ff', node: '#f4e9ff', unlock: 'Finish 10 daily challenges.', cond: s => s.dailies >= 10 },
+  { id: 'brambleS',name: 'Bramblehusk',   body: '#8a6b3a', glow: '#c9e08a', node: '#ffd76c', unlock: 'Discover Bramble Body.', cond: s => s.secrets.includes('bramble') },
+  { id: 'lastC',   name: 'Last Cell',     body: '#ffd9e8', glow: '#ffffff', node: '#ff9fc4', unlock: 'Survive with 1 stored energy 5 times.', cond: s => s.oneRootSaves >= 5 }
+];
+function skin() { return LEARN_MODE ? SKINS[0] : SKINS.find(s => s.id === save.skin) || SKINS[0]; }
+
+/* ---------------- audio (all synthesized, no assets) ---------------- */
+const SFX = {
+  ctx: null, master: null, musicGain: null, musicOsc: [], intensity: 0,
+  init() {
+    if (this.ctx) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = save.settings.sound ? 0.8 : 0;
+      this.master.connect(this.ctx.destination);
+      this.musicGain = this.ctx.createGain();
+      this.musicGain.gain.value = 0.0;
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'lowpass'; lp.frequency.value = 320;
+      this.musicGain.connect(lp); lp.connect(this.master);
+      [55, 82.5, 110.3].forEach((f, i) => {
+        const o = this.ctx.createOscillator();
+        o.type = i === 2 ? 'triangle' : 'sine';
+        o.frequency.value = f; o.detune.value = i * 4 - 4;
+        const g = this.ctx.createGain(); g.gain.value = i === 2 ? 0.12 : 0.3;
+        o.connect(g); g.connect(this.musicGain); o.start();
+        this.musicOsc.push(o);
+      });
+      const lfo = this.ctx.createOscillator(); lfo.frequency.value = 0.08;
+      const lg = this.ctx.createGain(); lg.gain.value = 0.02;
+      lfo.connect(lg); lg.connect(this.musicGain.gain); lfo.start();
+    } catch (e) { this.ctx = null; }
+  },
+  setSound(on) { if (this.master) this.master.gain.value = on ? 0.8 : 0; },
+  music(level) { // 0..1
+    if (!this.ctx) return;
+    this.intensity = level;
+    this.musicGain.gain.setTargetAtTime(0.05 + level * 0.05, this.ctx.currentTime, 1.2);
+  },
+  tone(f, dur, type, vol, slideTo) {
+    if (!this.ctx || !save.settings.sound) return;
+    try {
+      const t = this.ctx.currentTime;
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t + dur);
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(this.master);
+      o.start(t); o.stop(t + dur + 0.02);
+    } catch (e) { }
+  },
+  noise(dur, vol, freq) {
+    if (!this.ctx || !save.settings.sound) return;
+    try {
+      const t = this.ctx.currentTime, n = Math.floor(this.ctx.sampleRate * dur);
+      const buf = this.ctx.createBuffer(1, n, this.ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+      const src = this.ctx.createBufferSource(); src.buffer = buf;
+      const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq || 800; f.Q.value = 0.8;
+      const g = this.ctx.createGain(); g.gain.value = vol;
+      src.connect(f); f.connect(g); g.connect(this.master); src.start(t);
+    } catch (e) { }
+  },
+  pickup(mult) { this.tone(420 + mult * 260, 0.14, 'sine', 0.16, 700 + mult * 300); },
+  store() { this.tone(220, 0.28, 'triangle', 0.22, 70); this.noise(0.12, 0.06, 300); },
+  dash() { this.noise(0.18, 0.2, 1400); this.tone(300, 0.16, 'sawtooth', 0.07, 900); },
+  guard() { this.tone(90, 0.3, 'sine', 0.4, 45); this.noise(0.1, 0.12, 500); },
+  tele() { this.tone(1150, 0.06, 'square', 0.045); },
+  warn() { this.tone(180, 0.25, 'sawtooth', 0.1, 90); },
+  drain() { this.tone(500, 0.15, 'sine', 0.1, 160); },
+  death() { this.tone(240, 0.4, 'sawtooth', 0.18, 40); this.noise(0.3, 0.18, 250); },
+  restart() { this.tone(330, 0.18, 'sine', 0.12, 660); this.tone(495, 0.22, 'sine', 0.08, 990); },
+  ui() { this.tone(600, 0.07, 'sine', 0.08, 800); },
+  evolve() { this.tone(392, 0.3, 'sine', 0.14, 784); this.tone(523, 0.35, 'sine', 0.1, 1046); },
+  secret() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.tone(f, 0.3, 'sine', 0.12), i * 90)); },
+  achieve() { this.tone(784, 0.12, 'sine', 0.1); setTimeout(() => this.tone(1046, 0.2, 'sine', 0.1), 100); },
+  near() { this.tone(1500, 0.08, 'sine', 0.06, 2000); },
+  boom() { this.noise(0.25, 0.22, 200); this.tone(120, 0.25, 'sine', 0.2, 50); }
+};
+/* ================================================================
+   Part 2: simulation — run state, spawning, physics, hazards,
+   abilities, scoring, death, achievements
+   ================================================================ */
+
+let state = 'menu';           // menu | playing | choosing | paused | dead
+let run = null;
+let W = 400, H = 700, dpr = 1;
+let motes = [], haz = [], nodes = [], parts = [], floaters = [], fields = [], dust = [];
+let shake = 0, flashA = 0, flashCol = '#ffffff';
+let envFrom = 'sunlit', envTo = 'sunlit', envT = 1;
+let steerActive = false;
+
+function has(id) { return !!(run && run.up.has(id)); }
+function mod(k) { return !!(run && run.mod[k]); }
+
+/* ---------------- derived stats ---------------- */
+function growthPerE() {
+  let g = 1.4;
+  if (has('elastic')) g *= 0.62;
+  if (has('hungry')) g *= 0.8;
+  if (mod('greed')) g *= 1.5;
+  return g;
+}
+function multPerE() {
+  let m = has('elastic') ? 0.06 : 0.08;
+  if (mod('greed')) m = 0.14;
+  if (mod('glass')) m *= 1.5;
+  return m;
+}
+function multiplier() { return run ? 1 + run.exposed * multPerE() : 1; }
+function playerR() {
+  if (!run) return TUNE.baseR;
+  let r = TUNE.baseR + run.exposed * growthPerE();
+  if (has('bark')) r += 2;
+  if (has('bramble')) r += 4;
+  if (run.splitShrunk) r *= 0.75;
+  return r;
+}
+function magnetR() {
+  let r = 0;
+  if (has('sense')) r = 90;
+  if (has('hungry')) r = Math.max(r, 150);
+  if (has('lure')) r = Math.max(r, 200);
+  if (has('moth')) r = Math.max(r, 240);
+  if (has('mycelium')) r = Math.max(r, 110);
+  return r;
+}
+function capStored() {
+  if (!run || !run.rootsLevel) return 0;
+  if (mod('oneRoot')) return 1;
+  return TUNE.rootCaps[run.rootsLevel];
+}
+function safeGap() { return clamp(PHASES[run.phase].gap * playerR() * 2, 60, W * 0.62); }
+function teleTime() { return PHASES[run.phase].tele * (has('echo') ? 1.5 : 1) * (has('prism') ? 1.35 : 1); }
+function anchorMult() { return (has('anchor') ? 0.3 : 1) * (mod('slippery') ? 1.8 : 1); }
+
+/* ---------------- run lifecycle ---------------- */
+function makeMote(x, y, isFalse, rich) {
+  return { x, y, r: rich ? 7 : 5, wob: run.rng() * TAU, false: !!isFalse, rich: !!rich, dead: false };
+}
+
+function startRun(mode, keepLearnLives = false) {
+  if (learnRespawnTimer !== null) {
+    clearTimeout(learnRespawnTimer);
+    learnRespawnTimer = null;
+  }
+  if (LEARN_MODE && !keepLearnLives) learnLives = 3;
+  if (LEARN_MODE) mode = 'endless';
+  document.getElementById('learnLivesHud').textContent = LEARN_MODE ? 'LEARN MODE · ' + '♥'.repeat(learnLives) : '';
+  const daily = mode === 'daily' ? dailyInfo() : null;
+  const seedNum = daily ? daily.seedNum : (Math.random() * 0xffffffff) >>> 0;
+  const resumeTime = LEARN_MODE && mode === 'endless' ? learnCheckpointTime : 0;
+  const resumePhase = phaseIdx(resumeTime);
+  const resumeEnv = daily ? daily.env : envAtTime(resumeTime);
+  const resumeTuning = PHASES[resumePhase];
+  run = {
+    mode, daily, seedNum, rng: mulberry32(seedNum),
+    mod: {}, t: resumeTime, score: 0, phase: resumePhase,
+    env: resumeEnv,
+    up: new Set(), rootsLevel: 0, exposed: 0, stored: 0,
+    p: { x: W / 2, y: H * 0.72, vx: 0, vy: 0, tx: W / 2, ty: H * 0.72, r: TUNE.baseR,
+         inv: 0, dashT: 0, dashSpeed: 0, dx: 0, dy: -1, dashCd: 0, slow: 0, trail: [] },
+    guardCd: 0, guardOff: 0, brakeCd: 0, bark: 0, barkProg: 0,
+    splitUsed: false, splitShrunk: false, ogShield: false, ogCd: 0,
+    drainAcc: 0, photoT: 0, mothT: 0, greedyT: 0, highT: 0, zeroT: -1,
+    lastStore: -99, nodeCount: 0, nodeLive: false, pendingOffers: null,
+    stats: { collected: 0, stored: 0, spent: 0, guards: 0, near: 0, destroyed: 0, lost: 0, maxExposed: 0, dist: 0, hits: 0 },
+    sporeBurstProgress: 0,
+    timers: {
+      haz: resumeTime > 0 ? resumeTuning.hazInt : 2.4,
+      mote: resumeTime > 0 ? resumeTuning.moteInt : 0.3,
+      node: resumeTime > 0 ? resumeTuning.nodeInt : 18
+    },
+    cause: '', assist: !!save.settings.gentle || LEARN_MODE
+  };
+  if (daily) run.mod[daily.mod] = true;
+  if (mod('over')) run.exposed = 6;
+  if (mod('lastCell')) run.bark = 1;
+  motes = []; haz = []; nodes = []; parts = []; floaters = []; fields = [];
+  envFrom = run.env; envTo = run.env; envT = 1;
+  shake = 0; flashA = 0;
+  if (save.runs === 0 && mode === 'endless') {
+    for (let i = 0; i < 6; i++) motes.push(makeMote(W / 2 + Math.sin(i * 0.9) * 40, H * 0.55 - i * 52, false, false));
+  }
+  state = 'playing';
+  hideOverlays();
+  SFX.init(); SFX.restart(); SFX.music(0.1);
+  if (save.runs === 0) toast('Drag anywhere to swim', 'hint', 2800);
+  if (daily) toast('DAILY GOAL: survive as long as possible and beat today’s score.', 'hint', 4200);
+  if (daily) toast(daily.seed + ' · ' + ENVS[daily.env].name + ' · ' + MODS[daily.mod].name, 'env', 3600);
+  updateHUD();
+}
+
+/* ---------------- spawning ---------------- */
+function spawnMotes() {
+  const rng = run.rng;
+  const falseChance = mod('falseAb') ? 0.35 : (run.env === 'fungal' ? 0.22 : (run.phase >= 2 ? 0.12 : 0));
+  // Sunlit Shallows rewards foraging with more clustered and rich motes.
+  const cluster = rng() < (run.env === 'sunlit' ? 0.42 : 0.25);
+  const n = cluster ? 3 + Math.floor(rng() * 3) : 1;
+  const cx = 30 + rng() * (W - 60);
+  for (let i = 0; i < n; i++) {
+    const x = clamp(cx + (cluster ? (i - (n - 1) / 2) * 26 : 0) + (rng() - 0.5) * 14, 16, W - 16);
+    const y = -30 - i * 30 - rng() * 20;
+    const isFalse = rng() < falseChance;
+    const richChance = run.env === 'sunlit' ? 0.19 : 0.12;
+    motes.push(makeMote(x, y, isFalse, !isFalse && rng() < richChance));
+  }
+}
+
+function spawnPattern() {
+  const rng = run.rng, ph = run.phase;
+  let pool;
+  if (ph === 0) pool = { thorn: 3, spore: 3, wall: 2 };
+  else pool = Object.assign({}, ENVS[run.env].pool);
+  if (mod('still')) { delete pool.vent; pool.thorn = (pool.thorn || 0) + 2; pool.wall = (pool.wall || 0) + 2; }
+  if (mod('predator')) pool.predator = (pool.predator || 0) + 4;
+  if (has('lure') || has('moth')) pool.predator = (pool.predator || 0) + 2;
+  if (ph >= 1) pool.gate = (pool.gate || 0) + 1;
+  if (ph >= 2) { pool.predator = (pool.predator || 0) + 1; pool.rotor = (pool.rotor || 0) + 1; }
+  if (ph >= 3 && run.rootsLevel > 0) pool.rootbreaker = 2;
+  if (run.env === 'crystal') pool.beam = (pool.beam || 0) + 2;
+  if (ph >= 4) { pool.crusher = (pool.crusher || 0) + 2; pool.beam = (pool.beam || 0) + 1; }
+  const entries = Object.entries(pool);
+  let tot = 0; for (const e of entries) tot += e[1];
+  let r = rng() * tot, type = entries[0][0];
+  for (const e of entries) { r -= e[1]; if (r <= 0) { type = e[0]; break; } }
+  const gap = safeGap();
+  const gc = () => gap / 2 + 20 + rng() * (W - gap - 40);
+
+  switch (type) {
+    case 'thorn': {
+      const g = gc(), n = ph === 0 ? 1 + Math.floor(rng() * 2) : 2 + Math.floor(rng() * 2);
+      for (let i = 0; i < n; i++) {
+        const rr = 13 + rng() * 8;
+        let x;
+        if (rng() < 0.5 && g - gap / 2 > rr + 4) x = rr + rng() * (g - gap / 2 - rr - 4);
+        else if (g + gap / 2 < W - rr - 4) x = g + gap / 2 + 4 + rng() * (W - g - gap / 2 - rr - 4);
+        else continue;
+        haz.push({ type: 'thorn', x, y: -40 - rng() * 40, r: rr, seed: rng() * TAU });
+      }
+      break;
+    }
+    case 'spore': {
+      const n = 1 + Math.floor(rng() * 2);
+      for (let i = 0; i < n; i++)
+        haz.push({ type: 'spore', x: 30 + rng() * (W - 60), y: -30 - i * 50, r: 10 + rng() * 5,
+                   vx: (rng() < 0.5 ? -1 : 1) * (20 + rng() * 30), seed: rng() * TAU, minor: true });
+      break;
+    }
+    case 'wall': {
+      const g = gc(), gw = gap * 1.1, y = -34;
+      if (g - gw / 2 > 8) haz.push({ type: 'wall', x: 0, y, w: g - gw / 2, h: 26 });
+      if (g + gw / 2 < W - 8) haz.push({ type: 'wall', x: g + gw / 2, y, w: W - g - gw / 2, h: 26 });
+      break;
+    }
+    case 'gate': case 'crusher': {
+      const crusher = type === 'crusher';
+      haz.push({ type, gc: gc(), y: -30, h: crusher ? 30 : 24, t: rng() * 2.6,
+                 period: crusher ? 3.0 : 2.6, open: gap * 1.35, closed: 8,
+                 gapNow: gap * 1.35, warn: false, warned: false, needle: 999, needleDone: false });
+      break;
+    }
+    case 'rotor': {
+      haz.push({ type: 'rotor', x: 70 + rng() * (W - 140), y: -130,
+                 arms: rng() < 0.5 ? 2 : 3, len: 65 + rng() * 40, ang: rng() * TAU,
+                 w: (0.9 + rng() * 0.6) * (rng() < 0.5 ? -1 : 1), hub: 9, thick: 7 });
+      break;
+    }
+    case 'predator': {
+      haz.push({ type: 'predator', x: 40 + rng() * (W - 80), y: -50, r: 12,
+                 sleep: 0.9 * (has('echo') ? 1.4 : 1), life: 9, vx: 0, vy: 0 });
+      break;
+    }
+    case 'vent': {
+      haz.push({ type: 'vent', x: 60 + rng() * (W - 120), y: -250, w: 90 + rng() * 50, h: 220,
+                 dir: rng() < 0.5 ? -1 : 1, f: 240, seed: rng() * TAU });
+      break;
+    }
+    case 'bloom': {
+      haz.push({ type: 'bloom', x: 60 + rng() * (W - 120), y: -110,
+                 maxR: 55 + rng() * 30, t: 0, bud: 1.0, seed: rng() * TAU });
+      break;
+    }
+    case 'beam': {
+      if (rng() < 0.6) haz.push({ type: 'beam', orient: 'h', y: -20, st: 'wait', t: 0, tele: teleTime(), firing: false, warned: false });
+      else haz.push({ type: 'beam', orient: 'v', x: 40 + rng() * (W - 80), st: 'warn', t: 0, tele: teleTime(), firing: false, warned: false });
+      break;
+    }
+    case 'leech': {
+      haz.push({ type: 'leech', x: 40 + rng() * (W - 80), y: -40, r: 24,
+                 vx: (rng() < 0.5 ? -1 : 1) * 15, seed: rng() * TAU, minor: true });
+      break;
+    }
+    case 'rootbreaker': {
+      haz.push({ type: 'rootbreaker', x: 40 + rng() * (W - 80), y: -40, r: 13, t: rng() * TAU, used: false });
+      break;
+    }
+  }
+}
+
+/* ---------------- geometry ---------------- */
+function rectGap(px, py, pr, rx, ry, rw, rh) {
+  if (rw <= 0 || rh <= 0) return Infinity;
+  const cx = clamp(px, rx, rx + rw), cy = clamp(py, ry, ry + rh);
+  const d = hyp(px - cx, py - cy);
+  return d === 0 ? -pr : d - pr;
+}
+function segGap(px, py, pr, ax, ay, bx, by) {
+  const abx = bx - ax, aby = by - ay;
+  const t = clamp(((px - ax) * abx + (py - ay) * aby) / (abx * abx + aby * aby || 1), 0, 1);
+  return hyp(px - (ax + abx * t), py - (ay + aby * t)) - pr;
+}
+function bloomR(h) {
+  if (h.t < h.bud) return 8;
+  const c = (h.t - h.bud) % 3.2;
+  return h.maxR * (0.55 + 0.45 * Math.sin(c / 3.2 * TAU - Math.PI / 2));
+}
+function hazGap(h, px, py, pr) {
+  switch (h.type) {
+    case 'thorn': case 'spore': case 'parasite':
+      return hyp(px - h.x, py - h.y) - pr - h.r * 0.9;
+    case 'predator':
+      return h.sleep > 0 ? Infinity : hyp(px - h.x, py - h.y) - pr - h.r * 0.9;
+    case 'wall': return rectGap(px, py, pr, h.x, h.y, h.w, h.h);
+    case 'gate': case 'crusher': {
+      const g = h.gapNow / 2;
+      return Math.min(rectGap(px, py, pr, 0, h.y, h.gc - g, h.h),
+                      rectGap(px, py, pr, h.gc + g, h.y, W - (h.gc + g), h.h));
+    }
+    case 'rotor': {
+      let m = hyp(px - h.x, py - h.y) - pr - h.hub;
+      for (let i = 0; i < h.arms; i++) {
+        const a = h.ang + i * TAU / h.arms;
+        m = Math.min(m, segGap(px, py, pr + h.thick, h.x, h.y, h.x + Math.cos(a) * h.len, h.y + Math.sin(a) * h.len));
+      }
+      return m;
+    }
+    case 'bloom': {
+      if (h.t < h.bud) return Infinity;
+      return hyp(px - h.x, py - h.y) - pr - bloomR(h) * 0.45;
+    }
+    case 'beam':
+      if (!h.firing) return Infinity;
+      const beamHalf = has('prism') ? 3 : 7;
+      return h.orient === 'h' ? Math.abs(py - h.y) - pr - beamHalf : Math.abs(px - h.x) - pr - beamHalf;
+    default: return Infinity; // vent, leech, rootbreaker are non-lethal
+  }
+}
+function hazCenter(h) {
+  if (h.type === 'wall') return { x: h.x + h.w / 2, y: h.y + h.h / 2 };
+  if (h.type === 'gate' || h.type === 'crusher') return { x: h.gc, y: h.y };
+  if (h.type === 'vent') return { x: h.x, y: h.y + h.h / 2 };
+  if (h.type === 'beam') return h.orient === 'h' ? { x: W / 2, y: h.y } : { x: h.x, y: H / 2 };
+  return { x: h.x, y: h.y };
+}
+function hazSlow(h) {
+  const c = hazCenter(h);
+  for (const f of fields) if (hyp(c.x - f.x, c.y - f.y) < f.r) return 0.35;
+  return 1;
+}
+
+/* ---------------- effects ---------------- */
+function shakeIt(n) { if (save.settings.shake) shake = Math.max(shake, n); }
+function flash(col) { flashA = 0.45; flashCol = col; }
+function floater(txt, x, y, col) {
+  floaters.push({ txt, x: x !== undefined ? x : run.p.x, y: y !== undefined ? y : run.p.y - run.p.r - 10, col: col || '#cfe8d8', t: 0, dur: 1.0 });
+}
+function burst(x, y, col, n, spd) {
+  if (!save.settings.particles) n = Math.ceil(n / 3);
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * TAU, s = (0.3 + Math.random() * 0.7) * (spd || 120);
+    parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, r: 1.5 + Math.random() * 2.5, col, t: 0, dur: 0.4 + Math.random() * 0.5 });
+  }
+}
+function destroyHazard(h) {
+  if (h.dead) return;
+  h.dead = true;
+  run.stats.destroyed++;
+  run.score += 40;
+  const c = hazCenter(h);
+  floater('+40', c.x, c.y, '#ffd76c');
+  burst(c.x, c.y, '#ffb36c', 10, 140);
+  SFX.boom();
+}
+function explode(x, y, r) {
+  for (const h of haz) {
+    if (h.minor && !h.dead) {
+      const c = hazCenter(h);
+      if (hyp(c.x - x, c.y - y) < r) destroyHazard(h);
+    }
+  }
+  burst(x, y, '#ff9a4d', 22, 220);
+  parts.push({ x, y, vx: 0, vy: 0, r, col: 'ring:#ff9a4d', t: 0, dur: 0.35 });
+  shakeIt(5); SFX.boom();
+}
+function pulse(x, y, r, destroy) {
+  for (const h of haz) {
+    if (h.dead) continue;
+    const c = hazCenter(h);
+    const d = hyp(c.x - x, c.y - y);
+    if (d < r) {
+      if (h.minor && destroy) { destroyHazard(h); continue; }
+      const push = (1 - d / r) * 90;
+      const nx = (c.x - x) / (d || 1), ny = (c.y - y) / (d || 1);
+      if ('x' in h && h.type !== 'beam') h.x += nx * push;
+      if (h.type === 'spore' || h.type === 'leech' || h.type === 'parasite' || h.type === 'predator') h.y += ny * push;
+    }
+  }
+  parts.push({ x, y, vx: 0, vy: 0, r, col: 'ring:#8dffcb', t: 0, dur: 0.4 });
+}
+
+/* ---------------- energy ---------------- */
+function collectMote(m) {
+  m.dead = true;
+  const gain = m.rich ? 2 : 1;
+  const before = run.exposed;
+  run.exposed = Math.min(TUNE.maxExposed, run.exposed + gain);
+  const pts = 5 * gain * multiplier();
+  run.score += pts;
+  run.stats.collected += gain;
+  run.stats.maxExposed = Math.max(run.stats.maxExposed, run.exposed);
+  floater('+' + pts.toFixed(0), m.x, m.y, '#ffe08a');
+  burst(m.x, m.y, '#ffe08a', 5, 80);
+  SFX.pickup(multiplier());
+  if (has('bark') && run.bark < 1) {
+    run.barkProg += gain;
+    if (run.barkProg >= 8) { run.bark = 1; run.barkProg = 0; toast('Bark Shell regrown', 'good'); }
+  }
+  if (run.exposed >= TUNE.maxExposed && before < TUNE.maxExposed) unlockAch('overgrownA');
+  if (has('sporeburst')) {
+    run.sporeBurstProgress = (run.sporeBurstProgress || 0) + gain;
+    while (run.sporeBurstProgress >= 5) {
+      run.sporeBurstProgress -= 5;
+      pulse(run.p.x, run.p.y, 105, true);
+      run.score += 75;
+      floater('SPOREBURST +75', run.p.x, run.p.y - run.p.r - 18, '#c86bff');
+      SFX.boom();
+    }
+  }
+  if (run.stats.collected >= 10) unlockAch('firstGrowth');
+  if (run.exposed > 0) run.zeroT = -1;
+}
+function falseCollect(m) {
+  m.dead = true;
+  strip(2);
+  haz.push({ type: 'parasite', x: m.x, y: m.y, r: 7, life: 4, vx: 0, vy: 0, minor: true, seed: Math.random() * TAU });
+  floater('PARASITE!', m.x, m.y, '#ff6c8a');
+  SFX.warn(); shakeIt(4);
+}
+function strip(n) {
+  const before = run.exposed;
+  run.exposed = Math.max(0, run.exposed - n);
+  const lost = before - run.exposed;
+  if (lost > 0) {
+    run.stats.lost += lost;
+    run.stats.hits++;
+    floater('-' + lost + ' energy', run.p.x, run.p.y - run.p.r - 10, '#c86bff');
+    SFX.drain();
+    if (has('volatile')) explode(run.p.x, run.p.y, 120);
+    if (run.exposed === 0 && before >= 6) run.zeroT = 0;
+    run.greedyT = 0;
+  }
+}
+
+/* ---------------- abilities ---------------- */
+function storeEnergy() {
+  if (!run || state !== 'playing') return;
+  const cap = capStored();
+  const n = Math.min(run.exposed, cap - run.stored);
+  if (n <= 0) { flashRoot(); return; }
+  run.exposed -= n;
+  run.stored += n;
+  run.stats.stored += n;
+  run.lastStore = run.t;
+  floater('STORED +' + n, run.p.x, run.p.y - run.p.r - 12, '#8dffcb');
+  burst(run.p.x, run.p.y, '#8dffcb', 8, 100);
+  SFX.store();
+  unlockAch('deepSleeper');
+  if (save.totalStored + run.stats.stored >= 30) unlockAch('rooted');
+  if (run.exposed > 0) run.zeroT = -1; else if (run.exposed === 0) run.zeroT = run.zeroT < 0 ? -1 : run.zeroT;
+}
+function rootDash() {
+  if (!run || state !== 'playing') return false;
+  const cost = has('timedash') ? 2 : 1;
+  if (run.rootsLevel === 0 || run.stored < cost || run.p.dashCd > 0) { flashRoot(); return false; }
+  run.stored -= cost;
+  run.stats.spent += cost;
+  run.score += 15 * cost;
+  const p = run.p;
+  let dx = p.vx, dy = p.vy;
+  if (hyp(dx, dy) < 40) { dx = p.tx - p.x; dy = p.ty - p.y; }
+  if (hyp(dx, dy) < 1) { dx = 0; dy = -1; }
+  const d = hyp(dx, dy); dx /= d; dy /= d;
+  p.dx = dx; p.dy = dy;
+  const og = has('overgrown') ? 1 + 0.06 * run.stored : 1;
+  if (has('rootstep')) {
+    const ox = p.x, oy = p.y;
+    p.x = clamp(p.x + dx * 150 * og, p.r, W - p.r);
+    p.y = clamp(p.y + dy * 150 * og, H * 0.12, H - 20);
+    p.inv = 0.35;
+    burst(ox, oy, '#8dffcb', 12, 90);
+  } else {
+    p.dashT = (has('burrow') ? 0.3 : 0.22) * (has('tendril') ? 1.3 : 1);
+    p.dashSpeed = 820 * (has('tendril') ? 1.25 : 1) * og;
+    p.inv = p.dashT + (has('burrow') ? 0.2 : 0.05);
+  }
+  p.dashCd = has('burrow') ? 1.1 : 0.5;
+  if (has('timedash')) fields.push({ x: p.x, y: p.y, r: 130, t: 1.6 });
+  if (run.rootsLevel >= 3) pulse(p.x, p.y, 110, true);
+  floater('ROOT DASH +' + 15 * cost, p.x, p.y - p.r - 12, '#8dffcb');
+  SFX.dash();
+  return true;
+}
+function sporeBrake() {
+  if (!run || state !== 'playing' || !has('brake')) return;
+  if (run.stored < 1 || run.brakeCd > 0) { flashRoot(); return; }
+  run.stored--; run.stats.spent++; run.score += 15;
+  run.brakeCd = 0.8;
+  fields.push({ x: run.p.x, y: run.p.y, r: 260, t: 1.5 });
+  floater('SPORE BRAKE', run.p.x, run.p.y - run.p.r - 12, '#6cc7ff');
+  SFX.store();
+}
+
+/* ---------------- damage & death ---------------- */
+function hitPlayer(h) {
+  const p = run.p;
+  if (p.inv > 0) return;
+  run.stats.hits++;
+  if (run.bark > 0) {
+    run.bark = 0; run.barkProg = 0;
+    p.inv = 0.9;
+    pulse(p.x, p.y, 90, false);
+    toast('BARK SHELL', 'good'); SFX.guard(); shakeIt(5);
+    return;
+  }
+  if (run.ogShield && h.minor) {
+    run.ogShield = false; run.ogCd = 12;
+    p.inv = 0.6;
+    toast('OVERGROWTH SHIELD', 'good'); SFX.guard();
+    return;
+  }
+  if (run.rootsLevel > 0 && run.stored > 0 && run.guardCd <= 0 && run.guardOff <= 0 && !mod('glass')) {
+    const had = run.stored;
+    run.stored--; run.stats.spent++; run.stats.guards++;
+    run.score += 30;
+    run.guardCd = TUNE.guardCDs[run.rootsLevel];
+    p.inv = 1.0;
+    if (had === 1) { unlockAch('oneRoot'); save.oneRootSaves++; }
+    unlockAch('closeCall');
+    const r = has('fortress') ? 190 : has('valve') ? 140 : 90;
+    pulse(p.x, p.y, r, has('valve') || has('fortress'));
+    toast('AUTO-GUARD  +30', 'good');
+    floater('+30', p.x, p.y - p.r - 12, '#8dffcb');
+    SFX.guard(); shakeIt(6); flash('#8dffcb');
+    return;
+  }
+  if (has('split') && !run.splitUsed) {
+    run.splitUsed = true; run.splitShrunk = true;
+    run.exposed = 0;
+    run.stored = Math.floor(run.stored / 2);
+    p.inv = 1.4;
+    toast('SPLIT MEMBRANE', 'good');
+    if (has('lastspore')) { explode(p.x, p.y, 220); run.score += 200; floater('+200', p.x, p.y - 30, '#ffd76c'); }
+    SFX.boom(); shakeIt(8); flash('#c86bff');
+    return;
+  }
+  die(h.type);
+}
+
+function die(cause) {
+  run.cause = cause;
+  run.score += run.stored * 10;
+  state = 'dead';
+  SFX.death(); SFX.music(0);
+  shakeIt(10); flash('#ff5566');
+  burst(run.p.x, run.p.y, skin().glow, 26, 240);
+  if (run.stored > 0 && run.stored === capStored()) unlockAch('hoarder');
+  if (run.t - run.lastStore < 1.5 && run.stats.stored > 0) unlockAch('regret');
+  if (run.t >= 90 && run.stored === 0 && run.stats.spent > 0) unlockAch('noWaste');
+  if (cause === 'parasite') unlockAch('snack');
+  if (!LEARN_MODE) {
+    save.runs++;
+    save.totalEnergy += run.stats.collected;
+    save.totalStored += run.stats.stored;
+  }
+  let newBest = false;
+  const sc = Math.floor(run.score);
+  if (run.mode === 'endless' && !run.assist) {
+    if (sc > save.best) { save.best = sc; newBest = true; }
+  }
+  if (!LEARN_MODE && run.mode === 'daily') {
+    save.dailies++;
+    const k = run.daily.key;
+    if (!run.assist && sc > (save.bestDaily[k] || 0)) {
+      save.bestDaily[k] = sc; newBest = true;
+      const entry = { key: k, score: sc, seconds: Number(run.t.toFixed(1)), seed: run.daily.seed,
+        env: run.daily.env, mod: run.daily.mod };
+      save.dailyHistory = (save.dailyHistory || []).filter(x => x.key !== k);
+      save.dailyHistory.unshift(entry);
+      save.dailyHistory = save.dailyHistory.slice(0, 30);
+    }
+  }
+  refreshResearchUnlocks();
+  if (!run.assist) {
+    if (save.username) submitOnlineScore(run);
+    else if (leaderboardConfigured()) toast('Choose a display name in Leaderboard to post scores.', 'hint', 3600);
+  }
+  if (!LEARN_MODE && run.mode === 'endless' && !run.assist && window.parent !== window) {
+    window.parent.postMessage({
+      type: 'arcade:score',
+      gameId: 'sporeling',
+      score: Math.floor(run.score),
+      scoreLabel: Math.floor(run.score) + ' pts',
+      mode: 'classic'
+    }, '*');
+  }
+  if (!run.assist && run.t > save.bestTime) save.bestTime = run.t;
+  evalSkins();
+  persist();
+  showDeath(newBest);
+}
+
+/* ---------------- achievements & skins ---------------- */
+function unlockAch(id) {
+  if (LEARN_MODE) return;
+  if (save.ach.includes(id)) return;
+  const a = ACH.find(x => x.id === id);
+  if (!a) return;
+  save.ach.push(id);
+  persist();
+  toast(a.icon + ' ' + a.name, 'ach', 3200);
+  SFX.achieve();
+}
+function evalSkins() {
+  if (LEARN_MODE) return;
+  save.unlockedSkins = save.unlockedSkins || ['sprout'];
+  for (const s of SKINS) {
+    if (!save.unlockedSkins.includes(s.id) && s.cond(save)) {
+      save.unlockedSkins.push(s.id);
+      toast('🦠 New organism: ' + s.name, 'secret', 3200);
+    }
+  }
+}
+function checkSecrets() {
+  if (LEARN_MODE) return;
+  for (const id of Object.keys(SECRETS)) {
+    if (save.secrets.includes(id)) continue;
+    const s = SECRETS[id];
+    if (s.combo.every(c => run.up.has(c))) {
+      run.up.add(id);
+      save.secrets.push(id);
+      persist();
+      toast(s.icon + ' SECRET — ' + s.name, 'secret', 3800);
+      SFX.secret();
+      if (save.secrets.length >= 3) unlockAch('scholar');
+      evalSkins();
+    }
+  }
+}
+
+/* ---------------- evolution nodes ---------------- */
+function buildOffers() {
+  if (run.nodeCount === 0) {
+    const first = ['roots', 'sense', 'elastic'];
+    if (mod('rootless')) first[0] = 'bark';
+    return first;
+  }
+  const cands = [];
+  const ph = run.phase;
+  for (const id of Object.keys(UPGRADES)) {
+    const u = UPGRADES[id];
+    if (id === 'roots') { if (run.rootsLevel >= 3 || mod('rootless')) continue; }
+    else if (run.up.has(id)) continue;
+    if (run.mode !== 'daily' && RESEARCH_UNLOCKS[id] && !researchHas(id)) continue;
+    if (u.req && !run.up.has(u.req)) continue;
+    if (id === 'bark' && mod('lastCell')) continue;
+    if (u.rar === 'uncommon' && ph < 1) continue;
+    if (u.rar === 'rare' && ph < 2) continue;
+    let w = u.rar === 'common' ? 3 : u.rar === 'uncommon' ? 2.2 : 1.4;
+    if (id === 'roots') w = 3.5;
+    if (playerR() > 26 && (id === 'elastic' || id === 'anchor')) w *= 2.2;
+    if (run.exposed >= 8 && (id === 'bark' || id === 'roots')) w *= 1.8;
+    if (run.rootsLevel > 0 && u.req === 'roots') w *= 2;
+    if (run.exposed <= 3 && ph >= 2 && (id === 'lure' || id === 'sense')) w *= 1.8;
+    cands.push({ id, w });
+  }
+  const picks = [], rng = run.rng;
+  while (picks.length < 3 && cands.length) {
+    let tot = 0; for (const c of cands) tot += c.w;
+    let r = rng() * tot, i = 0;
+    for (; i < cands.length; i++) { r -= cands[i].w; if (r <= 0) break; }
+    i = Math.min(i, cands.length - 1);
+    picks.push(cands[i].id);
+    cands.splice(i, 1);
+  }
+  return picks;
+}
+function openChoice() {
+  run.pendingOffers = buildOffers();
+  state = 'choosing';
+  showChoice(run.pendingOffers);
+  SFX.evolve();
+}
+function applyUpgrade(id) {
+  if (state !== 'choosing') return;
+  if (id === 'roots') { run.rootsLevel++; run.up.add('roots'); }
+  else run.up.add(id);
+  run.nodeCount++;
+  run.nodeLive = false;
+  run.timers.node = PHASES[run.phase].nodeInt;
+  state = 'playing';
+  hideOverlays();
+  const u = UPGRADES[id];
+  toast(u.icon + ' EVOLVED — ' + u.name + (id === 'roots' ? ' ' + ['I', 'II', 'III'][run.rootsLevel - 1] : ''), 'good', 2600);
+  if (id === 'roots' && !save.seenRootTip) {
+    save.seenRootTip = true;
+    persist();
+    const tip = $('rootTip');
+    tip.innerHTML = 'SPACE: TAP TO STORE ENERGY<br>HOLD TO ROOT DASH<br><span style="font-weight:600;font-size:11px">Mobile: tap / hold the root button</span>';
+    tip.style.display = 'block';
+    setTimeout(() => { tip.style.display = 'none'; }, 7000);
+  }
+  SFX.evolve();
+  checkSecrets();
+  updateHUD();
+}
+
+/* ---------------- phase ---------------- */
+function onPhase(n) {
+  const P = PHASES[n];
+  if (P.bonus) { run.score += P.bonus; floater('STAGE BONUS +' + P.bonus, W / 2, H * 0.35, '#ffd76c'); }
+  toast('STAGE — ' + P.name, 'stage', 2400);
+  SFX.music(n / 4);
+  if (n === 3 && run.stats.hits === 0) unlockAch('untouched');
+}
+
+/* ---------------- main update ---------------- */
+function update(dt) {
+  if (state !== 'playing' || !run) return;
+  run.t += dt;
+  if (LEARN_MODE && Math.floor(run.t) > learnCheckpointTime) {
+    learnCheckpointTime = Math.floor(run.t);
+    try { localStorage.setItem(LEARN_CHECKPOINT_KEY, String(learnCheckpointTime)); } catch (e) {}
+  }
+  const nph = phaseIdx(run.t);
+  if (nph !== run.phase) { run.phase = nph; onPhase(nph); }
+  const P = PHASES[run.phase];
+  const assist = run.assist ? 0.85 : 1;
+  const scroll = P.scroll * (run.assist ? 0.92 : 1);
+  run.stats.dist += scroll * dt;
+  run.score += (10 + scroll * 0.1) * dt;
+
+  const wantEnv = run.mode === 'daily' ? run.env : envAtTime(run.t);
+  if (wantEnv !== envTo) {
+    envFrom = envTo; envTo = wantEnv; envT = 0;
+    const envNotes = {
+      sunlit: 'Mote clusters are richer and more frequent.',
+      fungal: 'Watch for false energy hiding among real spores.',
+      crystal: 'More beam corridors; Prism Coat helps here.',
+      thermal: 'Vent currents push harder and can shove you sideways.'
+    };
+    toast(ENVS[wantEnv].name + ' — ' + envNotes[wantEnv], 'env', 3200);
+    if (run.mode !== 'daily') run.env = wantEnv;
+  }
+  if (envT < 1) envT = Math.min(1, envT + dt / 3);
+
+  /* spawn timers */
+  run.timers.mote -= dt;
+  if (run.timers.mote <= 0) { spawnMotes(); run.timers.mote = P.moteInt * (mod('low') ? 1.8 : 1) * (0.8 + run.rng() * 0.4); }
+  run.timers.haz -= dt;
+  if (run.timers.haz <= 0) { spawnPattern(); run.timers.haz = P.hazInt * (0.85 + run.rng() * 0.3) * (run.assist ? 1.15 : 1); }
+  if (!run.nodeLive) {
+    run.timers.node -= dt;
+    if (run.timers.node <= 0) {
+      nodes.push({ x: 60 + run.rng() * (W - 120), y: -40, r: 24, t: 0 });
+      run.nodeLive = true;
+    }
+  }
+
+  /* player physics */
+  const p = run.p;
+  p.r = playerR();
+  const dx = p.tx - p.x, dy = p.ty - p.y, d = hyp(dx, dy);
+  const maxSp = TUNE.speed * (p.slow > 0 ? 0.6 : 1);
+  const sp = Math.min(maxSp, d * 7);
+  const dvx = d > 0.5 ? dx / d * sp : 0, dvy = d > 0.5 ? dy / d * sp : 0;
+  const k = 1 - Math.exp(-9 * dt);
+  p.vx = lerp(p.vx, dvx, k); p.vy = lerp(p.vy, dvy, k);
+  if (p.dashT > 0) { p.dashT -= dt; p.vx = p.dx * p.dashSpeed; p.vy = p.dy * p.dashSpeed; }
+  for (const h of haz) {
+    if (h.type === 'vent' && !h.dead &&
+        p.x > h.x - h.w / 2 && p.x < h.x + h.w / 2 && p.y > h.y && p.y < h.y + h.h) {
+      p.x += h.dir * h.f * anchorMult() * (run.env === 'thermal' ? 1.3 : 1) * dt;
+    }
+  }
+  p.x += p.vx * dt; p.y += p.vy * dt;
+  p.x = clamp(p.x, p.r * 0.6, W - p.r * 0.6);
+  p.y = clamp(p.y, H * 0.12 + p.r * 0.3, H - 20);
+  p.inv = Math.max(0, p.inv - dt);
+  p.dashCd = Math.max(0, p.dashCd - dt);
+  p.slow = Math.max(0, p.slow - dt);
+  p.trail.push({ x: p.x, y: p.y });
+  if (p.trail.length > 22) p.trail.shift();
+
+  /* motes */
+  const mr = magnetR();
+  for (const m of motes) {
+    if (m.dead) continue;
+    m.y += scroll * dt;
+    m.wob += dt * (m.false ? 7 : 3);
+    m.x += Math.sin(m.wob) * (m.false ? 22 : 8) * dt;
+    if (mr > 0 && !m.false) {
+      const dd = hyp(p.x - m.x, p.y - m.y);
+      if (dd < mr && dd > 1) {
+        const pull = (has('lure') || has('moth')) ? 420 : 220;
+        m.x += (p.x - m.x) / dd * pull * dt;
+        m.y += (p.y - m.y) / dd * pull * dt;
+      }
+    }
+    if (hyp(p.x - m.x, p.y - m.y) < p.r + 9) {
+      if (m.false) falseCollect(m); else collectMote(m);
+    }
+    if (m.y > H + 40) m.dead = true;
+  }
+  motes = motes.filter(m => !m.dead);
+
+  /* evolution nodes */
+  for (const n of nodes) {
+    n.y += scroll * dt; n.t += dt;
+    if (hyp(p.x - n.x, p.y - n.y) < p.r + n.r) {
+      n.dead = true;
+      openChoice();
+      break;
+    }
+    if (n.y > H + 60) { n.dead = true; run.nodeLive = false; run.timers.node = 6; }
+  }
+  nodes = nodes.filter(n => !n.dead);
+  if (state !== 'playing') return;
+
+  /* fields */
+  for (const f of fields) f.t -= dt;
+  fields = fields.filter(f => f.t > 0);
+
+  /* hazards */
+  const pr = p.r * 0.82;
+  for (const h of haz) {
+    if (h.dead) continue;
+    const slow = hazSlow(h);
+    const ts = P.speed * assist * slow;
+    switch (h.type) {
+      case 'thorn': h.y += scroll * dt; break;
+      case 'spore':
+        h.y += scroll * dt;
+        h.x += h.vx * ts * dt;
+        if (h.x < h.r || h.x > W - h.r) h.vx *= -1;
+        break;
+      case 'wall': h.y += scroll * dt; break;
+      case 'gate': case 'crusher': {
+        h.y += scroll * dt;
+        h.t += dt * ts;
+        const c = h.t % h.period;
+        let kk = 0;
+        if (h.type === 'gate') {
+          h.warn = c >= 1.4 && c < 2.05;
+          if (c < 1.9) kk = 0; else if (c < 2.05) kk = (c - 1.9) / 0.15; else if (c < 2.45) kk = 1; else kk = 1 - (c - 2.45) / 0.15;
+        } else {
+          h.warn = c >= 1.7 && c < 2.35;
+          if (c < 2.25) kk = 0; else if (c < 2.35) kk = (c - 2.25) / 0.1; else if (c < 2.8) kk = 1; else kk = 1 - (c - 2.8) / 0.2;
+        }
+        h.gapNow = lerp(h.open, h.closed, clamp(kk, 0, 1));
+        if (h.warn && !h.warned && h.y > -10) { h.warned = true; SFX.tele(); }
+        if (!h.warn) h.warned = false;
+        break;
+      }
+      case 'rotor':
+        h.y += scroll * dt;
+        h.ang += h.w * ts * dt;
+        break;
+      case 'predator': {
+        if (h.sleep > 0) { h.sleep -= dt * slow; h.y += scroll * dt * 0.6; }
+        else {
+          h.life -= dt;
+          const spd = (110 + run.exposed * 9) * ((has('lure') || has('moth')) ? 1.2 : 1) * ts;
+          const ddx = p.x - h.x, ddy = p.y - h.y, dd = hyp(ddx, ddy) || 1;
+          const kk2 = 1 - Math.exp(-2.2 * dt);
+          if (h.life > 0) { h.vx = lerp(h.vx, ddx / dd * spd, kk2); h.vy = lerp(h.vy, ddy / dd * spd, kk2); }
+          else { h.vy = lerp(h.vy, 240, kk2); }
+          h.x += h.vx * dt; h.y += h.vy * dt + scroll * dt * 0.15;
+        }
+        break;
+      }
+      case 'vent': h.y += scroll * dt; h.seed += dt * 4; break;
+      case 'bloom': h.y += scroll * dt; h.t += dt * ts; break;
+      case 'beam': {
+        if (h.orient === 'h') {
+          h.y += scroll * dt;
+          if (h.st === 'wait' && h.y > H * 0.2) { h.st = 'warn'; h.t = 0; }
+        }
+        if (h.st === 'warn') {
+          if (!h.warned) { h.warned = true; SFX.tele(); }
+          h.t += dt;
+          if (h.t >= h.tele) { h.st = 'fire'; h.t = 0; h.firing = true; SFX.warn(); }
+        } else if (h.st === 'fire') {
+          h.t += dt;
+          if (h.t >= 0.35) { h.st = 'done'; h.firing = false; h.t = 0; }
+        } else if (h.st === 'done') {
+          h.t += dt;
+          if (h.t > 0.4) h.dead = true;
+        }
+        break;
+      }
+      case 'leech':
+        h.y += scroll * dt;
+        h.x += h.vx * ts * dt;
+        if (h.x < h.r || h.x > W - h.r) h.vx *= -1;
+        break;
+      case 'rootbreaker':
+        h.y += scroll * dt;
+        h.t += dt * 2;
+        h.x += Math.sin(h.t) * 34 * dt;
+        break;
+      case 'parasite': {
+        h.life -= dt;
+        const ddx = p.x - h.x, ddy = p.y - h.y, dd = hyp(ddx, ddy) || 1;
+        const spd = 190 * ts;
+        h.vx = lerp(h.vx || 0, ddx / dd * spd, 1 - Math.exp(-3 * dt));
+        h.vy = lerp(h.vy || 0, ddy / dd * spd, 1 - Math.exp(-3 * dt));
+        h.x += h.vx * dt; h.y += h.vy * dt;
+        if (h.life <= 0) h.dead = true;
+        break;
+      }
+    }
+    if (h.y > H + 170) h.dead = true;
+
+    /* drain zones */
+    if (h.type === 'leech' && hyp(p.x - h.x, p.y - h.y) < pr + h.r) {
+      p.slow = 0.25;
+      run.drainAcc += dt;
+      if (run.drainAcc > 0.65) { run.drainAcc = 0; strip(1); }
+    }
+    if (h.type === 'bloom' && h.t >= h.bud) {
+      const dd = hyp(p.x - h.x, p.y - h.y), rr = bloomR(h);
+      if (dd < rr + pr && dd > rr * 0.45) {
+        p.slow = 0.25;
+        run.drainAcc += dt;
+        if (run.drainAcc > 0.65) { run.drainAcc = 0; strip(1); }
+      }
+    }
+    /* rootbreaker */
+    if (h.type === 'rootbreaker' && !h.used && hyp(p.x - h.x, p.y - h.y) < pr + h.r) {
+      h.used = true;
+      run.guardOff = 4;
+      if (run.stored > 0) { run.stored--; run.stats.lost++; }
+      toast('ROOTBREAKER — auto-guard disabled 4s', 'bad', 2600);
+      SFX.warn(); shakeIt(4);
+      p.vx += (p.x - h.x) * 6; p.vy += (p.y - h.y) * 6;
+    }
+
+    /* minor hazard destruction: bramble contact / thorn trail */
+    if (h.minor && !h.dead) {
+      const g0 = hazGap(h, p.x, p.y, pr);
+      if (has('bramble') && g0 < 0) { destroyHazard(h); continue; }
+      if (has('trail') && (h.type === 'spore' || h.type === 'leech' || h.type === 'parasite')) {
+        for (let i = 0; i < p.trail.length - 4; i += 2) {
+          const tp = p.trail[i];
+          if (hyp(tp.x - h.x, tp.y - h.y) < h.r + 6) { destroyHazard(h); break; }
+        }
+        if (h.dead) continue;
+      }
+    }
+
+    /* lethal collision + near miss */
+    const g = hazGap(h, p.x, p.y, pr);
+    if (g < 0) {
+      hitPlayer(h);
+      if (state !== 'playing') return;
+    } else if (g < 22) {
+      h.near = true;
+      h.minGap = Math.min(h.minGap === undefined ? 999 : h.minGap, g);
+    } else if (h.near && !h.nearAwarded && g > 34) {
+      h.nearAwarded = true;
+      const pts = has('bramble') ? 50 : 25;
+      run.score += pts; run.stats.near++;
+      floater('NEAR MISS +' + pts, p.x, p.y - p.r - 14, '#6cc7ff');
+      SFX.near();
+    }
+    /* thread the needle */
+    if ((h.type === 'gate' || h.type === 'crusher' || h.type === 'wall') && !h.needleDone) {
+      if (Math.abs(p.y - h.y) < 40 && g >= 0) h.needle = Math.min(h.needle === undefined ? 999 : h.needle, g);
+      if (h.y > p.y + 50) {
+        h.needleDone = true;
+        if (h.needle !== undefined && h.needle < 12 && h.needle < 900) unlockAch('needle');
+      }
+    }
+  }
+  haz = haz.filter(h => !h.dead);
+
+  /* passive systems */
+  run.guardCd = Math.max(0, run.guardCd - dt);
+  run.guardOff = Math.max(0, run.guardOff - dt);
+  run.brakeCd = Math.max(0, run.brakeCd - dt);
+  if (has('photo')) {
+    let safe = true;
+    for (const h of haz) { if (hazGap(h, p.x, p.y, 0) < 150) { safe = false; break; } }
+    if (safe) {
+      run.photoT += dt;
+      if (run.photoT >= 6 && run.exposed < TUNE.maxExposed) {
+        run.photoT = 0; run.exposed++;
+        floater('+1 ☀', p.x, p.y - p.r - 10, '#a4d977');
+      }
+    } else run.photoT = Math.max(0, run.photoT - dt * 2);
+  }
+  if (has('overgrowth') && !run.ogShield && run.stored >= 3) {
+    run.ogCd -= dt;
+    if (run.ogCd <= 0) { run.ogShield = true; run.ogCd = 12; toast('Overgrowth shield ready', 'good'); }
+  }
+  if (has('moth')) {
+    run.mothT += dt;
+    if (run.mothT >= 8) { run.mothT = 0; fields.push({ x: p.x, y: p.y, r: 240, t: 1.2 }); floater('MOTH PULSE', p.x, p.y - p.r - 12, '#c9a8ff'); }
+  }
+  if (run.exposed === TUNE.maxExposed) {
+    run.greedyT += dt;
+    if (run.greedyT >= 15) { unlockAch('greedy'); run.greedyT = -999; }
+  } else if (run.greedyT >= 0) run.greedyT = 0;
+  if (run.exposed >= 10) {
+    run.highT += dt;
+    if (run.highT >= 10) { run.highT = 0; run.score += 150; floater('GREED BONUS +150', p.x, p.y - p.r - 16, '#ffd76c'); }
+  } else run.highT = 0;
+  if (run.zeroT >= 0) {
+    if (run.exposed > 0) run.zeroT = -1;
+    else { run.zeroT += dt; if (run.zeroT >= 10) { unlockAch('oneMore'); run.zeroT = -1; } }
+  }
+  if (run.t >= 60) {
+    unlockAch('longHaul');
+    if (run.stats.destroyed === 0) unlockAch('pacifist');
+  }
+  if (run.t >= 120) unlockAch('deepSurv');
+
+  /* particles & floaters */
+  for (const q of parts) { q.t += dt; q.x += (q.vx || 0) * dt; q.y += (q.vy || 0) * dt; }
+  parts = parts.filter(q => q.t < q.dur);
+  if (parts.length > 220) parts.splice(0, parts.length - 220);
+  for (const f of floaters) { f.t += dt; f.y -= 26 * dt; }
+  floaters = floaters.filter(f => f.t < f.dur);
+}
+/* ================================================================
+   Part 3: rendering, HUD, overlays, input, boot
+   ================================================================ */
+
+const $ = id => document.getElementById(id);
+const LEARN_MODE = new URLSearchParams(window.location.search).get('mode') === 'learn';
+const LEARN_CHECKPOINT_KEY = 'sporelingLearnCheckpointV1';
+let learnCheckpointTime = 0;
+try {
+  learnCheckpointTime = Math.max(0, Math.floor(Number(localStorage.getItem(LEARN_CHECKPOINT_KEY)) || 0));
+} catch (e) {}
+let learnLives = 3, learnRespawnTimer = null;
+const cv = $('cv'), ctx = cv.getContext('2d');
+let animT = 0, lastNow = 0, acc = 0;
+
+function resize() {
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = Math.min(window.innerWidth, 560);
+  H = window.innerHeight;
+  cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const st = $('stage');
+  st.style.width = W + 'px'; st.style.height = H + 'px';
+}
+function initDust() {
+  dust = [];
+  const n = save.settings.particles ? 36 : 14;
+  for (let i = 0; i < n; i++)
+    dust.push({ x: Math.random() * W, y: Math.random() * H, r: 0.6 + Math.random() * 2, s: 8 + Math.random() * 26, a: 0.05 + Math.random() * 0.2, ph: Math.random() * TAU });
+}
+
+/* ---------------- drawing ---------------- */
+function draw() {
+  const eF = ENVS[envFrom], eT = ENVS[envTo];
+  const top = mixHex(eF.bgTop, eT.bgTop, envT), bot = mixHex(eF.bgBot, eT.bgBot, envT);
+  const glow = mixHex(eF.glow, eT.glow, envT);
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, top); g.addColorStop(1, bot);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.save();
+  if (shake > 0) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+
+  const blob = (x, y, r, a) => {
+    const rg = ctx.createRadialGradient(x, y, 0, x, y, r);
+    rg.addColorStop(0, glow); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalAlpha = a; ctx.fillStyle = rg;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2); ctx.globalAlpha = 1;
+  };
+  blob(W * 0.25 + Math.sin(animT * 0.13) * 40, H * 0.3, 220, 0.05);
+  blob(W * 0.8 + Math.cos(animT * 0.1) * 30, H * 0.75, 260, 0.045);
+
+  ctx.fillStyle = glow;
+  for (const u of dust) {
+    ctx.globalAlpha = u.a;
+    ctx.beginPath(); ctx.arc(u.x, u.y, u.r, 0, TAU); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  if (run && state !== 'menu') drawWorld();
+  else drawMenuScene();
+  ctx.restore();
+
+  if (run && mod('dark') && state !== 'menu') {
+    const p = run.p;
+    const rg = ctx.createRadialGradient(p.x, p.y, 60, p.x, p.y, Math.max(W, H) * 0.55);
+    rg.addColorStop(0, 'rgba(0,0,0,0)'); rg.addColorStop(1, 'rgba(0,0,0,0.88)');
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+  }
+  const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.4, W / 2, H / 2, Math.max(W, H) * 0.75);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.42)');
+  ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+  if (flashA > 0) {
+    ctx.globalAlpha = flashA; ctx.fillStyle = flashCol;
+    ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
+  }
+}
+
+function hc() { return save.settings.contrast; }
+
+function drawWorld() {
+  /* slow fields */
+  for (const f of fields) {
+    ctx.strokeStyle = 'rgba(108,199,255,' + (0.35 * Math.min(1, f.t)) + ')';
+    ctx.lineWidth = 2; ctx.setLineDash([6, 8]);
+    ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, TAU); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(108,199,255,0.05)';
+    ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, TAU); ctx.fill();
+  }
+  /* vents under everything */
+  for (const h of haz) if (h.type === 'vent') drawVent(h);
+  /* evolution nodes */
+  for (const n of nodes) {
+    const pu = 1 + 0.12 * Math.sin(animT * 4);
+    ctx.strokeStyle = '#ffd76c'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(n.x, n.y, n.r * pu, 0, TAU); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,215,108,0.4)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(n.x, n.y, n.r * pu + 8, 0, TAU); ctx.stroke();
+    ctx.fillStyle = '#ffd76c';
+    ctx.beginPath(); ctx.arc(n.x, n.y, 5, 0, TAU); ctx.fill();
+    ctx.font = '11px system-ui'; ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(255,215,108,0.9)';
+    ctx.fillText('EVOLVE', n.x, n.y - n.r - 12);
+  }
+  /* motes */
+  for (const m of motes) drawMote(m);
+  /* hazards */
+  for (const h of haz) {
+    switch (h.type) {
+      case 'thorn': drawThorn(h); break;
+      case 'spore': drawSpore(h); break;
+      case 'wall': drawWall(h); break;
+      case 'gate': case 'crusher': drawGate(h); break;
+      case 'rotor': drawRotor(h); break;
+      case 'predator': drawPredator(h); break;
+      case 'bloom': drawBloom(h); break;
+      case 'beam': drawBeam(h); break;
+      case 'leech': drawLeech(h); break;
+      case 'rootbreaker': drawRootbreaker(h); break;
+      case 'parasite': drawParasite(h); break;
+    }
+  }
+  /* echo sense: incoming markers */
+  if (has('echo')) {
+    ctx.fillStyle = 'rgba(255,215,108,0.7)';
+    for (const h of haz) {
+      const c = hazCenter(h);
+      if (c.y < -10 && h.type !== 'vent') {
+        ctx.beginPath();
+        ctx.moveTo(c.x - 6, 6); ctx.lineTo(c.x + 6, 6); ctx.lineTo(c.x, 16);
+        ctx.closePath(); ctx.fill();
+      }
+    }
+  }
+  drawPlayer();
+  /* particles */
+  for (const q of parts) {
+    const a = 1 - q.t / q.dur;
+    if (typeof q.col === 'string' && q.col.indexOf('ring:') === 0) {
+      ctx.strokeStyle = q.col.slice(5); ctx.globalAlpha = a; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(q.x, q.y, q.r * (0.3 + 0.7 * q.t / q.dur), 0, TAU); ctx.stroke();
+    } else {
+      ctx.fillStyle = q.col; ctx.globalAlpha = a;
+      ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, TAU); ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
+  /* floaters */
+  ctx.font = 'bold 13px system-ui'; ctx.textAlign = 'center';
+  for (const f of floaters) {
+    ctx.globalAlpha = 1 - f.t / f.dur;
+    ctx.fillStyle = f.col;
+    ctx.fillText(f.txt, f.x, f.y);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawMote(m) {
+  const flick = m.false ? (0.55 + 0.45 * Math.sin(m.wob * 2.7)) : (0.8 + 0.2 * Math.sin(m.wob));
+  const col = m.false ? '#e8b8ff' : m.rich ? '#ffd76c' : '#ffe08a';
+  const rg = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, m.r * 3);
+  rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.globalAlpha = 0.35 * flick; ctx.fillStyle = rg;
+  ctx.fillRect(m.x - m.r * 3, m.y - m.r * 3, m.r * 6, m.r * 6);
+  ctx.globalAlpha = flick; ctx.fillStyle = col;
+  ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, TAU); ctx.fill();
+  ctx.globalAlpha = 1;
+}
+function drawThorn(h) {
+  ctx.beginPath();
+  const n = 8;
+  for (let i = 0; i < n * 2; i++) {
+    const a = h.seed + i / (n * 2) * TAU;
+    const rr = i % 2 === 0 ? h.r : h.r * 0.55;
+    const x = h.x + Math.cos(a) * rr, y = h.y + Math.sin(a) * rr;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.fillStyle = '#2a0f16'; ctx.fill();
+  ctx.strokeStyle = hc() ? '#ffffff' : '#ff5f6b'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = '#ff5f6b';
+  ctx.beginPath(); ctx.arc(h.x, h.y, 3, 0, TAU); ctx.fill();
+}
+function drawSpore(h) {
+  ctx.fillStyle = 'rgba(255,143,95,0.22)';
+  ctx.beginPath(); ctx.arc(h.x, h.y, h.r, 0, TAU); ctx.fill();
+  ctx.strokeStyle = hc() ? '#ffffff' : '#ff8f5f'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(h.x, h.y, h.r, 0, TAU); ctx.stroke();
+  ctx.fillStyle = '#ff8f5f';
+  for (let i = 0; i < 3; i++) {
+    const a = h.seed + animT * 1.5 + i * TAU / 3;
+    ctx.beginPath(); ctx.arc(h.x + Math.cos(a) * h.r * 0.45, h.y + Math.sin(a) * h.r * 0.45, 2, 0, TAU); ctx.fill();
+  }
+}
+function drawWall(h) {
+  ctx.fillStyle = '#33121e';
+  ctx.fillRect(h.x, h.y, h.w, h.h);
+  ctx.strokeStyle = hc() ? '#ffffff' : '#ff5f6b'; ctx.lineWidth = 2;
+  ctx.strokeRect(h.x + 1, h.y + 1, h.w - 2, h.h - 2);
+  ctx.fillStyle = '#4a1a2a';
+  for (let x = h.x + 10; x < h.x + h.w - 6; x += 22) {
+    ctx.beginPath(); ctx.arc(x, h.y + h.h, 5, 0, Math.PI); ctx.fill();
+  }
+}
+function drawGate(h) {
+  const g = h.gapNow / 2;
+  const shakeX = h.type === 'crusher' && h.warn ? Math.sin(animT * 42) * 2 : 0;
+  const col = h.warn ? '#ffd76c' : '#ff5f6b';
+  const fill = h.warn ? '#4a3410' : '#33121e';
+  const rects = [[0, h.gc - g], [h.gc + g, W - h.gc - g]];
+  for (const [rx, rw] of rects) {
+    if (rw <= 0) continue;
+    ctx.fillStyle = fill;
+    ctx.fillRect(rx + shakeX, h.y, rw, h.h);
+    ctx.strokeStyle = hc() ? '#ffffff' : col; ctx.lineWidth = 2;
+    ctx.strokeRect(rx + shakeX + 1, h.y + 1, rw - 2, h.h - 2);
+  }
+  /* teeth on inner edges */
+  ctx.fillStyle = col;
+  const ty = h.y + h.h / 2;
+  ctx.beginPath();
+  ctx.moveTo(h.gc - g + shakeX, ty - 6); ctx.lineTo(h.gc - g + 7 + shakeX, ty); ctx.lineTo(h.gc - g + shakeX, ty + 6); ctx.closePath(); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(h.gc + g + shakeX, ty - 6); ctx.lineTo(h.gc + g - 7 + shakeX, ty); ctx.lineTo(h.gc + g + shakeX, ty + 6); ctx.closePath(); ctx.fill();
+}
+function drawRotor(h) {
+  ctx.strokeStyle = 'rgba(127,227,255,0.14)'; ctx.lineWidth = 1;
+  ctx.setLineDash([4, 6]);
+  ctx.beginPath(); ctx.arc(h.x, h.y, h.len, 0, TAU); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.lineCap = 'round';
+  for (let i = 0; i < h.arms; i++) {
+    const a = h.ang + i * TAU / h.arms;
+    ctx.strokeStyle = hc() ? '#ffffff' : '#7fe3ff'; ctx.lineWidth = h.thick * 2;
+    ctx.beginPath(); ctx.moveTo(h.x, h.y);
+    ctx.lineTo(h.x + Math.cos(a) * h.len, h.y + Math.sin(a) * h.len); ctx.stroke();
+  }
+  ctx.lineCap = 'butt';
+  ctx.fillStyle = '#0a2a3a';
+  ctx.beginPath(); ctx.arc(h.x, h.y, h.hub + 3, 0, TAU); ctx.fill();
+  ctx.strokeStyle = '#7fe3ff'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(h.x, h.y, h.hub + 3, 0, TAU); ctx.stroke();
+}
+function drawPredator(h) {
+  const chasing = h.sleep <= 0;
+  const glowA = chasing ? 0.35 + 0.15 * Math.sin(animT * 8) : 0.15;
+  const rg = ctx.createRadialGradient(h.x, h.y, 0, h.x, h.y, h.r * 3);
+  rg.addColorStop(0, 'rgba(255,59,92,' + glowA + ')'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = rg; ctx.fillRect(h.x - h.r * 3, h.y - h.r * 3, h.r * 6, h.r * 6);
+  ctx.fillStyle = '#1a0a12';
+  ctx.beginPath(); ctx.arc(h.x, h.y, h.r, 0, TAU); ctx.fill();
+  ctx.strokeStyle = hc() ? '#ffffff' : '#ff3b5c'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(h.x, h.y, h.r, 0, TAU); ctx.stroke();
+  const open = chasing ? 1 : clamp(1 - h.sleep / 0.9, 0.05, 1);
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.ellipse(h.x, h.y, 6, 6 * open, 0, 0, TAU); ctx.fill();
+  if (open > 0.2 && run) {
+    const dx = run.p.x - h.x, dy = run.p.y - h.y, d = hyp(dx, dy) || 1;
+    ctx.fillStyle = '#ff3b5c';
+    ctx.beginPath(); ctx.arc(h.x + dx / d * 2.5, h.y + dy / d * 2.5 * open, 2.6, 0, TAU); ctx.fill();
+  }
+}
+function drawVent(h) {
+  ctx.fillStyle = 'rgba(95,180,255,0.07)';
+  ctx.fillRect(h.x - h.w / 2, h.y, h.w, h.h);
+  ctx.strokeStyle = 'rgba(95,180,255,0.3)'; ctx.lineWidth = 1;
+  ctx.setLineDash([5, 7]);
+  ctx.strokeRect(h.x - h.w / 2, h.y, h.w, h.h);
+  ctx.setLineDash([]);
+  ctx.strokeStyle = 'rgba(159,216,255,0.5)'; ctx.lineWidth = 2;
+  for (let i = 0; i < 6; i++) {
+    const yy = h.y + ((h.seed * 30 + i * h.h / 6) % h.h);
+    const xx = h.x - h.w / 2 + ((h.seed * 50 + i * 37 + animT * 90 * h.dir) % h.w + h.w) % h.w;
+    ctx.beginPath(); ctx.moveTo(xx, yy); ctx.lineTo(xx + 14 * h.dir, yy); ctx.stroke();
+  }
+}
+function drawBloom(h) {
+  if (h.t < h.bud) {
+    ctx.fillStyle = '#7a3fa0';
+    ctx.beginPath(); ctx.arc(h.x, h.y, 8, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#c86bff'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(h.x, h.y, 11 + 2 * Math.sin(animT * 6), 0, TAU); ctx.stroke();
+    return;
+  }
+  const r = bloomR(h);
+  ctx.fillStyle = 'rgba(200,107,255,0.13)';
+  ctx.beginPath(); ctx.arc(h.x, h.y, r, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(200,107,255,0.55)'; ctx.lineWidth = 1.5;
+  ctx.setLineDash([4, 5]);
+  ctx.beginPath(); ctx.arc(h.x, h.y, r, 0, TAU); ctx.stroke();
+  ctx.setLineDash([]);
+  const core = r * 0.45;
+  ctx.fillStyle = '#a02fa8';
+  ctx.beginPath(); ctx.arc(h.x, h.y, core, 0, TAU); ctx.fill();
+  ctx.strokeStyle = hc() ? '#ffffff' : '#ff6cf0'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(h.x, h.y, core, 0, TAU); ctx.stroke();
+}
+function drawBeam(h) {
+  const horiz = h.orient === 'h';
+  if (h.st === 'warn' || h.st === 'wait') {
+    if (h.st === 'wait') return;
+    const a = 0.35 + 0.35 * Math.sin(animT * 14);
+    ctx.strokeStyle = 'rgba(159,232,255,' + a + ')'; ctx.lineWidth = 2;
+    ctx.setLineDash([8, 6]);
+    ctx.beginPath();
+    if (horiz) { ctx.moveTo(0, h.y); ctx.lineTo(W, h.y); }
+    else { ctx.moveTo(h.x, 0); ctx.lineTo(h.x, H); }
+    ctx.stroke(); ctx.setLineDash([]);
+    const prog = clamp(h.t / h.tele, 0, 1);
+    ctx.fillStyle = 'rgba(159,232,255,0.8)';
+    if (horiz) ctx.fillRect(0, h.y - 1, W * prog, 2);
+    else ctx.fillRect(h.x - 1, 0, 2, H * prog);
+  } else if (h.st === 'fire') {
+    ctx.fillStyle = 'rgba(127,227,255,0.35)';
+    if (horiz) ctx.fillRect(0, h.y - 12, W, 24);
+    else ctx.fillRect(h.x - 12, 0, 24, H);
+    ctx.fillStyle = hc() ? '#ffffff' : '#d9f7ff';
+    if (horiz) ctx.fillRect(0, h.y - 5, W, 10);
+    else ctx.fillRect(h.x - 5, 0, 10, H);
+  } else if (h.st === 'done') {
+    ctx.globalAlpha = 1 - h.t / 0.4;
+    ctx.fillStyle = 'rgba(127,227,255,0.3)';
+    if (horiz) ctx.fillRect(0, h.y - 6, W, 12);
+    else ctx.fillRect(h.x - 6, 0, 12, H);
+    ctx.globalAlpha = 1;
+  }
+}
+function drawLeech(h) {
+  ctx.strokeStyle = '#c86bff'; ctx.lineWidth = 2;
+  ctx.setLineDash([5, 5]);
+  ctx.beginPath(); ctx.arc(h.x, h.y, h.r, animT, animT + TAU); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(200,107,255,0.15)';
+  ctx.beginPath(); ctx.arc(h.x, h.y, h.r, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#c86bff';
+  for (let i = 0; i < 4; i++) {
+    const a = h.seed + animT * 2 + i * TAU / 4;
+    ctx.beginPath(); ctx.arc(h.x + Math.cos(a) * h.r * 0.5, h.y + Math.sin(a) * h.r * 0.5, 2.5, 0, TAU); ctx.fill();
+  }
+}
+function drawRootbreaker(h) {
+  const a = 0.4 + 0.3 * Math.sin(animT * 6);
+  const rg = ctx.createRadialGradient(h.x, h.y, 0, h.x, h.y, h.r * 3);
+  rg.addColorStop(0, 'rgba(255,34,68,' + a + ')'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = rg; ctx.fillRect(h.x - h.r * 3, h.y - h.r * 3, h.r * 6, h.r * 6);
+  ctx.fillStyle = '#0d0508';
+  ctx.beginPath(); ctx.arc(h.x, h.y, h.r, 0, TAU); ctx.fill();
+  ctx.strokeStyle = hc() ? '#ffffff' : '#ff2244'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(h.x, h.y, h.r, 0, TAU); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(h.x - h.r * 0.6, h.y - h.r * 0.6); ctx.lineTo(h.x + h.r * 0.6, h.y + h.r * 0.6);
+  ctx.moveTo(h.x + h.r * 0.6, h.y - h.r * 0.6); ctx.lineTo(h.x - h.r * 0.6, h.y + h.r * 0.6);
+  ctx.stroke();
+}
+function drawParasite(h) {
+  const a = Math.atan2(h.vy || 0, h.vx || 1);
+  ctx.save(); ctx.translate(h.x, h.y); ctx.rotate(a);
+  ctx.fillStyle = hc() ? '#ffffff' : '#ff6c8a';
+  ctx.beginPath();
+  ctx.moveTo(h.r + 3, 0); ctx.lineTo(-h.r, -h.r * 0.8); ctx.lineTo(-h.r * 0.4, 0); ctx.lineTo(-h.r, h.r * 0.8);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+function drawPlayer() {
+  const p = run.p, s = skin();
+  /* trail */
+  if (p.trail.length > 2) {
+    for (let i = 1; i < p.trail.length; i++) {
+      const a = i / p.trail.length;
+      ctx.strokeStyle = s.glow; ctx.globalAlpha = a * 0.25;
+      ctx.lineWidth = 1 + a * 3;
+      ctx.beginPath();
+      ctx.moveTo(p.trail[i - 1].x, p.trail[i - 1].y);
+      ctx.lineTo(p.trail[i].x, p.trail[i].y);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+  /* dash streak */
+  if (p.dashT > 0) {
+    ctx.strokeStyle = s.glow; ctx.globalAlpha = 0.5; ctx.lineWidth = p.r * 0.8; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(p.x - p.dx * 40, p.y - p.dy * 40); ctx.lineTo(p.x, p.y); ctx.stroke();
+    ctx.lineCap = 'butt'; ctx.globalAlpha = 1;
+  }
+  /* aura */
+  const aur = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 2.4);
+  aur.addColorStop(0, rgba(s.glow, 0.22 + run.exposed * 0.012));
+  aur.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = aur; ctx.fillRect(p.x - p.r * 2.4, p.y - p.r * 2.4, p.r * 4.8, p.r * 4.8);
+  /* body blob */
+  ctx.beginPath();
+  const N = 14;
+  for (let i = 0; i <= N; i++) {
+    const a = i / N * TAU;
+    const rr = p.r * (1 + 0.055 * Math.sin(animT * 3 + i * 2.1));
+    const x = p.x + Math.cos(a) * rr, y = p.y + Math.sin(a) * rr;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  const bg = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 1.1);
+  bg.addColorStop(0, s.glow); bg.addColorStop(0.6, s.body); bg.addColorStop(1, rgba(s.body, 0.35));
+  ctx.fillStyle = bg; ctx.fill();
+  ctx.strokeStyle = rgba(s.glow, 0.8); ctx.lineWidth = 1.5; ctx.stroke();
+  /* nucleus */
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 0.3, 0, TAU); ctx.fill();
+  ctx.fillStyle = rgba(s.body, 0.9);
+  ctx.beginPath(); ctx.arc(p.x + p.r * 0.06, p.y + p.r * 0.04, p.r * 0.14, 0, TAU); ctx.fill();
+  /* exposed energy nodes */
+  for (let i = 0; i < run.exposed; i++) {
+    const a = animT * 1.1 + i * TAU / Math.max(1, run.exposed);
+    const x = p.x + Math.cos(a) * (p.r + 7), y = p.y + Math.sin(a) * (p.r + 7);
+    ctx.fillStyle = s.node; ctx.globalAlpha = 0.9;
+    ctx.beginPath(); ctx.arc(x, y, 3, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 0.25;
+    ctx.beginPath(); ctx.arc(x, y, 6, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  /* stored shield */
+  if (run.rootsLevel >= 2 && run.stored > 0) {
+    ctx.strokeStyle = 'rgba(141,255,203,' + (0.12 + 0.05 * run.stored) + ')';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 13, 0, TAU); ctx.stroke();
+  }
+  /* bark shell */
+  if (run.bark > 0) {
+    ctx.strokeStyle = '#b98a4a'; ctx.lineWidth = 3;
+    ctx.setLineDash([10, 6]);
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 4, animT * 0.5, animT * 0.5 + TAU); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  /* overgrowth shield */
+  if (run.ogShield) {
+    ctx.strokeStyle = '#a4d977'; ctx.lineWidth = 2;
+    ctx.setLineDash([4, 6]);
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 17, -animT, -animT + TAU); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  /* invulnerability flicker */
+  if (p.inv > 0) {
+    ctx.strokeStyle = 'rgba(255,255,255,' + (0.35 + 0.3 * Math.sin(animT * 30)) + ')';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 3, 0, TAU); ctx.stroke();
+  }
+  /* guard disabled */
+  if (run.guardOff > 0) {
+    ctx.strokeStyle = 'rgba(255,34,68,0.7)'; ctx.lineWidth = 2;
+    ctx.setLineDash([3, 5]);
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 9, 0, TAU); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+}
+function drawMenuScene() {
+  const x = W / 2, y = H * 0.24 + Math.sin(animT * 1.3) * 8;
+  const s = skin();
+  const aur = ctx.createRadialGradient(x, y, 0, x, y, 90);
+  aur.addColorStop(0, rgba(s.glow, 0.25)); aur.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = aur; ctx.fillRect(x - 90, y - 90, 180, 180);
+  ctx.beginPath();
+  for (let i = 0; i <= 14; i++) {
+    const a = i / 14 * TAU;
+    const rr = 26 * (1 + 0.06 * Math.sin(animT * 3 + i * 2.1));
+    const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  const bg = ctx.createRadialGradient(x, y, 0, x, y, 30);
+  bg.addColorStop(0, s.glow); bg.addColorStop(0.6, s.body); bg.addColorStop(1, rgba(s.body, 0.35));
+  ctx.fillStyle = bg; ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  ctx.beginPath(); ctx.arc(x, y, 8, 0, TAU); ctx.fill();
+  for (let i = 0; i < 5; i++) {
+    const a = animT * 0.9 + i * TAU / 5;
+    ctx.fillStyle = s.node; ctx.globalAlpha = 0.8;
+    ctx.beginPath(); ctx.arc(x + Math.cos(a) * 44, y + Math.sin(a) * 44, 3, 0, TAU); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* ---------------- HUD & toasts ---------------- */
+function updateHUD() {
+  if (!run) return;
+  $('hudScore').textContent = fmt(run.score);
+  $('hudMult').textContent = '×' + multiplier().toFixed(2);
+  $('hudBest').textContent = run.mode === 'daily'
+    ? 'DAILY BEST ' + fmt(save.bestDaily[run.daily.key] || 0)
+    : 'BEST ' + fmt(save.best);
+  $('hudMode').textContent = run.mode === 'daily'
+    ? 'DAILY · ' + run.daily.seed + (run.assist ? ' · UNRANKED' : '')
+    : (run.assist ? 'GENTLE · UNRANKED' : '');
+  $('hudStage').textContent = PHASES[run.phase].name;
+  $('hudStage').title = ENVS[run.env].name + ' — ' + ({
+    sunlit: 'Sunlight gathers motes into occasional clusters.',
+    fungal: 'False motes can disguise themselves among the real spores.',
+    crystal: 'Beam corridors telegraph before firing; watch the thin warning line.',
+    thermal: 'Thermal vents push your organism sideways while you cross them.'
+  }[run.env] || '');
+  const showRoots = run.rootsLevel > 0 && state !== 'menu' && state !== 'dead';
+  $('rootWrap').style.display = showRoots ? 'flex' : 'none';
+  if (showRoots) {
+    const cap = capStored();
+    $('pips').textContent = '●'.repeat(run.stored) + '○'.repeat(Math.max(0, cap - run.stored));
+    const rb = $('rootBtn');
+    rb.classList.toggle('glow', run.exposed > 0 && run.stored < cap);
+    rb.classList.toggle('dim', run.guardCd > 0 || run.guardOff > 0);
+    $('rootCd').textContent = run.guardOff > 0 ? '✕' : (run.guardCd > 0 ? String(Math.ceil(run.guardCd)) : '');
+    $('brakeBtn').style.display = has('brake') ? 'flex' : 'none';
+  }
+}
+function toast(txt, cls, dur) {
+  cls = cls || ''; dur = dur || 2000;
+  const box = $('toasts');
+  const el = document.createElement('div');
+  el.className = 'toast ' + cls;
+  el.textContent = txt;
+  box.appendChild(el);
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 450); }, dur);
+  while (box.children.length > 4) box.firstChild.remove();
+}
+function flashRoot() {
+  const rb = $('rootBtn');
+  rb.classList.add('deny');
+  setTimeout(() => rb.classList.remove('deny'), 260);
+}
+
+
+/* ---------------- online leaderboard (Supabase REST) ---------------- */
+function leaderboardConfigured() {
+  return /^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test((LEADERBOARD_CONFIG.url || '').trim()) &&
+    (LEADERBOARD_CONFIG.anonKey || '').trim().length > 20;
+}
+function leaderboardHeaders(extra) {
+  return Object.assign({
+    'apikey': LEADERBOARD_CONFIG.anonKey,
+    'Authorization': 'Bearer ' + LEADERBOARD_CONFIG.anonKey,
+    'Content-Type': 'application/json'
+  }, extra || {});
+}
+function safePlayerName(name) {
+  return String(name || '').replace(/[<>]/g, '').trim().slice(0, 20);
+}
+function submitOnlineScore(r) {
+  if (!leaderboardConfigured() || !save.username || !r || r.assist) return;
+  toast('Online posting is paused until verified server submissions are configured. Your local record is safe.', 'hint', 4200);
+}
+async function loadOnlineLeaderboard(mode) {
+  leaderboardMode = mode || leaderboardMode;
+  const target = $('leaderboardRows');
+  if (!target) return;
+  if (!leaderboardConfigured()) {
+    target.innerHTML = '<p class="lb-muted">Online leaderboard is not connected yet. Add your Supabase project URL and anon key to LEADERBOARD_CONFIG in this HTML file, then run the supplied setup SQL.</p>';
+    return;
+  }
+  leaderboardLoading = true;
+  target.innerHTML = '<p class="lb-muted">Loading scores…</p>';
+  try {
+    const base = LEADERBOARD_CONFIG.url.replace(/\/$/, '');
+    const params = new URLSearchParams({
+      select: 'player_name,score,duration,created_at,seed',
+      verified: 'eq.true',
+      mode: 'eq.' + leaderboardMode,
+      order: 'score.desc,created_at.asc',
+      limit: '10'
+    });
+    if (leaderboardMode === 'daily') params.set('daily_key', 'eq.' + dailyInfo().key);
+    const response = await fetch(base + '/rest/v1/' + LEADERBOARD_CONFIG.table + '?' + params.toString(), {
+      headers: leaderboardHeaders()
+    });
+    if (!response.ok) throw new Error('HTTP ' + response.status + ': ' + (await response.text()));
+    leaderboardRows = await response.json();
+    target.innerHTML = leaderboardRows.length ? '<div class="lb-list">' + leaderboardRows.map((row, i) =>
+      '<div class="lb-row"><b>' + (i + 1) + '.</b><span>' + escapeHTML(row.player_name) +
+      '<small class="lb-muted"> ' + (leaderboardMode === 'daily' ? escapeHTML(row.seed || '') : Number(row.duration || 0).toFixed(1) + 's') +
+      '</small></span><strong>' + fmt(row.score) + '</strong></div>'
+    ).join('') + '</div>' : '<p class="lb-muted">No scores yet. Be the first to post a record!</p>';
+  } catch (err) {
+    target.innerHTML = '<p class="lb-muted">Could not load scores: ' + escapeHTML(err.message) + '</p>';
+  } finally { leaderboardLoading = false; }
+}
+function escapeHTML(value) {
+  return String(value == null ? '' : value).replace(/[&<>"']/g, c => ({
+    '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+  }[c]));
+}
+function renderLeaderboardPanel() {
+  const name = escapeHTML(save.username || '');
+  return '<h2>Global Leaderboard</h2>' +
+    '<p class="lb-muted">Compete with players online. Daily rankings reset each UTC day; endless rankings are all-time.</p>' +
+    '<label class="lb-muted" for="lbName">Display name (max 20 characters)</label>' +
+    '<input id="lbName" class="lb-input" maxlength="20" value="' + name + '" placeholder="Choose your player name">' +
+    '<div class="row"><button data-save-name>Save name</button><button data-lb-refresh>Refresh</button></div>' +
+    '<div class="row"><button data-lb-mode="daily">Today’s Daily</button><button data-lb-mode="endless">Endless</button></div>' +
+    '<p class="lb-muted" id="lbCaption">Top 10 · today’s fixed daily challenge</p>' +
+    '<div id="leaderboardRows"><p class="lb-muted">Loading…</p></div>' +
+    '<p class="lb-muted">Scores are submitted after a run ends. Gentle-mode runs are not ranked. This first version is a casual leaderboard, not cheat-proof anti-cheat.</p>';
+}
+
+/* ---------------- overlays ---------------- */
+function show(el) { el.classList.add('show'); }
+function hide(el) { el.classList.remove('show'); }
+function hideOverlays() { ['menu', 'choice', 'death', 'pause'].forEach(i => hide($(i))); }
+
+function showChoice(offers) {
+  const wrap = $('choiceCards');
+  wrap.innerHTML = '';
+  offers.forEach((id, i) => {
+    const u = UPGRADES[id];
+    const card = document.createElement('button');
+    card.className = 'card';
+    let name = u.name, desc = u.desc;
+    if (id === 'roots') {
+      const next = run.rootsLevel + 1;
+      name += ' ' + ['I', 'II', 'III'][next - 1];
+      if (next === 2) desc = 'Reserve 6 · stronger dash · auto-guard every 4s · faint stored-energy shield.';
+      if (next === 3) desc = 'Reserve 10 · dash releases a Root Pulse · auto-guard every 3s.';
+    }
+    card.innerHTML = '<span class="ic">' + u.icon + '</span><span class="cbody"><b style="color:' + RAR_COL[u.rar] + '">' + name +
+      '</b><small>' + desc + '</small><i class="rar" style="color:' + RAR_COL[u.rar] + '">' + u.rar + ' · key ' + (i + 1) + '</i></span>';
+    card.addEventListener('click', () => { SFX.ui(); applyUpgrade(id); });
+    wrap.appendChild(card);
+  });
+  show($('choice'));
+}
+
+function showDeath(newBest) {
+  if (LEARN_MODE) {
+    learnLives = Math.max(0, learnLives - 1);
+    $('learnLivesHud').textContent = 'LEARN MODE · ' + '♥'.repeat(learnLives);
+  }
+  $('dNew').style.display = newBest ? 'block' : 'none';
+  $('dScore').textContent = fmt(run.score);
+  $('dBest').textContent = (run.mode === 'daily' ? 'Daily best ' : 'Best ') +
+    fmt(run.mode === 'daily' ? (save.bestDaily[run.daily.key] || 0) : save.best);
+  $('dMeta').innerHTML = '<span>' + PHASES[run.phase].name + '</span> · <span>' + run.t.toFixed(1) + 's</span>' +
+    (run.assist ? ' · <span>gentle — unranked</span>' : '') +
+    (run.mode === 'daily' ? ' · <span>' + run.daily.seed + '</span><br><span>Daily goal: survive longer and score higher</span>' : '');
+  $('dCause').textContent = '☠ ' + (CAUSE_NAMES[run.cause] || run.cause);
+  $('dTip').textContent = '💡 ' + (TIPS[run.cause] || TIPS.generic);
+  const st = run.stats;
+  $('dStats').innerHTML =
+    '<div><b>' + st.collected + '</b><small>collected</small></div>' +
+    '<div><b>' + st.stored + '</b><small>stored</small></div>' +
+    '<div><b>' + st.spent + '</b><small>spent</small></div>' +
+    '<div><b>' + st.guards + '</b><small>auto-guards</small></div>' +
+    '<div><b>' + st.near + '</b><small>near misses</small></div>' +
+    '<div><b>' + st.lost + '</b><small>drained</small></div>';
+  show($('death'));
+  if (LEARN_MODE && learnLives > 0) {
+    $('dNew').style.display = 'none';
+    $('dMeta').innerHTML = 'LEARN MODE · ' + learnLives + ' ' + (learnLives === 1 ? 'heart' : 'hearts') + ' left — restarting soon.';
+    $('btnRetry').textContent = 'NEXT CHANCE';
+    if (learnRespawnTimer !== null) clearTimeout(learnRespawnTimer);
+    learnRespawnTimer = setTimeout(() => startRun('endless', true), 1600);
+  } else {
+    $('btnRetry').textContent = '↻ Retry';
+  }
+}
+
+/* ---------------- menu ---------------- */
+function showMenu() {
+  state = 'menu';
+  hideOverlays();
+  openPanel('main');
+  $('learnLivesHud').textContent = LEARN_MODE ? 'LEARN MODE · ' + '♥'.repeat(learnLives) : '';
+  $('btnPlay').textContent = LEARN_MODE
+    ? '▶  Continue · ' + PHASES[phaseIdx(learnCheckpointTime)].name + ' · ' + learnCheckpointTime + 's'
+    : '▶  Play';
+  $('btnDaily').style.display = LEARN_MODE ? 'none' : '';
+  $('btnDaily2').style.display = LEARN_MODE ? 'none' : '';
+  $('bestLine').innerHTML = 'Best <b>' + fmt(save.best) + '</b> · Longest <b>' + save.bestTime.toFixed(0) + 's</b> · Runs <b>' + save.runs + '</b>';
+  const di = dailyInfo();
+  $('dailyInfo').innerHTML = '<div class="daily-brief"><b>TODAY’S CHALLENGE</b><br>Survive as long as possible and earn the highest score. There is no hidden mission or separate finish line.<br><b>Today’s conditions:</b> ' +
+    ENVS[di.env].name + ' · ' + MODS[di.mod].name + '<br>' + MODS[di.mod].desc +
+    '<br><b>Your best today:</b> ' + fmt(save.bestDaily[di.key] || 0) + '</div>';
+  show($('menu'));
+  SFX.music(0.05);
+}
+function openPanel(name) {
+  $('menuMain').style.display = name === 'main' ? '' : 'none';
+  const sub = $('menuSub');
+  if (name === 'main') { sub.style.display = 'none'; return; }
+  sub.style.display = '';
+  let html = '<button class="back" data-back>← Back</button>';
+  if (name === 'skins') {
+    html += '<h2>Organism</h2><div class="grid">' + (LEARN_MODE ? SKINS.slice(0, 1) : SKINS).map(s => {
+      const un = (save.unlockedSkins || ['sprout']).includes(s.id) || s.cond(save);
+      return '<button class="tile ' + (un ? '' : 'locked') + (save.skin === s.id ? ' sel' : '') + '" data-skin="' + s.id + '"' + (un ? '' : ' disabled') + '>' +
+        '<span class="dot" style="background:' + s.body + ';box-shadow:0 0 12px ' + s.glow + '"></span><b>' + s.name + '</b>' +
+        '<small>' + (un ? (save.skin === s.id ? 'equipped' : 'tap to equip') : '🔒 ' + s.unlock) + '</small></button>';
+    }).join('') + '</div>';
+  } else if (name === 'settings') {
+    const rows = [
+      ['sound', 'Sound', 'music & effects'],
+      ['shake', 'Screen shake', 'impact feedback'],
+      ['particles', 'Full particles', 'turn off for performance'],
+      ['contrast', 'High contrast hazards', 'white outlines on danger'],
+      ['leftHand', 'Left-hand mode', 'root button on the left'],
+      ['gentle', 'Gentle mode', 'hazards 15% slower · no personal bests']
+    ];
+    html += '<h2>Settings</h2>' + rows.map(r =>
+      '<button class="setrow" data-set="' + r[0] + '"><span><b>' + r[1] + '</b><small>' + r[2] + '</small></span><i class="' + (save.settings[r[0]] ? 'on' : '') + '">' + (save.settings[r[0]] ? 'ON' : 'OFF') + '</i></button>'
+    ).join('');
+  } else if (name === 'leaderboard') {
+    html += renderLeaderboardPanel();
+    sub.innerHTML = html;
+    loadOnlineLeaderboard('daily');
+    return;
+  } else if (name === 'records') {
+    html += '<h2>Records & Research</h2><p class="small">Best <b>' + fmt(save.best) + '</b> · Longest <b>' + save.bestTime.toFixed(0) + 's</b> · Total energy <b>' + save.totalEnergy + '</b> · Dailies <b>' + save.dailies + '</b> · Secrets <b>' + save.secrets.length + '/8</b></p>';
+    html += '<h2>Research unlocks</h2><p class="small">Your lifetime discoveries unlock additional evolution choices in Endless. Daily challenges always use the same full upgrade pool for everyone.</p>' +
+      Object.entries(RESEARCH_UNLOCKS).map(([id, r]) => {
+        const progress = Math.min(Number(save[r.metric] || 0), r.at);
+        const done = researchHas(id);
+        return '<div class="research-card"><b>' + (done ? '✓ ' : '🔒 ') + r.title + '</b><small>' + r.note + ' · ' + progress + '/' + r.at + ' ' + (r.metric === 'totalEnergy' ? 'energy' : 'daily runs') + '</small></div>';
+      }).join('');
+    if (save.dailyHistory && save.dailyHistory.length) {
+      html += '<h2>Recent daily records</h2>' + save.dailyHistory.slice(0, 7).map(d =>
+        '<div class="research-card"><b>' + d.key + ' · ' + fmt(d.score) + ' points</b><small>' + d.seconds + 's · ' +
+        ENVS[d.env].name + ' · ' + MODS[d.mod].name + ' · ' + d.seed + '</small></div>'
+      ).join('');
+    }
+    if (save.secrets.length) {
+      html += '<p class="small">Discovered: ' + save.secrets.map(id => SECRETS[id].icon + ' ' + SECRETS[id].name).join(' · ') + '</p>';
+    }
+    html += '<div class="grid">' + ACH.map(a => {
+      const un = save.ach.includes(a.id);
+      return '<div class="tile' + (un ? '' : ' locked') + '"><span>' + a.icon + '</span><b>' + a.name + '</b><small>' + a.desc + '</small></div>';
+    }).join('') + '</div>';
+  } else if (name === 'guide') {
+    html += '<h2>How to play</h2><div class="guide">' +
+      '<p><b>Swim.</b> Drag anywhere (or move the mouse). Your organism follows.</p>' +
+      '<p><b>Collect energy.</b> Each mote grows your body and raises your score multiplier — and makes you easier to hit. Max 12 exposed.</p>' +
+      '<p><b>Deep Roots.</b> Tap the root button (or Space) to store energy: you shrink instantly and bank a reserve. Hold it to Root Dash through danger. Stored energy also auto-saves you from one fatal hit.</p>' +
+      '<p><b>Evolution Nodes.</b> Touch the gold ring to choose 1 of 3 upgrades. Some pairs unlock secret forms.</p>' +
+      '<p><b>Read the danger.</b> Red = lethal. Purple = drains energy. Blue = currents. Flashing yellow = about to close. Thin dashed line = beam about to fire.</p>' +
+      '<p><b>Keys.</b> Space tap = store · Space hold = dash · B = Spore Brake · 1/2/3 = pick upgrade · Esc = pause · Space/Enter on death = instant retry.</p>' +
+      '<p><b>Daily Challenge.</b> Every UTC day everyone receives the same seed, environment and modifier. There is no separate mission: survive as long as possible and earn the highest score. Your best score is saved against that date.</p>' +
+      '<p><b>Greed is a choice.</b> Carrying 12 energy scores ×1.96 — but predators hunt bright organisms. Store, shrink, survive, then spend at the perfect moment.</p>' +
+      '</div>';
+  }
+  sub.innerHTML = html;
+}
+function applySettings() {
+  SFX.setSound(save.settings.sound);
+  $('muteBtn').textContent = save.settings.sound ? '🔊' : '🔇';
+  $('rootWrap').classList.toggle('left', save.settings.leftHand);
+}
+
+/* ---------------- pause ---------------- */
+function pauseGame() { if (state !== 'playing') return; state = 'paused'; show($('pause')); }
+function resumeGame() { if (state !== 'paused') return; state = 'playing'; hide($('pause')); lastNow = 0; acc = 0; }
+
+/* ---------------- input ---------------- */
+function setTarget(e) {
+  if (!run) return;
+  const r = cv.getBoundingClientRect();
+  run.p.tx = clamp(e.clientX - r.left, 0, W);
+  run.p.ty = clamp(e.clientY - r.top, H * 0.12, H - 20);
+}
+function wireInput() {
+  const stage = $('stage');
+  stage.addEventListener('pointerdown', e => {
+    SFX.init();
+    if (state !== 'playing') return;
+    if (e.target.closest && e.target.closest('.ctl')) return;
+    steerActive = true;
+    setTarget(e);
+    e.preventDefault();
+  });
+  stage.addEventListener('pointermove', e => {
+    if (state !== 'playing') return;
+    if (e.pointerType === 'mouse' || steerActive) setTarget(e);
+  });
+  window.addEventListener('pointerup', () => { steerActive = false; });
+  window.addEventListener('pointercancel', () => { steerActive = false; });
+  stage.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+
+  /* root button: tap = store, hold = dash */
+  let rootDown = 0, rootHeld = false, rootTimer = null;
+  const rb = $('rootBtn');
+  rb.addEventListener('pointerdown', e => {
+    e.stopPropagation(); e.preventDefault();
+    SFX.init();
+    if (state !== 'playing') return;
+    rootDown = performance.now(); rootHeld = false;
+    clearTimeout(rootTimer);
+    rootTimer = setTimeout(() => { rootHeld = true; rootDash(); }, 240);
+  });
+  const rootUp = e => {
+    if (e) { e.stopPropagation(); }
+    clearTimeout(rootTimer);
+    if (state === 'playing' && !rootHeld && rootDown && performance.now() - rootDown < 240) storeEnergy();
+    rootDown = 0; rootHeld = false;
+  };
+  rb.addEventListener('pointerup', rootUp);
+  rb.addEventListener('pointercancel', rootUp);
+  rb.addEventListener('pointerleave', rootUp);
+  $('brakeBtn').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); SFX.init(); sporeBrake(); });
+
+  /* keyboard */
+  let keyDown = 0, keyHeld = false, keyTimer = null;
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Space' || e.code === 'Enter') {
+      if (state === 'dead') { e.preventDefault(); startRun(run.mode); return; }
+      if (state === 'menu' && e.code === 'Enter') { startRun('endless'); return; }
+    }
+    if (state === 'choosing') {
+      const i = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code);
+      if (i >= 0 && run.pendingOffers && run.pendingOffers[i]) { SFX.ui(); applyUpgrade(run.pendingOffers[i]); }
+      return;
+    }
+    if (state === 'playing') {
+      if (e.code === 'Space' && !e.repeat) {
+        e.preventDefault();
+        SFX.init();
+        keyDown = performance.now(); keyHeld = false;
+        clearTimeout(keyTimer);
+        keyTimer = setTimeout(() => { keyHeld = true; rootDash(); }, 240);
+      }
+      if (e.code === 'KeyB') sporeBrake();
+      if (e.code === 'Escape') pauseGame();
+    } else if (state === 'paused' && e.code === 'Escape') resumeGame();
+  });
+  window.addEventListener('keyup', e => {
+    if (e.code === 'Space') {
+      clearTimeout(keyTimer);
+      if (state === 'playing' && !keyHeld && keyDown && performance.now() - keyDown < 240) storeEnergy();
+      keyDown = 0; keyHeld = false;
+    }
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'playing') pauseGame(); });
+}
+function wireUI() {
+  $('btnPlay').addEventListener('click', () => { SFX.init(); SFX.ui(); startRun('endless'); });
+  $('btnDaily').addEventListener('click', () => { SFX.init(); SFX.ui(); startRun('daily'); });
+  $('btnRetry').addEventListener('click', () => { SFX.ui(); startRun(run ? run.mode : 'endless'); });
+  $('btnMenu').addEventListener('click', () => { SFX.ui(); showMenu(); });
+  $('btnDaily2').addEventListener('click', () => { SFX.ui(); startRun('daily'); });
+  $('btnResume').addEventListener('click', () => { SFX.ui(); resumeGame(); });
+  $('btnQuit').addEventListener('click', () => { SFX.ui(); showMenu(); });
+  $('muteBtn').addEventListener('click', e => {
+    e.stopPropagation();
+    save.settings.sound = !save.settings.sound;
+    persist(); applySettings();
+  });
+  $('menu').addEventListener('click', e => {
+    const t = e.target;
+    if (!t.closest) return;
+    const panel = t.closest('[data-panel]');
+    if (panel) { SFX.ui(); openPanel(panel.getAttribute('data-panel')); return; }
+    if (t.closest('[data-back]')) { SFX.ui(); openPanel('main'); return; }
+    const sk = t.closest('[data-skin]');
+    if (sk && !sk.disabled) { save.skin = sk.getAttribute('data-skin'); persist(); SFX.ui(); openPanel('skins'); return; }
+    if (t.closest('[data-save-name]')) {
+      save.username = safePlayerName($('lbName') ? $('lbName').value : '');
+      persist(); SFX.ui(); toast(save.username ? 'Name saved: ' + save.username : 'Enter a display name first.', save.username ? 'good' : 'hint');
+      openPanel('leaderboard'); return;
+    }
+    if (t.closest('[data-lb-refresh]')) { SFX.ui(); loadOnlineLeaderboard(leaderboardMode); return; }
+    const lbMode = t.closest('[data-lb-mode]');
+    if (lbMode) {
+      leaderboardMode = lbMode.getAttribute('data-lb-mode');
+      const cap = $('lbCaption');
+      if (cap) cap.textContent = leaderboardMode === 'daily' ? 'Top 10 · today’s fixed daily challenge' : 'Top 10 · all-time endless scores';
+      SFX.ui(); loadOnlineLeaderboard(leaderboardMode); return;
+    }
+    const st = t.closest('[data-set]');
+    if (st) {
+      const k = st.getAttribute('data-set');
+      save.settings[k] = !save.settings[k];
+      persist(); applySettings(); SFX.ui(); openPanel('settings');
+      if (k === 'particles') initDust();
+      return;
+    }
+  });
+}
+
+/* ---------------- main loop ---------------- */
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (!lastNow) lastNow = now;
+  let dt = Math.min(0.1, (now - lastNow) / 1000);
+  lastNow = now;
+  animT += dt;
+  for (const u of dust) {
+    u.y += u.s * dt;
+    u.x += Math.sin(animT * 0.5 + u.ph) * 6 * dt;
+    if (u.y > H + 4) { u.y = -4; u.x = Math.random() * W; }
+  }
+  shake = Math.max(0, shake - dt * 30);
+  flashA = Math.max(0, flashA - dt * 1.6);
+  if (state === 'playing') {
+    acc += dt;
+    const step = TUNE.step;
+    let n = 0;
+    while (acc >= step && n < 8) { update(step); acc -= step; n++; }
+    if (n === 8) acc = 0;
+  }
+  draw();
+  if (run) updateHUD();
+}
+
+function boot() {
+  resize();
+  initDust();
+  window.addEventListener('resize', () => { resize(); initDust(); });
+  wireUI();
+  wireInput();
+  applySettings();
+  evalSkins();
+  showMenu();
+  requestAnimationFrame(frame);
+}
+boot();
+
+</script>
+</body>
+</html>

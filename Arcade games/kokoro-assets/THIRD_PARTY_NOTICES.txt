@@ -1,0 +1,23 @@
+Third-party components bundled with TUFFBORN
+
+Kokoro-82M ONNX model and bm_george voice
+Source: https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX
+License: Apache-2.0, as declared in the model repository metadata.
+
+kokoro-js 1.2.1
+Source: https://www.npmjs.com/package/kokoro-js
+License: Apache-2.0
+
+phonemizer 1.2.1
+Source: https://www.npmjs.com/package/phonemizer
+License: Apache-2.0
+
+Transformers.js 3.5.1
+Source: https://www.npmjs.com/package/@huggingface/transformers
+License: Apache-2.0
+
+ONNX Runtime Web 1.22.0-dev.20250409-89f8206ba4
+Source: https://www.npmjs.com/package/onnxruntime-web
+License: MIT
+
+License texts are in the licenses folder.

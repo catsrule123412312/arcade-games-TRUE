@@ -1,0 +1,2854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MOOGEN — Bovine Genetics, Veal, Dairy &amp; Bakery Tycoon</title>
+<script src="arcade-cloud-save.js" data-game-id="moogen"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#150e08; --wood:#2a1c11; --wood2:#3a2817; --wood3:#4a3520;
+  --line:#5d4326; --line2:#7a5a33;
+  --cream:#f7ecd6; --cream2:#d9c7a3; --dim:#a8916c;
+  --gold:#f5b731; --gold2:#c98a15;
+  --grass:#6faa46; --grass2:#3f6b28;
+  --milk:#a9d3f5; --milk2:#e6f3ff;
+  --meat:#d1503c; --meat2:#f0836e;
+  --veal:#f2c1a0; --veal2:#c98a5e;
+  --gene:#c069e0; --gene2:#8b3fb0;
+  --bake:#e879b0; --bake2:#b0447c;
+  --ok:#63c463; --warn:#e8a33d; --bad:#e0553f; --info:#59a5dd;
+}
+html,body{height:100%;overflow:hidden}
+body{
+  background:
+    radial-gradient(1200px 700px at 15% -10%, #3a2817 0%, transparent 60%),
+    radial-gradient(900px 600px at 100% 110%, #23301c 0%, transparent 55%),
+    var(--bg);
+  color:var(--cream);
+  font:14px/1.45 "Trebuchet MS","Segoe UI",Verdana,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.4}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:#0d0906;border-left:1px solid #00000060}
+::-webkit-scrollbar-thumb{background:linear-gradient(var(--line2),var(--line));border-radius:6px;border:2px solid #0d0906}
+::-webkit-scrollbar-thumb:hover{background:linear-gradient(var(--gold),var(--gold2))}
+*{scrollbar-color:var(--line2) #0d0906;scrollbar-width:thin}
+
+#app{display:flex;flex-direction:column;height:100dvh;max-width:1560px;margin:0 auto;position:relative}
+
+header{
+  background:linear-gradient(#43301c,#2a1c11 70%);
+  border-bottom:3px solid var(--gold2);
+  padding:7px 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  box-shadow:0 6px 20px #000a;position:relative;z-index:30;flex:0 0 auto;
+}
+header:after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:3px;
+  background:linear-gradient(90deg,var(--meat),var(--veal),var(--gold),var(--grass),var(--milk),var(--bake),var(--gene));opacity:.9}
+.logo{font-weight:bold;font-size:20px;letter-spacing:3px;color:var(--gold);text-shadow:2px 2px 0 #000,0 0 18px #f5b73155;line-height:1;white-space:nowrap}
+.logo em{font-style:normal;color:var(--cream)}
+.logo small{display:block;font-size:9px;letter-spacing:1.3px;color:var(--dim);font-weight:normal;margin-top:2px}
+.hud{display:flex;gap:5px;flex-wrap:wrap;flex:1;min-width:0}
+.stat{background:#00000055;border:1px solid var(--line);border-radius:9px;padding:3px 9px;font-size:12px;
+  display:flex;gap:5px;align-items:center;white-space:nowrap;position:relative;overflow:hidden}
+.stat i{font-style:normal;font-size:13px;filter:drop-shadow(0 1px 1px #000)}
+.stat b{font-size:14px;color:var(--gold);font-variant-numeric:tabular-nums}
+.stat.money b{color:#ffd873}
+.stat.money.neg{border-color:#8a3a2c;background:#e0553f1c}
+.stat.money.neg b{color:var(--bad)}
+.stat.feed b{color:#d8e08a}
+.stat.milk b{color:var(--milk)}
+.stat.meat b{color:var(--meat2)}
+.stat.veal b{color:var(--veal)}
+.stat.goods b{color:var(--bake)}
+.stat.score b{color:#9dcbee}
+.stat.champ b{color:#fff}
+.stat.champ.ready{border-color:var(--gold);box-shadow:0 0 14px #f5b73166;animation:pulseG 1.4s infinite}
+@keyframes pulseG{50%{box-shadow:0 0 22px #f5b731aa}}
+#dayring{position:absolute;left:0;bottom:0;height:2px;background:var(--gold)}
+.ctrl{display:flex;gap:4px}
+.ctrl button{background:#00000055;border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:13px;min-width:34px;transition:.12s}
+.ctrl button:hover{background:#ffffff1c;border-color:var(--line2)}
+.ctrl button.on{background:linear-gradient(var(--gold),var(--gold2));color:#2a1c11;border-color:var(--gold);font-weight:bold}
+
+#riskstrip{display:none;flex:0 0 auto;background:linear-gradient(90deg,#4a1c14,#6b2418,#4a1c14);
+  border-bottom:2px solid #8a3a2c;padding:6px 12px;align-items:center;gap:11px;flex-wrap:wrap;font-size:12px;color:#f7d9cf}
+#riskstrip.show{display:flex}
+#riskstrip.crit{animation:critFlash 1.05s infinite}
+@keyframes critFlash{50%{background:linear-gradient(90deg,#6b2418,#a8331f,#6b2418)}}
+#riskstrip b{color:#fff}
+#riskstrip .gauge{flex:1;min-width:110px;height:11px;background:#00000066;border:1px solid #ffffff22;border-radius:6px;overflow:hidden;position:relative}
+#riskstrip .gauge i{display:block;height:100%;background:linear-gradient(90deg,#e8a33d,#e0553f,#8a1c0c);transition:width .4s}
+#lostbar{display:none;flex:0 0 auto;background:linear-gradient(90deg,#8a1c0c,#c0392b,#8a1c0c);color:#fff;
+  padding:7px 12px;font-size:12.5px;font-weight:bold;align-items:center;gap:9px;justify-content:space-between}
+#lostbar.show{display:flex}
+
+main{flex:1;display:flex;min-height:0}
+#left{flex:1.2;display:flex;flex-direction:column;min-width:0;border-right:2px solid var(--line)}
+#pastureWrap{position:relative;flex:0 0 auto;background:#7fb6e2;overflow:hidden}
+canvas{display:block;width:100%;height:334px;cursor:pointer;touch-action:manipulation}
+#ptip{position:absolute;left:9px;bottom:9px;background:#000000b0;border:1px solid #ffffff20;border-radius:8px;
+  padding:4px 10px;font-size:11px;color:var(--cream2);pointer-events:none;backdrop-filter:blur(3px)}
+#weather{position:absolute;right:9px;top:9px;background:#000000a0;border-radius:8px;padding:4px 10px;font-size:11px;
+  color:var(--cream2);pointer-events:none;border:1px solid #ffffff18}
+#herdbar{background:linear-gradient(#33230f,#241809);padding:7px 8px;display:flex;gap:6px;overflow-x:auto;
+  border-top:2px solid var(--line);border-bottom:2px solid var(--line);flex:0 0 auto;min-height:58px;align-items:center}
+.chip{background:#00000045;border:1px solid var(--line);border-radius:10px;padding:4px 9px;font-size:10.5px;
+  white-space:nowrap;text-align:left;line-height:1.35;transition:.12s;flex:0 0 auto;color:var(--dim)}
+.chip:hover{border-color:var(--line2);background:#ffffff10}
+.chip.sel{border-color:var(--gold);background:#f5b73120;box-shadow:0 0 12px #f5b73133}
+.chip b{display:block;font-size:12px;color:var(--cream);letter-spacing:.3px}
+.chip .p{color:var(--gold);font-weight:bold}
+.chip .m{color:var(--milk)}
+.chip .v{color:var(--veal)}
+.chip.sick{border-color:#5f8a3a}
+.emptyherd{color:var(--dim);font-size:12px;padding:6px 4px;font-style:italic}
+#ticker{flex:1;overflow-y:auto;padding:8px 11px;background:linear-gradient(#1d1409,#150e07);min-height:0}
+.ticktitle{font-size:10px;letter-spacing:2px;color:var(--dim);margin-bottom:5px;position:sticky;top:-8px;
+  background:#1a1208;padding:4px 0;border-bottom:1px solid var(--line);z-index:2}
+.logline{font-size:12px;padding:3px 0;border-bottom:1px dashed #ffffff10;color:var(--cream2);animation:slideIn .25s ease}
+@keyframes slideIn{from{opacity:0;transform:translateX(-8px)}}
+.logline .d{color:var(--gold2);font-weight:bold;margin-right:6px;font-size:10.5px}
+.logline.good{color:#a9e2a9}.logline.bad{color:#f2a898}.logline.big{color:var(--gold);font-weight:bold}
+.logline.milk{color:#bcdff8}.logline.gene{color:#e0b3f0}.logline.bake{color:#f5b8d6}
+.logline.veal{color:#f6d6bd}.logline.depot{color:#cfe0b8}
+
+#right{flex:1;display:flex;flex-direction:column;min-width:352px;background:linear-gradient(#241a10,#1c1409)}
+#auctionbar{display:none;background:linear-gradient(90deg,#c98a15,#f5b731,#c98a15);color:#2a1c11;
+  padding:7px 12px;font-size:12.5px;font-weight:bold;align-items:center;gap:9px;justify-content:space-between;
+  animation:pulseG 1.6s infinite;flex:0 0 auto}
+#auctionbar.show{display:flex}
+nav{display:flex;background:var(--wood2);border-bottom:2px solid var(--line);flex:0 0 auto}
+nav button{flex:1;padding:9px 2px;font-size:11.5px;border-bottom:3px solid transparent;color:var(--cream2);transition:.14s;letter-spacing:.2px}
+nav button:hover{background:#ffffff12;color:var(--cream)}
+nav button.on{background:#f5b73118;border-bottom-color:var(--gold);color:var(--gold);font-weight:bold}
+#panel{flex:1;overflow-y:auto;padding:11px;min-height:0}
+
+.card{background:linear-gradient(#00000042,#00000022);border:1px solid var(--line);border-radius:12px;padding:11px;margin-bottom:9px;position:relative;overflow:hidden}
+.card:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--line2)}
+.card.hi{border-color:var(--gold);background:linear-gradient(#f5b73118,#f5b73108)}
+.card.hi:before{background:linear-gradient(var(--gold),var(--meat))}
+.card.owned{border-color:#3f7a3f;background:linear-gradient(#63c46314,#63c46306)}
+.card.owned:before{background:var(--ok)}
+.card.milkc:before{background:linear-gradient(var(--milk),var(--info))}
+.card.genec:before{background:linear-gradient(var(--gene),var(--gene2))}
+.card.meatc:before{background:linear-gradient(var(--meat2),var(--meat))}
+.card.vealc:before{background:linear-gradient(var(--veal),var(--veal2))}
+.card.bakec:before{background:linear-gradient(var(--bake),var(--bake2))}
+.card.bankc:before{background:linear-gradient(var(--info),var(--bad))}
+.card.depotc:before{background:linear-gradient(var(--grass),var(--gold))}
+.card.locked{opacity:.62}
+.card h3{font-size:14px;color:var(--gold);margin-bottom:3px;display:flex;justify-content:space-between;gap:8px;align-items:baseline;letter-spacing:.3px}
+.card h3 .price{font-size:13px;color:#ffd873;font-weight:bold;white-space:nowrap}
+.card h3 .price.warnp{color:var(--warn)}
+.card h3 .price.risk{color:var(--bad)}
+.card h3 .tag{font-size:10px;color:var(--dim);font-weight:normal;letter-spacing:1px}
+.sub{font-size:11.5px;color:var(--dim);margin-bottom:7px;line-height:1.4}
+.sect{font-size:10.5px;letter-spacing:2.2px;color:var(--gold2);margin:14px 0 7px;padding-bottom:4px;
+  border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sect:first-child{margin-top:0}
+.sect span{color:var(--dim);letter-spacing:.5px;font-size:11px}
+.btn{background:linear-gradient(#f5b731,#c98a15);color:#2a1c11;font-weight:bold;border-radius:9px;padding:7px 12px;
+  font-size:12.5px;border:1px solid #8d6212;transition:.12s;box-shadow:0 2px 0 #00000050}
+.btn:hover:not(:disabled){filter:brightness(1.13);transform:translateY(-1px);box-shadow:0 3px 0 #00000060}
+.btn:active:not(:disabled){transform:translateY(1px);box-shadow:none}
+.btn.sm{padding:4px 9px;font-size:11.5px;border-radius:7px}
+.btn.xs{padding:3px 7px;font-size:11px;border-radius:6px}
+.btn.ghost{background:#00000045;color:var(--cream);border-color:var(--line);font-weight:normal;box-shadow:none}
+.btn.ghost:hover:not(:disabled){background:#ffffff1c;border-color:var(--line2)}
+.btn.ghost.on{background:#f5b73126;border-color:var(--gold);color:var(--gold);font-weight:bold}
+.btn.dang{background:linear-gradient(#e0553f,#9c3325);color:#fff;border-color:#7a2519}
+.btn.blue{background:linear-gradient(#7cbdea,#3a76ad);color:#0d1a26;border-color:#2b5b87}
+.btn.milkb{background:linear-gradient(#e6f3ff,#a9d3f5);color:#12222f;border-color:#7fa9cc}
+.btn.vealb{background:linear-gradient(#f8ddc6,#c98a5e);color:#2b1a0e;border-color:#a06f45}
+.btn.green{background:linear-gradient(#7fd47f,#3f8a3f);color:#0f2010;border-color:#2f6a2f}
+.btn.geneb{background:linear-gradient(#d592ef,#8b3fb0);color:#fff;border-color:#6d2f8c}
+.btn.bakeb{background:linear-gradient(#f5a8cd,#b0447c);color:#2a0c1a;border-color:#8d3563}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.row.tight{gap:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.spacer{flex:1}
+.stepper{display:flex;align-items:center;gap:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#00000050}
+.stepper button{padding:3px 9px;font-size:13px;font-weight:bold;color:var(--gold);background:#ffffff0d}
+.stepper button:hover{background:#f5b73126}
+.stepper span{min-width:56px;text-align:center;font-size:12px;font-variant-numeric:tabular-nums;color:var(--cream);padding:0 4px}
+
+.bar{height:7px;background:#00000066;border-radius:5px;overflow:hidden;border:1px solid #ffffff12;position:relative}
+.bar>i{display:block;height:100%;border-radius:4px;transition:width .35s cubic-bezier(.3,1,.4,1)}
+.bar>u{position:absolute;top:-2px;bottom:-2px;width:2px;background:#ffffff85;border-radius:2px}
+.statline{display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:2px;color:var(--cream2);gap:8px}
+.statline b{color:var(--cream);font-variant-numeric:tabular-nums}
+.genebox{background:#00000040;border:1px solid var(--line);border-radius:9px;padding:6px 8px;margin-bottom:5px}
+.alleles{font-size:10px;color:var(--gene);letter-spacing:1px;float:right;font-weight:bold}
+.pill{display:inline-block;font-size:10px;padding:1px 7px;border-radius:20px;border:1px solid var(--line2);
+  color:var(--cream2);background:#00000040;letter-spacing:.5px;white-space:nowrap}
+.pill.fem{border-color:#e07ab0;color:#f2a8cd}
+.pill.male{border-color:#5f9fd4;color:#9dcbee}
+.pill.ok{border-color:#3f7a3f;color:#96dc96}
+.pill.bad{border-color:#8a3a2c;color:#f2a898}
+.pill.warn{border-color:#8a6a2c;color:#f0cd8a}
+.pill.milk{border-color:#4d7fa8;color:var(--milk)}
+.pill.veal{border-color:var(--veal2);color:var(--veal)}
+.pill.bake{border-color:var(--bake2);color:#f5b8d6}
+.pill.gold{border-color:var(--gold2);color:var(--gold);background:#f5b7311a}
+.pill.gene{border-color:var(--gene2);color:#e0b3f0}
+
+.bigperf{display:flex;align-items:center;gap:12px;margin-bottom:9px}
+.perfring{width:74px;height:74px;flex:0 0 auto;position:relative}
+.perfring svg{transform:rotate(-90deg)}
+.perfring .val{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.perfring .val b{font-size:22px;color:var(--gold);line-height:1}
+.perfring .val small{font-size:8px;letter-spacing:1.5px;color:var(--dim)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 9px;font-size:11.5px;color:var(--dim)}
+.kv b{color:var(--cream);text-align:right;font-variant-numeric:tabular-nums}
+.note{font-size:11px;color:var(--dim);font-style:italic;line-height:1.45}
+.warnbox{background:#e0553f18;border:1px solid #8a3a2c;border-radius:9px;padding:7px 9px;font-size:11.5px;color:#f2a898;margin-bottom:8px;line-height:1.5}
+.okbox{background:#63c46318;border:1px solid #3f7a3f;border-radius:9px;padding:7px 9px;font-size:11.5px;color:#a9e2a9;margin-bottom:8px;line-height:1.5}
+.milkbox{background:#a9d3f514;border:1px solid #4d7fa8;border-radius:9px;padding:7px 9px;font-size:11.5px;color:#cfe6f8;margin-bottom:8px;line-height:1.5}
+.bakebox{background:#e879b014;border:1px solid var(--bake2);border-radius:9px;padding:7px 9px;font-size:11.5px;color:#f5c3dc;margin-bottom:8px;line-height:1.5}
+.vealbox{background:#f2c1a014;border:1px solid var(--veal2);border-radius:9px;padding:7px 9px;font-size:11.5px;color:#f6d6bd;margin-bottom:8px;line-height:1.5}
+.bankbox{background:#59a5dd14;border:1px solid #2b5b87;border-radius:9px;padding:7px 9px;font-size:11.5px;color:#cfe4f5;margin-bottom:8px;line-height:1.5}
+.bigwarn{background:linear-gradient(#7a2418,#4a140c);border:2px solid #c0392b;border-radius:12px;padding:12px;
+  font-size:13px;color:#ffe2d8;line-height:1.6;margin:10px 0}
+.bigwarn b{color:#fff}
+
+table.led{width:100%;border-collapse:collapse;font-size:11.5px}
+table.led td{padding:3px 0;border-bottom:1px dashed #ffffff12;color:var(--cream2)}
+table.led td:last-child{text-align:right;color:var(--cream);font-weight:bold;font-variant-numeric:tabular-nums}
+.revbar{display:flex;align-items:center;gap:7px;margin-bottom:5px;font-size:11px}
+.revbar .nm{width:96px;color:var(--cream2);flex:0 0 auto}
+.revbar .tr{flex:1;height:12px;background:#00000055;border-radius:4px;overflow:hidden;border:1px solid #ffffff10}
+.revbar .tr i{display:block;height:100%;border-radius:3px;transition:width .5s}
+.revbar .vv{width:66px;text-align:right;color:var(--cream);font-weight:bold;font-variant-numeric:tabular-nums}
+.scorewrap{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.scorewrap svg{flex:0 0 auto}
+.bandlist{display:flex;flex-direction:column;gap:2px;font-size:10.5px;flex:1;min-width:130px}
+.bandlist div{display:flex;align-items:center;gap:6px;color:var(--dim)}
+.bandlist i{width:11px;height:11px;border-radius:3px;flex:0 0 auto;display:block}
+.bandlist b{color:var(--cream2);font-weight:normal}
+.bandlist .on{color:var(--cream);font-weight:bold}
+
+.scrim{position:fixed;inset:0;background:radial-gradient(900px 600px at 50% 30%,#3a2817ee,#0b0704f5);
+  z-index:100;display:flex;align-items:center;justify-content:center;padding:18px;overflow-y:auto;backdrop-filter:blur(4px)}
+.scrim.hide{display:none}
+.sheet{background:linear-gradient(#33230f,#1f1509);border:2px solid var(--line2);border-radius:18px;
+  max-width:680px;width:100%;padding:22px;box-shadow:0 30px 90px #000c,inset 0 1px 0 #ffffff18;position:relative;max-height:92dvh;overflow-y:auto}
+.sheet:before{content:"";position:absolute;left:0;right:0;top:0;height:4px;border-radius:16px 16px 0 0;
+  background:linear-gradient(90deg,var(--meat),var(--veal),var(--gold),var(--grass),var(--milk),var(--bake),var(--gene))}
+.sheet.alarm{border-color:#c0392b;box-shadow:0 30px 90px #000c,0 0 60px #c0392b44}
+.sheet.alarm:before{background:linear-gradient(90deg,#8a1c0c,#e0553f,#f5b731,#e0553f,#8a1c0c)}
+.sheet h2{font-size:25px;color:var(--gold);letter-spacing:2px;margin-bottom:6px;text-shadow:2px 2px 0 #000;line-height:1.2}
+.sheet h4{font-size:13px;color:var(--gold);letter-spacing:1px;margin:14px 0 4px}
+.sheet p{font-size:12.5px;color:var(--cream2);line-height:1.6;margin-bottom:6px}
+.sheet p b{color:var(--cream)}
+.diffgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:14px 0}
+.diff{background:#00000045;border:2px solid var(--line);border-radius:13px;padding:12px 10px;text-align:center;transition:.15s}
+.diff:hover{border-color:var(--line2);transform:translateY(-2px)}
+.diff.on{border-color:var(--gold);background:#f5b7311c;box-shadow:0 0 20px #f5b73133}
+.diff .ic{font-size:26px;display:block;margin-bottom:3px}
+.diff .nm{font-size:14px;font-weight:bold;color:var(--cream);letter-spacing:1px}
+.diff .ca{font-size:17px;color:var(--gold);font-weight:bold;margin:3px 0}
+.diff .ds{font-size:10.5px;color:var(--dim);line-height:1.4}
+.save-slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.save-slot{background:#00000045;border:2px solid var(--line);border-radius:10px;padding:9px 6px;color:var(--cream2);font-size:11px}
+.save-slot.sel{border-color:var(--gold);background:#f5b7311c}
+.save-slot b{display:block;color:var(--cream);font-size:13px;margin-bottom:3px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:12px 0}
+.tags span{font-size:10.5px;background:#00000045;border:1px solid var(--line);border-radius:20px;padding:3px 10px;color:var(--cream2)}
+.manualgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:620px){.manualgrid,.diffgrid{grid-template-columns:1fr}}
+
+#tut{position:fixed;left:14px;bottom:14px;z-index:60;max-width:340px;background:linear-gradient(#3d2a14,#241809);
+  border:2px solid var(--gold2);border-radius:14px;padding:12px 13px;box-shadow:0 16px 44px #000b;animation:slideIn .3s ease}
+#tut.hide{display:none}
+#tut .th{font-size:10px;letter-spacing:2px;color:var(--gold2);display:flex;justify-content:space-between;margin-bottom:5px}
+#tut h5{font-size:14px;color:var(--gold);margin-bottom:4px}
+#tut p{font-size:11.8px;color:var(--cream2);line-height:1.5;margin-bottom:9px}
+#tut .dots{display:flex;gap:3px;margin-bottom:8px}
+#tut .dots i{width:100%;height:3px;background:#ffffff18;border-radius:2px}
+#tut .dots i.on{background:var(--gold)}
+
+#toasts{position:fixed;right:14px;top:74px;z-index:80;display:flex;flex-direction:column;gap:6px;align-items:flex-end;pointer-events:none}
+.toast{background:linear-gradient(#3d2a14,#241809);border:1px solid var(--line2);border-left:4px solid var(--gold);
+  border-radius:9px;padding:6px 12px;font-size:12.5px;color:var(--cream);box-shadow:0 8px 24px #000a;
+  animation:tin .3s cubic-bezier(.2,1.4,.4,1);max-width:300px}
+.toast.good{border-left-color:var(--ok)}.toast.bad{border-left-color:var(--bad)}
+.toast.milk{border-left-color:var(--milk)}.toast.gene{border-left-color:var(--gene)}
+.toast.bake{border-left-color:var(--bake)}.toast.veal{border-left-color:var(--veal)}
+.toast.depot{border-left-color:var(--grass)}
+.toast.out{animation:tout .3s forwards}
+@keyframes tin{from{opacity:0;transform:translateX(40px)}}
+@keyframes tout{to{opacity:0;transform:translateX(40px)}}
+
+@media(max-width:940px){
+  main{flex-direction:column}
+  #left{flex:0 0 auto;border-right:none;border-bottom:2px solid var(--line)}
+  #ticker{max-height:88px;flex:0 0 auto}
+  #right{min-width:0;flex:1;min-height:0}
+  .logo{font-size:16px;letter-spacing:2px}
+  .logo small{display:none}
+  .stat{padding:2px 7px;font-size:11px}
+  .stat b{font-size:12.5px}
+  nav button{font-size:10.5px;padding:8px 1px}
+  #tut{left:8px;right:8px;bottom:8px;max-width:none}
+  #toasts{top:auto;bottom:8px;right:8px}
+  .revbar .nm{width:80px}
+}
+</style>
+</head>
+<body>
+<noscript><p style="padding:30px">MOOGEN needs JavaScript to run the ranch.</p></noscript>
+
+<div id="app">
+  <header>
+    <div class="logo">🐄 MOO<em>GEN</em><small>GENETICS · VEAL · DAIRY · BAKERY · TRADE</small></div>
+    <div class="hud" id="hud"></div>
+    <div class="ctrl">
+      <button data-act="pause" id="bPause" title="Pause (Space)">⏸</button>
+      <button data-act="save" id="bSave" title="Save progress now; ranch progress autosaves continuously" disabled>💾 Save</button>
+      <button data-act="speed" data-n="1" class="on">1×</button>
+      <button data-act="speed" data-n="2">2×</button>
+      <button data-act="speed" data-n="4">4×</button>
+      <button data-act="mute" id="bMute" title="Mute (M)">🔊</button>
+      <button data-act="manual" title="Manual">❓</button>
+      <button data-act="askrestart" title="Restart">↻</button>
+    </div>
+  </header>
+
+  <div id="riskstrip"></div>
+  <div id="lostbar">
+    <span>🏦 The ranch is gone. The bank has the deed.</span>
+    <button class="btn sm" data-act="tostart">🌅 Start a new ranch</button>
+  </div>
+
+  <main>
+    <section id="left">
+      <div id="pastureWrap">
+        <canvas id="cv"></canvas>
+        <div id="ptip">Click cattle to inspect · Space pauses the sun</div>
+        <div id="weather">Dawn over the north pasture</div>
+      </div>
+      <div id="herdbar"></div>
+      <div id="ticker"><div class="ticktitle">RANCH LOG — LIVE</div><div id="ticklist"></div></div>
+    </section>
+
+    <section id="right">
+      <div id="auctionbar">
+        <span>🏆 A 95+ champion is standing in your pasture.</span>
+        <button class="btn sm" data-act="gotab" data-n="cow">To the Auction →</button>
+      </div>
+      <nav>
+        <button data-act="gotab" data-n="log" class="on">📜 LOG</button>
+        <button data-act="gotab" data-n="cow">🐄 COW</button>
+        <button data-act="gotab" data-n="market">🛒 MARKET</button>
+        <button data-act="gotab" data-n="depot">📦 DEPOT</button>
+        <button data-act="gotab" data-n="lab">🧪 LAB</button>
+        <button data-act="gotab" data-n="build">🏗️ BUILD</button>
+      </nav>
+      <div id="panel"></div>
+    </section>
+  </main>
+</div>
+
+<div id="toasts"></div>
+
+<div id="tut" class="hide">
+  <div class="th"><span>🤠 RANCH HAND'S GUIDE</span><span id="tutNum">1/16</span></div>
+  <div class="dots" id="tutDots"></div>
+  <h5 id="tutTitle"></h5>
+  <p id="tutBody"></p>
+  <div class="row"><button class="btn ghost sm" data-act="tutskip">Skip tutorial</button><span class="spacer"></span><button class="btn sm" data-act="tutnext" id="tutNext">Next →</button></div>
+</div>
+
+<div id="start" class="scrim">
+  <div class="sheet" style="text-align:center">
+    <h2>🐄 MOOGEN</h2>
+    <p style="max-width:560px;margin:0 auto 4px">A bovine genetics, veal, dairy &amp; bakery tycoon. Two trash-tier cows and a dream:
+      breed a <b>95+ Perfection</b> champion for the Grand Auction. Milk pays the feed bill, the bakery turns litres into cheesecake,
+      <b>veal calves are a delicacy</b> worth far more per kilo than beef, the depot sells you wholesale stock,
+      and your <b>credit score</b> decides how deep the bank will let you dig.</p>
+    <div class="diffgrid" id="diffGrid"></div>
+    <div class="save-slots" id="saveSlots" role="group" aria-label="Save slots"></div>
+    <div class="row" style="justify-content:center">
+      <button class="btn" data-act="newranch" id="bNewRanch" style="padding:10px 22px;font-size:14px">🌅 New Ranch · Slot 1</button>
+      <button class="btn ghost" data-act="continue" id="bContinue" style="padding:10px 18px">📂 Continue Slot 1</button>
+    </div>
+    <div class="tags">
+      <span>💘 ♀ + ♂ = calf</span><span>🤖 automated breeding</span><span>🧬 four genes, two alleles</span>
+      <span>🍼 veal = delicacy pricing</span><span>🥐 milk → goods</span><span>📦 buy wholesale, sell retail</span>
+      <span>🏦 dynamic credit score</span><span>⚠️ the line moves with your assets</span>
+    </div>
+    <p class="note">Your ranch autosaves continuously to its selected slot. Starting a new ranch replaces that slot.</p>
+  </div>
+</div>
+
+<div id="manual" class="scrim hide">
+  <div class="sheet">
+    <h2>🤠 Ranch Hand's Manual</h2>
+    <div class="manualgrid">
+      <div>
+        <h4>🏆 The Goal</h4>
+        <p>Raise a cow with <b>95+ Perfection</b> and sell it at the Grand Auction. Perfection = <b>50% meat Quality + 30% Yield + 20% Health</b>. Milk, veal and baked goods pay the wages; beef wins the ribbon.</p>
+        <h4>🧬 Genetics</h4>
+        <p>Two alleles per gene: <b>Quality, Yield, Health, Milk</b>. A calf takes one from each parent. <b>18%</b> mutation per allele (±3–12), <b>4%</b> jackpot (+10–18). Milk drifts independently of meat — most cattle are dual-purpose, a few are specialists.</p>
+        <h4>🤖 Automated Breeding</h4>
+        <p>Research <b>Automated Breeding</b> and the herd book runs itself: every cow that is old enough, empty and past her dry period is settled with your best available bull, up to three pairings a day. Choose the target — <b>Perfection, Beef, Milk or Veal</b> — and the program scores sires accordingly, avoiding a heifer's own father.</p>
+        <h4>🍼 Veal — a delicacy, not a cheat</h4>
+        <p>Cattle butchered at <b>15 days or younger</b> yield <b>veal</b>, not beef. Veal has its <b>own quality</b> drawn from the milk gene, health and the milk side of the ration — a trash calf still makes trash veal. What makes it valuable is the <b>delicacy rate</b>: roughly $5–13/kg against beef's $1–3.50/kg. A poor calf therefore sells for far more than a poor adult, but its low quality keeps restaurant covers and plate prices low. Restaurants pay a small fixed delicacy supplement, never a quality bonus.</p>
+        <h4>🥛 The Dairy</h4>
+        <p>Only adult cows milk. Bulls give nothing. A cow that just calved is <b>dry for 6 days</b>, then ramps up over 4 more. Every litre pulled shaves <b>0.25%</b> off her carcass, floor 55%.</p>
+      </div>
+      <div>
+        <h4>📦 Wholesale Depot</h4>
+        <p>Buy <b>milk, beef, veal, baked goods and feed by the pallet</b> — no herd required. Standing orders any day, plus five spot lots that refresh nightly. Wholesale costs sit above the co-op/distributor rate and below retail, so buying to resell to a middleman loses money; the profit is in your own grocery (×2.6 cuts &amp; milk, ×1.9 goods) and restaurant (desserts ×2.2). <b>Auto-restock</b> tops your shelves up to tomorrow's demand.</p>
+        <h4>🐄 Dealer spread</h4>
+        <p>Cattle are appraised once. The market asks <b>118–142%</b> of appraisal; the dealer pays you <b>78%</b>. Flipping an animal the same day always loses money — profit comes from breeding, feeding, ageing and processing.</p>
+        <h4>🏗️ Buildings</h4>
+        <p><b>Slaughterhouse $1,500</b> → 3 days on the rail, 72% of carcass becomes cuts held in your locker until you sell or process them. A grocery or restaurant sells cuts automatically. <b>Milk Parlor $1,100</b> → <b>Bakery $3,200</b>. <b>Cold Storage $1,200</b> stops spoilage. <b>Grocery $2,500</b> and <b>Restaurant $7,500</b> multiply the margin. A grocery alone unlocks lockers and shelves, so a pure trading ranch works.</p>
+        <h4>🏦 Credit score &amp; foreclosure</h4>
+        <p>Your score (300–850) is built from <b>company value</b> — herd appraisal, buildings, rail and oven work-in-progress, warehouse stock and feed — plus leverage, operating cashflow and infrastructure. A higher score raises your <b>borrowing line</b> (−$800 plus a share of company value) and <b>lowers your nightly interest</b>. Sell assets and the line shrinks with you. Reach the line and the bank forecloses; any purchase that would take you there raises a <b>WARNING — WILL MAKE YOU BROKE</b> first.</p>
+        <h4>⌨️ Controls</h4>
+        <p><b>Space</b> pause · <b>1 / 2 / 3</b> speed · <b>M</b> mute · click cattle to select them.</p>
+      </div>
+    </div>
+    <div class="row" style="margin-top:16px;justify-content:center"><button class="btn" data-act="closemanual">Back to the ranch</button></div>
+  </div>
+</div>
+
+<div id="modal" class="scrim hide"><div class="sheet" id="modalSheet"></div></div>
+
+<script>
+"use strict";
+/* ══════════════════════════════════════════════════════════════
+   MOOGEN — genetics · veal · dairy · bakery · wholesale trade
+   ══════════════════════════════════════════════════════════════ */
+const $=(s,r=document)=>r.querySelector(s);
+const clamp=(v,a,b)=>v<a?a:(v>b?b:v);
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const rf=(a,b)=>a+Math.random()*(b-a);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const money=n=>(n<0?'-$':'$')+Math.abs(Math.round(n)).toLocaleString('en-US');
+const kgf=n=>(n<10?n.toFixed(1):Math.round(n))+' kg';
+const lf=n=>(n<10?n.toFixed(1):Math.round(n))+' L';
+const uf=n=>(n<10?n.toFixed(1):Math.round(n))+' pcs';
+const DAYLEN=11, SAVEKEY='moogen_save_v5', RECORDKEY='moogen_records_v1', SAVE_SLOTS=3, BASELINE=800, LIVE_CUT=.78;
+const saveSlotKey=slot=>SAVEKEY+'_slot_'+slot;
+function readHighScores(){
+  try{const r=JSON.parse(localStorage.getItem(RECORDKEY)||'{}');return{totalMoney:Math.max(0,+r.totalMoney||0),bestCow:Math.max(0,+r.bestCow||0)};}
+  catch(e){return{totalMoney:0,bestCow:0};}
+}
+
+const DIFF={
+  cozy:{id:'cozy',name:'Cozy',icon:'🌼',cash:1000,feed:40,upkeep:5,rate:.012,sick:.020,tier:'common',
+        ds:'gentle upkeep · cheap borrowing · decent stock'},
+  standard:{id:'standard',name:'Standard',icon:'🤠',cash:600,feed:25,upkeep:9,rate:.020,sick:.035,tier:'cull',
+        ds:'the honest ranch · fair margins'},
+  brutal:{id:'brutal',name:'Brutal',icon:'🩸',cash:260,feed:12,upkeep:13,rate:.032,sick:.055,tier:'cull',
+        ds:'sickly stock · dear money · no mercy'}
+};
+const GENES=[
+  {k:'q',n:'Meat Quality',ic:'🥩',c:'#d1503c'},
+  {k:'y',n:'Yield',ic:'⚖️',c:'#f5b731'},
+  {k:'h',n:'Health',ic:'❤️',c:'#63c463'},
+  {k:'m',n:'Milk',ic:'🥛',c:'#a9d3f5'}
+];
+const TIERS={cull:[16,34],common:[30,50],select:[45,66],prime:[60,80],elite:[76,94]};
+const TIERNAME={cull:'Cull',common:'Common',select:'Select',prime:'Prime',elite:'Elite'};
+const FEEDS=[
+  {id:'hay',n:'Hay',cost:5,meat:0,milk:0,req:null,d:'Cheap filler. Keeps the lights on and nothing else.'},
+  {id:'silage',n:'Silage',cost:9,meat:6,milk:8,req:'silage',d:'Fermented and balanced — lifts meat, milk and veal together.'},
+  {id:'finish',n:'Beef Finisher',cost:18,meat:19,milk:1,req:'feed2',d:'Marbling rocket. Almost nothing for the pail or the veal crate.'},
+  {id:'dairy',n:'Dairy Ration',cost:17,meat:1,milk:21,req:'feed2',d:'Milk-fed everything: fills the tank, the bakery and the veal crate.'},
+  {id:'prime',n:'Prime Total Mix',cost:30,meat:15,milk:17,req:'nutrition',d:'Best of both worlds. Costs a fortune per mouth.'}
+];
+const RECIPES=[
+  {id:'butter',n:'Butter',ic:'🧈',milk:6,pantry:10,days:1,qty:4,base:8,req:null,unit:'blocks',
+   d:'Churn cream into salted blocks. The cheapest way to make milk keep.'},
+  {id:'croissant',n:'Croissant',ic:'🥐',milk:4,pantry:18,days:1,qty:12,base:2.4,req:null,unit:'pieces',
+   d:'Laminated butter dough, twelve a tray. Volume goods for a busy shop.'},
+  {id:'tart',n:'Custard Tart',ic:'🍮',milk:7,pantry:26,days:1,qty:10,base:4,req:'pastry',unit:'tarts',
+   d:'Baked custard in shortcrust. Needs Pastry Arts and a steady pail.'},
+  {id:'cake',n:'Cheesecake',ic:'🍰',milk:12,pantry:48,days:2,qty:6,base:14,req:'patisserie',unit:'cakes',
+   d:'Two days setting in the cold room. The highest margin the dairy can reach.'}
+];
+const BUILDINGS=[
+  {id:'barn',n:'Barn Expansion',ic:'🏚️',cost:900,up:6,max:3,req:null,
+   d:'Four more stalls under roof. The herd can only grow into space you build.',eff:n=>`+${n*4} herd capacity`},
+  {id:'parlor',n:'Milk Parlor',ic:'🥛',cost:1100,up:9,max:1,req:null,
+   d:'Stainless cluster, gentle vacuum, chilled 400 L bulk tank. The dairy chain starts here.',
+   eff:()=>'+25% volume · +6 milk quality · 400 L tank'},
+  {id:'bakery',n:'Bakery',ic:'🥐',cost:3200,up:28,max:1,req:'parlor',
+   d:'Deck oven, churn, laminator and a cold room. Turns milk into butter, croissants, tarts and cheesecake.',
+   eff:()=>'Milk → goods · oven slots · 120 pc shelf'},
+  {id:'slaugh',n:'Slaughterhouse',ic:'🔪',cost:1500,up:12,max:1,req:null,
+   d:'Three days on the rail. 72% of carcass weight becomes saleable beef — or veal, if the animal is 15 days or younger.',
+   eff:()=>'Beef & veal queue · 400 kg locker'},
+  {id:'cold',n:'Cold Storage',ic:'🧊',cost:1200,up:8,max:1,req:'slaugh',
+   d:'Blast chiller and a walk-in. Stops meat, veal, milk and baked goods spoiling before the customers arrive.',
+   eff:()=>'Cuts 8→18d · milk 4→8d · goods 5→10d · big lockers'},
+  {id:'grocery',n:'Grocery Store',ic:'🛒',cost:2500,up:25,max:1,req:null,
+   d:'Your own shopfront. Reputation decides footfall; quality decides reputation. Sells beef, veal, milk and bakery goods at full retail — and unlocks lockers even without a slaughterhouse.',
+   eff:()=>'Cuts ×2.6 · milk ×2.6 · goods ×1.9'},
+  {id:'rest',n:'Restaurant',ic:'🍽️',cost:7500,up:70,max:1,req:'grocery',
+   d:'Twenty-four covers, white cloth. Plate price scales with quality squared; veal adds a small fixed delicacy supplement and bakery goods become desserts at ×2.2.',
+   eff:()=>'Up to 34 covers · quality² pricing · desserts ×2.2'}
+];
+const RESEARCH=[
+  {id:'pedigree',n:'Pedigree Charts',cost:900,ic:'📜',d:'Reveal both alleles on all four genes and predict a calf before you commit to the breeding.'},
+  {id:'autobreed',n:'Automated Breeding',cost:2800,ic:'🤖',req:'pedigree',d:'The herd book runs itself: every ready cow is settled with your best available bull, up to 3 pairings a day. Choose the target — Perfection, Beef, Milk or Veal.'},
+  {id:'silage',n:'Silage Pit',cost:700,ic:'🌾',d:'Unlock Silage feed: +6 meat, +8 milk and veal quality, $9/unit.'},
+  {id:'feed2',n:'Feed Programs II',cost:1600,ic:'🧪',d:'Unlock Beef Finisher (+19 meat) and Dairy Ration (+21 milk & veal). Specialise the herd.'},
+  {id:'vealcrate',n:'Veal Crates',cost:2100,ic:'🍼',d:'Milk-fed rearing: +12 veal quality on every young animal and +10% veal carcass weight.'},
+  {id:'pastry',n:'Pastry Arts',cost:1900,ic:'🥐',d:'+8 quality on every baked batch, pantry costs −20%, a third oven slot, and Custard Tarts unlocked.'},
+  {id:'patisserie',n:'Grand Patisserie',cost:3800,ic:'🍰',req:'pastry',d:'Unlock Cheesecake — the richest dairy product — and baked goods keep 3 days longer.'},
+  {id:'nutrition',n:'Nutrition Lab',cost:3000,ic:'🔬',d:'Unlock Prime Total Mix: +15 meat and +17 milk at $30/unit.'},
+  {id:'vet',n:'Ranch Vet',cost:1100,ic:'💉',d:'Vet visits drop from $140 to $45 and sickness chance falls 35%.'},
+  {id:'dairysci',n:'Dairy Science',cost:1400,ic:'🥛',d:'+6 milk quality, +15% volume, and a per-cow pail forecast in every panel.'},
+  {id:'trade',n:'Trade Licence',cost:1800,ic:'📦',d:'Wholesale depot prices −12%, one extra spot lot each day, and Auto-restock unlocked.'},
+  {id:'splicer',n:'Gene Splicer',cost:3200,ic:'🧬',d:'Splice any of the four genes: 55% success for +8–14. Failure means gene loss, sickness, maybe sterility.'},
+  {id:'crispr',n:'CRISPR Suite',cost:6500,ic:'⚡',req:'splicer',d:'Splice success rises to 85% and failures bite far less hard.'},
+  {id:'embryo',n:'Embryo Transfer',cost:4200,ic:'🍼',d:'35% twin rate and gestation shortens from 9 days to 7.'},
+  {id:'coldchain',n:'Cold Chain Logistics',cost:2200,ic:'🚚',d:'+2 days shelf life on everything, and the dairy co-op pays 40% more per litre.'}
+];
+const DEPOT_KINDS=[
+  {id:'milk',n:'Raw Milk',ic:'🥛',unit:'L',cls:'milk',step:10},
+  {id:'beef',n:'Beef Cuts',ic:'🥩',unit:'kg',cls:'meat',step:10},
+  {id:'veal',n:'Veal Cuts',ic:'🍼',unit:'kg',cls:'veal',step:5},
+  {id:'butter',n:'Butter',ic:'🧈',unit:'pcs',cls:'bake',step:4},
+  {id:'croissant',n:'Croissants',ic:'🥐',unit:'pcs',cls:'bake',step:12},
+  {id:'tart',n:'Custard Tarts',ic:'🍮',unit:'pcs',cls:'bake',step:10},
+  {id:'cake',n:'Cheesecakes',ic:'🍰',unit:'pcs',cls:'bake',step:6},
+  {id:'feed',n:'Feed Pallet',ic:'🌾',unit:'units',cls:'feed',step:25}
+];
+const SELLERS=['Halloran & Sons','Cold Creek Co-op','Pike Valley Dairy','Rutledge Wholesale','Bellwether Foods',
+  'Ashgrove Creamery','Two Rivers Packing','Mercer Provisions','Stonebridge Larder','Fenwick Bros.'];
+const NAMES=['Bessie','Moolissa','Clover','Duchess','Buttercup','Maple','Juniper','Pepper','Willow','Hazel','Marigold','Cinnamon','Domino','Freckles','Nutmeg','Olive','Poppy','Saffron','Truffle','Waffles','Biscuit','Cocoa','Daisy','Ember','Fudge','Ginger','Honey','Ivy','Luna','Mocha','Noodle','Onyx','Pebble','Quinoa','Rosie','Sundae','Toffee','Velvet','Winnie','Yodel','Zinnia','Bramble','Comet','Dolly','Echo','Fern','Gus','Hank','Ike','Jasper','Kodiak','Leroy','Milo','Nash','Otis','Percy','Rufus','Sampson','Tank','Ulysses','Vern','Waylon','Yukon','Zeke'];
+const STRATS=[['perfection','🏆 Perfection'],['beef','🥩 Beef'],['milk','🥛 Milk'],['veal','🍼 Veal']];
+const TUT=[
+  ['Two cows and a dream','You inherited a heifer and a bull with terrible genes. Click either one in the pasture — or a chip below it — to open the 🐄 COW panel.'],
+  ['Perfection is the prize','The 🏆 readout is your best animal. Perfection = 50% meat Quality + 30% Yield + 20% Health. Get one to 95 and the Grand Auction opens. Milk, veal and baking never count toward it.'],
+  ['Feed shapes everything','🛒 MARKET holds the Feed Mill. Hay lifts nothing. Silage lifts meat, milk and veal together. Specialist rations push one and starve the others.'],
+  ['Breed upward','Select an adult cow, hit 💘 Breed, pick the bull. Gestation is 9 days. Each allele mutates 18% of the time and hits a +10–18 jackpot 4% of the time.'],
+  ['Let the herd book run itself','Research 🤖 Automated Breeding in the LAB and every ready cow is settled with your best bull automatically. Pick the target: Perfection, Beef, Milk or Veal.'],
+  ['The pail pays wages','Adult cows milk daily. Bulls give none. A cow that just calved is dry for 6 days. Every litre pulled shaves 0.25% off her carcass — toggle milking off to protect a champion.'],
+  ['Veal is a delicacy','Butcher an animal at 15 days or younger and you get 🍼 veal, not beef. Veal has its OWN quality from the milk gene and ration, but a delicacy rate of roughly $5–13/kg against beef\'s $1–3.50.'],
+  ['Why trash calves still pay','A poor calf makes poor veal — low quality, so cheap restaurant plates — but the delicacy rate means it still sells for far more than a poor adult. Quality and price are separate levers now.'],
+  ['No free flips','Cattle are appraised once. The market asks 118–142% of appraisal, the dealer pays you 78%. Buying and selling the same animal the same day always loses money.'],
+  ['Buy wholesale','📦 DEPOT sells milk, beef, veal, baked goods and feed by the pallet. Standing orders any day plus five spot lots nightly. You can run a shop with no herd at all.'],
+  ['Sell retail','Wholesale sits above the middleman rate and below retail. Your grocery pays ×2.6 for cuts and milk and ×1.9 for goods; restaurant desserts pay ×2.2. That gap is the business.'],
+  ['Build the chain','🏗️ BUILD: Slaughterhouse $1,500, Milk Parlor $1,100 → Bakery $3,200, Cold Storage $1,200, Grocery $2,500, Restaurant $7,500.'],
+  ['Your credit score','📜 LOG shows the bank dial. Company value — herd, buildings, work in progress, warehouse stock and feed — plus leverage and cashflow set a score from 300 to 850.'],
+  ['The line moves','Higher score, deeper borrowing line and cheaper interest. The line starts at −$800 and grows with your assets. Sell assets and it shrinks back toward you.'],
+  ['The warning','Reach the line and the bank forecloses. Any purchase that would take you there raises WARNING — WILL MAKE YOU BROKE first, with the exact number. You may still say yes.'],
+  ['Keep a brake','Hold something liquid: a milk tank, a locker of cuts, a tray of butter, a veal calf. That is what stops a bad week from becoming a foreclosure. Good luck, ranch hand.']
+];
+
+/* ---------- audio ---------- */
+const Audio_={ctx:null,on:true,
+  init(){ if(!this.ctx){try{this.ctx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){this.ctx=null;}} if(this.ctx&&this.ctx.state==='suspended')this.ctx.resume(); },
+  tone(f,d,type='sine',g=.08,f2=null,delay=0){
+    if(!this.on||!this.ctx)return;
+    const c=this.ctx,t=c.currentTime+delay,o=c.createOscillator(),v=c.createGain();
+    o.type=type;o.frequency.setValueAtTime(f,t);
+    if(f2)o.frequency.exponentialRampToValueAtTime(Math.max(30,f2),t+d);
+    v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+.012);
+    v.gain.exponentialRampToValueAtTime(.0001,t+d);
+    o.connect(v);v.connect(c.destination);o.start(t);o.stop(t+d+.03);
+  },
+  noise(d,g=.06,hp=600,delay=0){
+    if(!this.on||!this.ctx)return;
+    const c=this.ctx,t=c.currentTime+delay,n=Math.max(1,Math.floor(c.sampleRate*d));
+    const b=c.createBuffer(1,n,c.sampleRate),ch=b.getChannelData(0);
+    for(let i=0;i<n;i++)ch[i]=(Math.random()*2-1)*(1-i/n);
+    const s=c.createBufferSource();s.buffer=b;
+    const f=c.createBiquadFilter();f.type='highpass';f.frequency.value=hp;
+    const v=c.createGain();v.gain.value=g;s.connect(f);f.connect(v);v.connect(c.destination);s.start(t);
+  },
+  moo(){this.tone(150,.42,'sawtooth',.055,96);this.tone(226,.34,'triangle',.03,150,.05);},
+  coin(){this.tone(880,.09,'square',.045);this.tone(1320,.13,'square',.04,null,.06);},
+  cash(){this.tone(660,.07,'square',.05);this.tone(990,.07,'square',.05,null,.06);this.tone(1320,.16,'square',.045,null,.12);},
+  milk(){this.noise(.16,.05,1400);this.tone(1500,.09,'sine',.03,900,.02);},
+  chop(){this.noise(.1,.09,220);this.tone(90,.14,'square',.05,50);},
+  truck(){this.noise(.3,.06,180);this.tone(120,.34,'sawtooth',.045,180,.04);this.tone(300,.1,'square',.03,null,.3);},
+  bake(){this.noise(.18,.05,300);this.tone(392,.16,'triangle',.045,null,.04);this.tone(587,.22,'triangle',.04,null,.14);},
+  oven(){this.tone(330,.1,'sine',.04);this.tone(494,.16,'sine',.035,null,.08);},
+  birth(){[523,659,784,1047].forEach((f,i)=>this.tone(f,.22,'triangle',.05,null,i*.08));},
+  err(){this.tone(200,.2,'square',.05,90);},
+  alarm(){this.tone(320,.16,'square',.055,240);this.tone(240,.22,'square',.05,170,.16);},
+  buy(){this.tone(440,.08,'triangle',.05);this.tone(660,.14,'triangle',.045,null,.07);},
+  zap(){this.tone(1400,.2,'sawtooth',.045,180);this.noise(.14,.04,900,.03);},
+  build(){this.noise(.22,.07,300);this.tone(160,.3,'square',.045,240,.05);},
+  win(){[523,659,784,1047,1319,1568].forEach((f,i)=>this.tone(f,.4,'triangle',.06,null,i*.11));},
+  lose(){[392,330,262,196].forEach((f,i)=>this.tone(f,.5,'sawtooth',.05,null,i*.19));}
+};
+
+/* ---------- state ---------- */
+let S=null,sel=null,tab='log',breedFor=null,mFilter='all',startDiff='standard',ranchStarted=false,selectedSaveSlot=1,activeSaveSlot=1;
+let FX=[],floaters=[],tickDirty=true,panelDirty=true,pendingSpend=null;
+let cv,ctx,W=800,H=334,DPR=1,grass=[],hover=null;
+let lastT=0,hudAcc=0,lastAutoSave=Date.now(),lastSaveNotice=Date.now(),autosaveErrorShown=false,tutStep=0;
+const DEFAULT_DEPOT_QTY={milk:20,beef:20,veal:10,butter:8,croissant:24,tart:10,cake:6,feed:50};
+
+function newState(diffId){
+  const D=DIFF[diffId];
+  return {
+    v:5,diff:diffId,day:0,dayT:0,speed:1,paused:false,over:false,won:false,
+    cash:D.cash,feed:D.feed,baseRate:D.rate,upkeep:D.upkeep,sickRate:D.sick,
+    highScores:readHighScores(),
+    herd:[],nextId:1,nextLotId:1,feedProg:'hay',
+    res:{},bld:{barn:0,parlor:0,bakery:0,slaugh:0,cold:0,grocery:0,rest:0},
+    cuts:[],milk:[],goods:[],queue:[],bakeQ:[],market:[],depot:[],depotQty:{...DEFAULT_DEPOT_QTY},rep:34,
+    bakeRecipe:'butter',autoBake:true,autoBreed:true,breedStrategy:'perfection',autoRestock:false,
+    debtStage:0,scoreBand:null,opEMA:0,soldQ:0,soldW:0,auctionAnnounced:false,
+    log:[],
+    stats:{milkL:0,coop:0,grocery:0,rest:0,packer:0,wholesale:0,bakery:0,live:0,auction:0,
+           calves:0,butchered:0,spoiled:0,feedSpent:0,labSpent:0,buildSpent:0,best:0,renders:0,
+           interest:0,bakes:0,goodsUnits:0,depotSpent:0,vealKg:0,vealRev:0,autoBreeds:0},
+    lastReport:{customers:0,covers:0,grocRev:0,restRev:0,coopRev:0,wholeRev:0,diningQ:0,
+                goodsRev:0,desserts:0,bakeRev:0,interest:0,restock:0,vealBonus:0}
+  };
+}
+/* ---------- basic accessors ---------- */
+function capacity(){ return 4+S.bld.barn*4; }
+function feedProg(){ return FEEDS.find(f=>f.id===S.feedProg)||FEEDS[0]; }
+function has(id){ return !!S.res[id]; }
+function bld(id){ return S.bld[id]||0; }
+function recipe(id){ return RECIPES.find(r=>r.id===id)||RECIPES[0]; }
+function dkind(id){ return DEPOT_KINDS.find(k=>k.id===id)||DEPOT_KINDS[0]; }
+function milkCap(){ return bld('cold')?900:(bld('parlor')?400:120); }
+function cutsCap(){ return bld('cold')?1200:((bld('slaugh')||bld('grocery'))?400:0); }
+function goodsCap(){ return bld('cold')?400:((bld('bakery')||bld('grocery'))?120:0); }
+function milkLife(){ return (bld('cold')?8:4)+(has('coldchain')?2:0); }
+function cutsLife(){ return (bld('cold')?18:8)+(has('coldchain')?2:0); }
+function goodsLife(){ return (bld('cold')?10:5)+(has('patisserie')?3:0)+(has('coldchain')?2:0); }
+function bakeSlots(){ return bld('bakery')?(2+(has('pastry')?1:0)):0; }
+function pantryCost(r){ return Math.round(r.pantry*(has('pastry')?.8:1)); }
+function ph(c,k){ const g=c.genes[k]; return Math.round((g[0]+g[1])/2); }
+function stage(c){ const a=c.age; return a<=7?'Calf':a<=15?'Young':a<=45?'Adult':'Elder'; }
+function isVeal(c){ return c.age<=15; }
+function perfection(c){ return Math.round(.5*c.q+.3*ph(c,'y')+.2*c.hp); }
+function meatMult(c){ return clamp(1-c.milked*.0025,.55,1); }
+function rawRate(q){ return 1.1+q/100*2.4; }
+function vealRate(q){ return 5.0+q/100*8.5; }
+function milkMult(q){ return .35+Math.pow(q/100,1.4)*1.5; }
+function goodsUnit(kind,q){ const r=recipe(kind); return r.base*(.45+Math.pow(q/100,1.5)*1.6); }
+function cutUnit(b){ return b.kind==='veal'?vealRate(b.q):rawRate(b.q); }
+function agePen(a){ return a>40?Math.min(45,(a-40)*1.6):0; }
+function milkAgePen(a){ return a>45?Math.min(40,(a-45)*1.3):0; }
+function vealBonusAge(a){ return a<=7?16:a<=15?6:0; }
+function carcass(c){
+  const base=Math.min(520,55+c.age*11);
+  let w=base*(.7+ph(c,'y')/100*.6)*meatMult(c)*(c.sick?.9:1);
+  if(isVeal(c)&&has('vealcrate'))w*=1.10;
+  return w;
+}
+function vealCap(c){
+  const F=feedProg();
+  return clamp(.40*ph(c,'m')+.30*ph(c,'h')+.22*ph(c,'q')+F.milk*.9+vealBonusAge(c.age)
+    +(has('vealcrate')?12:0)+(c.sex==='F'?2:0)-(c.sick?20:0)-(c.hungry?12:0),3,100);
+}
+function milkPerDay(c){
+  if(!c||c.sex!=='F'||c.age<16||!c.dairy)return 0;
+  if(S.day<c.dry)return 0;
+  let base=2+ph(c,'m')/100*10;
+  if(has('dairysci'))base*=1.15;
+  if(bld('parlor'))base*=1.25;
+  let f=(.55+c.hp/100*.6);
+  if(c.preg>0)f*=.6;
+  if(c.sick)f*=.45;
+  if(c.age>45)f*=Math.max(.3,1-(c.age-45)*.03);
+  if(c.dry>0){const s=S.day-c.dry;if(s<4)f*=.5+s*.125;}
+  return Math.max(0,base*f);
+}
+function milkQualityCap(c){
+  const F=feedProg();
+  return clamp(ph(c,'m')+F.milk+(bld('parlor')?6:0)+(has('dairysci')?6:0)-milkAgePen(c.age)-(c.sick?22:0)-(c.hungry?14:0),3,100);
+}
+function meatQualityCap(c){
+  const F=feedProg();
+  return clamp(ph(c,'q')+F.meat-agePen(c.age)-(c.sick?18:0)-(c.hungry?12:0),3,100);
+}
+function healthCap(c){
+  const F=feedProg();
+  return clamp(ph(c,'h')+(F.meat+F.milk)/6-(c.sick?26:0)-(c.hungry?24:0)-(c.age>70?(c.age-70)*2:0),3,100);
+}
+function lineTag(c){
+  const q=ph(c,'q'),m=ph(c,'m');
+  if(isVeal(c))return['🍼 Veal prospect','veal'];
+  if(c.sex==='M')return q>=70?['🥩 Beef sire','']:['🐂 Sire',''];
+  if(m-q>=18)return['🥛 Dairy line','milk'];
+  if(q-m>=18)return['🥩 Beef line','bad'];
+  return['⚖️ Dual purpose',''];
+}
+/* ---------- one appraisal, two prices ---------- */
+function cowValue(c){
+  const p=perfection(c);
+  let v=140+Math.pow(p/100,2.15)*3000;
+  v+=Math.pow(ph(c,'m')/100,2)*(c.sex==='F'?1000:120);
+  if(isVeal(c)){
+    const crate=carcass(c)*.72*vealRate(c.vq)*1.6;
+    v=Math.max(v,crate*.92)+Math.pow(ph(c,'m')/100,1.6)*260;
+  }
+  const st=stage(c);
+  v*= st==='Calf'?.85: st==='Young'?.92: st==='Elder'?.55:1;
+  if(c.sex==='M')v*=1.12;
+  if(c.sick)v*=.45;
+  if(c.sterile)v*=.5;
+  if(c.preg>0)v*=1.15;
+  return v;
+}
+function liveValue(c){ return Math.round(cowValue(c)*LIVE_CUT); }
+function askPrice(c){ return Math.round(cowValue(c)*(c.ask||1.3)); }
+function bestPerf(){ let b=0;for(const c of S.herd)b=Math.max(b,perfection(c));return b; }
+function champ(){ let b=null;for(const c of S.herd)if(!b||perfection(c)>perfection(b))b=c;return b; }
+function nightlyUpkeep(){ let u=S.upkeep;for(const b of BUILDINGS)u+=b.up*bld(b.id);return u; }
+
+/* ---------- company value, credit score, dynamic line ---------- */
+function appraise(){
+  const herd=S.herd.reduce((a,c)=>a+liveValue(c),0);
+  const rail=S.queue.reduce((a,q)=>a+q.kg*(q.kind==='veal'?vealRate(q.q):rawRate(q.q))*1.6,0);
+  const ovens=S.bakeQ.reduce((a,b)=>a+b.qty*goodsUnit(b.kind,b.q),0);
+  const builds=BUILDINGS.reduce((a,b)=>a+b.cost*bld(b.id),0);
+  const stock=cutsValue()+totalMilk()*.9*milkMult(avgMilkQ())+goodsValueTotal();
+  const feed=S.feed*feedProg().cost;
+  return {herd,rail,ovens,builds,stock,feed,assets:herd+rail+ovens+builds+stock+feed};
+}
+function ownedBuildings(){ let n=0;for(const b of BUILDINGS)n+=bld(b.id)>0?1:0;return n; }
+function creditScore(){
+  const A=appraise(),debt=Math.max(0,-S.cash);
+  const ratio=debt/Math.max(1,A.assets);
+  let sc=300;
+  sc+=300*(1-Math.exp(-A.assets/9000));
+  sc+=120*clamp(1-ratio,0,1);
+  sc+=80*clamp(S.opEMA/600,0,1);
+  sc+=50*(ownedBuildings()/7);
+  return Math.round(clamp(sc,300,850));
+}
+const BANDS=[[300,450,'Poor','#e0553f'],[450,580,'Fair','#e8a33d'],[580,680,'Good','#f5b731'],
+             [680,780,'Strong','#6faa46'],[780,851,'Prime','#59a5dd']];
+function scoreBand(sc){ return BANDS.find(b=>sc>=b[0]&&sc<b[1])||BANDS[0]; }
+function leverage(sc){ return .22+(sc-300)/550*.58; }
+function creditLine(){ const A=appraise();return -Math.min(40000,Math.round(BASELINE+A.assets*leverage(creditScore()))); }
+function intRate(){ return S.baseRate*(1.55-(creditScore()-300)/550*.85); }
+function headroom(){ return S.cash-creditLine(); }
+function interestTonight(){ return S.cash<0?Math.ceil(-S.cash*intRate()):0; }
+function breaksYou(cost){ return S.cash-cost<=creditLine(); }
+function safeSpend(cost){ return S.cash-cost>creditLine()+60; }
+
+/* ---------- genetics ---------- */
+function mutate(v){
+  const r=Math.random();
+  if(r<.04)return clamp(v+ri(10,18),1,99);
+  if(r<.22)return clamp(v+(Math.random()<.5?-1:1)*ri(3,12),1,99);
+  return v;
+}
+function randomGenes(tier){
+  const b=TIERS[tier]||TIERS.common,g={},qb=ri(b[0],b[1]);
+  for(const k of ['q','y','h']){
+    const base=k==='q'?qb:clamp(qb+ri(-22,22),3,97);
+    g[k]=[clamp(base+ri(-8,8),1,99),clamp(base+ri(-8,8),1,99)];
+  }
+  let mb=qb+ri(-28,28);
+  if(Math.random()<.15)mb+=(Math.random()<.5?-1:1)*ri(24,44);
+  mb=clamp(mb,3,97);
+  g.m=[clamp(mb+ri(-8,8),1,99),clamp(mb+ri(-8,8),1,99)];
+  return g;
+}
+function inheritGenes(dam,sire){
+  const g={};
+  for(const k of ['q','y','h','m'])g[k]=[mutate(pick(dam.genes[k])),mutate(pick(sire.genes[k]))];
+  return g;
+}
+function makeSpots(seed){
+  let s=seed,out=[];const rnd=()=>{s=(s*9301+49297)%233280;return s/233280;};
+  const n=2+Math.floor(rnd()*3);
+  for(let i=0;i<n;i++)out.push({x:(rnd()-.5)*34,y:(rnd()-.5)*15,rx:4+rnd()*7,ry:3+rnd()*5,r:rnd()*3});
+  return out;
+}
+function makeCow(o={}){
+  const g=o.genes||randomGenes(o.tier||'common');
+  const age=o.age!=null?o.age:ri(16,30);
+  const c={
+    id:S.nextId++,name:o.name||pick(NAMES),sex:o.sex||(Math.random()<.5?'F':'M'),
+    age,genes:g,gen:o.gen||1,dam:o.dam||null,sire:o.sire||null,born:S.day,tier:o.tier||'common',
+    q:0,mq:0,vq:0,hp:0,sick:false,sickT:0,preg:0,sireId:null,dry:-1,milked:0,dairy:true,sterile:false,
+    hungry:false,lastMilk:0,splices:0,restUntil:-1,need:1,autoBred:false,ask:1.3,
+    seed:Math.random()*1000,px:rf(60,Math.max(120,W-60)),py:rf(H*.58,H*.9),vx:rf(-6,6),
+    face:Math.random()<.5?1:-1,tint:Math.random()<.3?'brown':'black',grazeT:rf(0,6),spots:null
+  };
+  c.q=clamp(ph(c,'q')-agePen(age)-(o.calf?ph(c,'q')*.5:0),3,100);
+  c.mq=clamp(ph(c,'m')-milkAgePen(age),3,100);
+  c.hp=clamp(ph(c,'h')-(o.sick?26:0),3,100);
+  c.vq=vealCap(c);
+  if(o.sick){c.sick=true;c.sickT=ri(4,7);}
+  c.spots=makeSpots(c.seed);
+  return c;
+}
+function marketCow(){
+  const roll=Math.random();
+  const tier=roll<.30?'cull':roll<.62?'common':roll<.84?'select':roll<.96?'prime':'elite';
+  const sex=Math.random()<.32?'M':'F';
+  const r=Math.random();
+  const age=r<.26?ri(2,15):r<.86?ri(17,38):ri(46,62);
+  const c=makeCow({tier,sex,age});
+  c.ask=rf(1.18,1.42);
+  c.price=askPrice(c);
+  return c;
+}
+function refreshMarket(free){
+  if(!free){ guardSpend(30,'📞 Livestock buyer call',()=>{
+    S.market=[];for(let i=0;i<6;i++)S.market.push(marketCow());
+    Audio_.buy();log('📞 Called the livestock buyer — six new offers on the board.','');renderAll();
+  });return; }
+  S.market=[];for(let i=0;i<6;i++)S.market.push(marketCow());
+  panelDirty=true;
+}
+
+/* ---------- wholesale depot ---------- */
+function tradeDisc(){ return has('trade')?.88:1; }
+function baseWholePrice(kind,q){
+  if(kind==='milk')return 1.55*milkMult(q);
+  if(kind==='beef')return rawRate(q)*1.95;
+  if(kind==='veal')return vealRate(q)*1.95;
+  if(kind==='feed')return Math.max(4,feedProg().cost*.9);
+  return goodsUnit(kind,q)*1.35;
+}
+function wholePrice(kind,q,mult){ return baseWholePrice(kind,q)*(mult||1)*tradeDisc(); }
+function depotSpace(kind){
+  if(kind==='milk')return Math.max(0,milkCap()-totalMilk());
+  if(kind==='beef'||kind==='veal')return Math.max(0,cutsCap()-totalCuts());
+  if(kind==='feed')return 9999;
+  return Math.max(0,goodsCap()-totalGoods());
+}
+function makeLot(){
+  const k=pick(DEPOT_KINDS);
+  const q=ri(24,92);
+  let qty;
+  if(k.id==='milk')qty=ri(3,12)*10;
+  else if(k.id==='beef')qty=ri(3,14)*10;
+  else if(k.id==='veal')qty=ri(2,8)*5;
+  else if(k.id==='feed')qty=ri(2,8)*25;
+  else if(k.id==='cake')qty=ri(2,6)*2;
+  else if(k.id==='butter')qty=ri(2,8)*4;
+  else qty=ri(2,8)*6;
+  return {id:S.nextLotId++,kind:k.id,q,qty,mult:rf(.88,1.05),seller:pick(SELLERS)};
+}
+function refreshDepot(){
+  S.depot=[];const n=5+(has('trade')?1:0);
+  for(let i=0;i<n;i++)S.depot.push(makeLot());
+  panelDirty=true;
+}
+function deliver(kind,qty,q){
+  if(kind==='milk')addMilk(qty,q);
+  else if(kind==='beef'||kind==='veal')addCuts(qty,q,kind);
+  else if(kind==='feed')S.feed+=qty;
+  else addGoods(kind,qty,q);
+}
+function buyLot(id){
+  const lot=S.depot.find(l=>l.id===+id);if(!lot)return;
+  const k=dkind(lot.kind),space=depotSpace(lot.kind);
+  if(space<=0){Audio_.err();toast('No storage space for that — build lockers or sell stock.','bad');return;}
+  const qty=Math.min(lot.qty,Math.floor(space));
+  const unit=wholePrice(lot.kind,lot.q,lot.mult),cost=Math.round(unit*qty);
+  guardSpend(cost,`${k.ic} ${qty} ${k.unit} of ${k.n}`,()=>{
+    S.cash-=cost;S.stats.depotSpent+=cost;
+    deliver(lot.kind,qty,lot.q);
+    if(qty>=lot.qty)S.depot=S.depot.filter(l=>l!==lot);else lot.qty-=qty;
+    Audio_.truck();burst(W*.5,H*.45,'coin',8);
+    log(`📦 Bought ${qty} ${k.unit} of ${k.n} (q${lot.q}) from ${lot.seller} at ${money(unit)}/${k.unit} → ${money(cost)}. Balance ${money(S.cash)}.`,'depot');
+    toast(`${k.ic} ${qty} ${k.unit} delivered`,'depot');debtWatch();renderAll();
+  });
+}
+function buyCustom(kind){
+  const k=dkind(kind),space=depotSpace(kind);
+  if(space<=0){Audio_.err();toast('No storage space for that.','bad');return;}
+  const qty=Math.min(S.depotQty[kind],Math.floor(space));
+  if(qty<=0){Audio_.err();return;}
+  const q=kind==='feed'?0:62;
+  const unit=wholePrice(kind,q,1),cost=Math.round(unit*qty);
+  guardSpend(cost,`${k.ic} ${qty} ${k.unit} of ${k.n}`,()=>{
+    S.cash-=cost;S.stats.depotSpent+=cost;
+    deliver(kind,qty,q);
+    Audio_.truck();
+    log(`📦 Standing order: ${qty} ${k.unit} of ${k.n}${kind==='feed'?'':` (contract grade q62)`} at ${money(unit)} → ${money(cost)}. Balance ${money(S.cash)}.`,'depot');
+    toast(`${k.ic} ${qty} ${k.unit} delivered`,'depot');debtWatch();renderAll();
+  });
+}
+function autoRestockRoutine(){
+  if(!has('trade')||!S.autoRestock||!bld('grocery'))return;
+  const cust=Math.round(4+Math.pow(S.rep/100,1.6)*70);
+  const covers=bld('rest')?clamp(Math.round(24*(.2+Math.pow(70/100,1.3))*(.6+S.rep/100*.6)),0,34):0;
+  const wants=[
+    ['milk',cust*1.4+covers*.3],
+    ['beef',cust*.9+covers*.45],
+    ['butter',cust*.35+covers*.25]
+  ];
+  let spent=0;
+  for(const [kind,target] of wants){
+    const have=kind==='milk'?totalMilk():kind==='beef'?totalCuts():totalGoods();
+    const need=Math.ceil(target*1.15-have);
+    if(need<=0)continue;
+    const space=Math.floor(depotSpace(kind));
+    const qty=Math.min(need,space);
+    if(qty<=0)continue;
+    const cost=Math.round(wholePrice(kind,62,1)*qty);
+    if(!safeSpend(cost))continue;
+    S.cash-=cost;S.stats.depotSpent+=cost;spent+=cost;
+    deliver(kind,qty,62);
+  }
+  if(spent>0){
+    S.lastReport.restock=spent;
+    log(`🔄 Auto-restock bought ${money(spent)} of wholesale stock to cover tomorrow's demand.`,'depot');
+  }
+}
+
+/* ---------- feedback ---------- */
+function log(m,c){ S.log.unshift({d:S.day,m,c:c||''});if(S.log.length>260)S.log.pop();tickDirty=true; }
+function toast(m,c){
+  const el=document.createElement('div');
+  el.className='toast '+(c||'');el.textContent=m;
+  $('#toasts').appendChild(el);
+  setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),320);},2600);
+  const list=$('#toasts').children;while(list.length>6)list[0].remove();
+}
+function floater(x,y,text,color){ floaters.push({x,y,text,color,life:1.5,vy:-26}); }
+function burst(x,y,type,n){
+  for(let i=0;i<n;i++){
+    const a=rf(0,Math.PI*2),sp=rf(20,90);
+    FX.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-40,life:rf(.6,1.3),type,
+      c:type==='milk'?'#e6f3ff':type==='coin'?'#f5b731':type==='heart'?'#f2a8cd':
+        type==='gene'?'#d592ef':type==='blood'?'#d1503c':type==='veal'?'#f2c1a0':type==='flour'?'#fff3e0':'#fff'});
+  }
+}
+
+/* ---------- spend guard ---------- */
+function guardSpend(cost,label,fn){
+  if(!S||S.over)return false;
+  const after=S.cash-cost,L=creditLine(),sc=creditScore();
+  if(after<=L){
+    pendingSpend={cost,label,fn};
+    const shortfall=L-after;
+    $('#modalSheet').className='sheet alarm';
+    $('#modalSheet').innerHTML=`
+      <h2 style="color:#ff8f75">⚠️ WARNING — WILL MAKE YOU BROKE</h2>
+      <p><b>${label}</b> costs <b>${money(cost)}</b>. Paying it drops your balance to
+        <b style="color:#ff8f75;font-size:17px">${money(after)}</b>.</p>
+      <div class="bigwarn">🏦 <b>Your credit line is ${money(L)} today</b> (score ${sc}, ${scoreBand(sc)[2]}).
+        This purchase puts you ${shortfall>0?money(shortfall)+' past':'exactly on'} that line.
+        <b>Confirming ends this run immediately.</b></div>
+      <table class="led">
+        <tr><td>Balance right now</td><td>${money(S.cash)}</td></tr>
+        <tr><td>Cost of ${label}</td><td>−${money(cost)}</td></tr>
+        <tr><td>Balance after purchase</td><td style="color:#ff8f75">${money(after)}</td></tr>
+        <tr><td>Dynamic credit line</td><td>${money(L)}</td></tr>
+        <tr><td>Company value</td><td>${money(appraise().assets)}</td></tr>
+        <tr><td>Interest rate</td><td>${(intRate()*100).toFixed(2)}% per night</td></tr>
+      </table>
+      <p class="note" style="margin-top:9px">Safer moves: sell the milk tank to the co-op, wholesale cuts or baked goods,
+        sell a veal calf, or sell an animal live. Remember the line shrinks when you sell assets.</p>
+      <div class="row" style="margin-top:15px;justify-content:center">
+        <button class="btn green" data-act="cancelspend">✋ Cancel — keep the ranch</button>
+        <button class="btn dang" data-act="confirmspend">Buy anyway and go broke</button>
+      </div>`;
+    $('#modal').classList.remove('hide');
+    S.paused=true;Audio_.alarm();renderHUD();
+    return false;
+  }
+  if(after<0){
+    toast(`🏦 Into debt: ${money(after)} · ${money(Math.ceil(-after*intRate()))} interest tonight`,'bad');
+    Audio_.alarm();
+  }
+  fn();checkSolvency();return true;
+}
+function checkSolvency(){
+  if(!S||S.over)return true;
+  if(S.cash<=creditLine()){endGame(false,'foreclosure');return true;}
+  return false;
+}
+function debtWatch(){
+  const L=creditLine();
+  let st=0;
+  if(S.cash<0)st=1;
+  if(S.cash<=L*.5)st=2;
+  if(S.cash<=L*.82)st=3;
+  if(st>S.debtStage){
+    if(st===1){log(`🏦 In the red at ${money(S.cash)}. Interest ${(intRate()*100).toFixed(2)}%/night. Your line is ${money(L)} (score ${creditScore()}).`,'bad');toast('🏦 In debt — interest is accruing','bad');}
+    if(st===2){log(`🏦 Halfway to the line: ${money(S.cash)} of ${money(L)}. ${money(headroom())} of headroom left.`,'bad');toast('🏦 Halfway to your credit line','bad');Audio_.alarm();}
+    if(st===3){log(`🚨 FORECLOSURE IMMINENT — ${money(S.cash)} against a ${money(L)} line. Only ${money(headroom())} left. Sell something tonight.`,'bad');toast('🚨 Foreclosure imminent — sell assets','bad');Audio_.alarm();}
+    S.debtStage=st;
+  }else if(st<S.debtStage)S.debtStage=st;
+  const band=scoreBand(creditScore())[2];
+  if(S.scoreBand&&band!==S.scoreBand){
+    const up=BANDS.findIndex(b=>b[2]===band)>BANDS.findIndex(b=>b[2]===S.scoreBand);
+    log(`🏦 Credit rating ${up?'upgraded':'downgraded'} to <b>${band}</b> (${creditScore()}). Line now ${money(creditLine())}, interest ${(intRate()*100).toFixed(2)}%/night.`,up?'good':'bad');
+    toast(`🏦 Credit rating: ${band}`,up?'good':'bad');
+  }
+  S.scoreBand=band;
+}
+
+/* ══════════════ DAILY SIMULATION ══════════════ */
+function advanceDay(){
+  S.day++;
+  const F=feedProg();
+  const report={customers:0,covers:0,grocRev:0,restRev:0,coopRev:0,wholeRev:0,diningQ:0,
+                goodsRev:0,desserts:0,bakeRev:0,interest:0,restock:0,vealBonus:0};
+  let opRev=0,feedBill=0;
+
+  for(const c of S.herd){
+    c.age++;
+    if(c.age>72&&Math.random()<(c.age-71)*.02){
+      c.dead=true;log(`🕯️ ${c.name} died of old age at ${c.age} days. The pasture is quieter.`,'bad');
+    }
+  }
+  S.herd=S.herd.filter(c=>!c.dead);
+  if(sel&&!S.herd.some(c=>c.id===sel))sel=null;
+
+  let need=0;
+  for(const c of S.herd){
+    let m=1;const st=stage(c);
+    if(c.sex==='M')m=1.4;
+    if(st==='Calf')m=.6;else if(st==='Young')m=.85;else if(st==='Elder')m=.9;
+    if(milkPerDay(c)>0)m+=.5;
+    c.need=m;need+=m;
+  }
+  let shortfall=0;
+  if(S.feed>=need)S.feed-=need;
+  else{
+    shortfall=need-S.feed;S.feed=0;
+    feedBill=Math.ceil(shortfall*F.cost*1.15);
+    S.cash-=feedBill;S.stats.feedSpent+=feedBill;
+    if(S.cash<creditLine()){for(const c of S.herd)c.hungry=true;log(`🌾 Feed emergency: ${Math.ceil(shortfall)} units on credit for ${money(feedBill)}. The herd goes hungry tonight.`,'bad');}
+    else{for(const c of S.herd)c.hungry=false;log(`🌾 Auto-bought ${Math.ceil(shortfall)} feed units for ${money(feedBill)} (15% panic premium).`,'');}
+  }
+  if(shortfall===0)for(const c of S.herd)c.hungry=false;
+
+  for(const c of S.herd){
+    const mc=meatQualityCap(c),mqc=milkQualityCap(c),hc=healthCap(c),vc=vealCap(c);
+    c.q+=(mc-c.q)*.14;c.mq+=(mqc-c.mq)*.20;c.hp+=(hc-c.hp)*.10;c.vq+=(vc-c.vq)*.18;
+    if(c.sick){c.sickT--;if(c.sickT<=0){c.sick=false;log(`💚 ${c.name} shook off the sickness.`,'good');}}
+    else{
+      const ch=S.sickRate*(has('vet')?.65:1)*(c.hp<45?1.8:1)*(c.hungry?2.2:1);
+      if(Math.random()<ch){c.sick=true;c.sickT=ri(4,7);log(`🤒 ${c.name} came down sick. Milk, marbling and veal all suffer.`,'bad');}
+    }
+    c.q=clamp(c.q,1,100);c.mq=clamp(c.mq,1,100);c.hp=clamp(c.hp,1,100);c.vq=clamp(c.vq,1,100);
+  }
+
+  let dayMilk=0;
+  for(const c of S.herd){
+    const L=milkPerDay(c);c.lastMilk=L;
+    if(L>0){c.milked+=L;dayMilk+=L;S.stats.milkL+=L;addMilk(L,c.mq);}
+  }
+  if(dayMilk>0){Audio_.milk();log(`🥛 Milked ${lf(dayMilk)} at quality ${Math.round(avgMilkQ())}. Tank holds ${lf(totalMilk())}.`,'milk');}
+
+  if(bld('bakery')&&S.autoBake)autoBake();
+
+  for(const c of [...S.herd]){
+    if(c.preg>0){
+      c.preg--;
+      if(c.preg<=0){
+        const sire=S.herd.find(x=>x.id===c.sireId)||null;
+        const twins=has('embryo')?Math.random()<.35:Math.random()<.08;
+        for(let i=0;i<(twins?2:1);i++){
+          if(S.herd.length>=capacity()){
+            S.cash+=180;S.stats.live+=180;
+            log('🐄 Stall space ran out — the newborn was sold at weaning for $180.','');continue;
+          }
+          const g=sire?inheritGenes(c,sire):inheritGenes(c,c);
+          const calf=makeCow({genes:g,age:0,calf:true,gen:Math.max(c.gen,sire?sire.gen:1)+1,
+            dam:c.name,sire:sire?sire.name:'AI straw'});
+          calf.px=clamp(c.px+rf(-30,30),34,W-34);calf.py=clamp(c.py+rf(-14,14),H*.57,H*.92);
+          S.herd.push(calf);S.stats.calves++;
+          burst(calf.px,calf.py-14,'heart',10);
+          log(`🎉 ${c.name} calved: ${calf.name} (${calf.sex==='F'?'heifer':'bull'}) — Perfection ${perfection(calf)}, milk gene ${ph(calf,'m')}, veal quality ${Math.round(calf.vq)}.`,'big');
+        }
+        c.dry=S.day+6;c.sireId=null;
+        log(`🚱 ${c.name} is dry for 6 days while she recovers. No milk until day ${c.dry}.`,'milk');
+        Audio_.birth();if(twins)toast('Twins! 🐄🐄','good');
+      }
+    }
+  }
+
+  autoBreedRoutine();
+
+  for(const q of [...S.queue]){
+    q.days--;
+    if(q.days<=0){
+      S.queue=S.queue.filter(x=>x!==q);
+      addCuts(q.kg,q.q,q.kind);S.stats.butchered++;
+      if(q.kind==='veal')S.stats.vealKg+=q.kg;
+      Audio_.chop();
+      const rate=q.kind==='veal'?vealRate(q.q):rawRate(q.q);
+      log(`${q.kind==='veal'?'🍼':'🔪'} ${q.name} finished on the rail: ${kgf(q.kg)} of ${q.kind} at quality ${Math.round(q.q)} — ${money(rate)}/kg wholesale basis.`,'veal');
+      toast(`${q.kind==='veal'?'🍼':'🔪'} ${kgf(q.kg)} ${q.kind} ready`,q.kind==='veal'?'veal':'good');
+    }
+  }
+  for(const b of [...S.bakeQ]){
+    b.days--;
+    if(b.days<=0){
+      S.bakeQ=S.bakeQ.filter(x=>x!==b);
+      addGoods(b.kind,b.qty,b.q);S.stats.bakes++;S.stats.goodsUnits+=b.qty;
+      const r=recipe(b.kind);Audio_.bake();burst(shedX(5),H*.44,'flour',12);
+      log(`${r.ic} Bakery out of the oven: ${b.qty} ${r.unit} of ${r.n} at quality ${Math.round(b.q)} — worth ${money(b.qty*goodsUnit(b.kind,b.q))} wholesale.`,'bake');
+      toast(`${r.ic} ${b.qty} ${r.n} ready`,'bake');
+    }
+  }
+
+  autoRestockRoutine();
+
+  const restFirst=(avgCutsQ()*.8+avgMilkQ()*.2)>=55;
+  const runRestaurant=()=>{
+    if(!bld('rest'))return;
+    const availC=totalCuts();
+    if(availC<=.01){S.rep=Math.max(0,S.rep-2);return;}
+    const availM=totalMilk();
+    const q=avgCutsQ()*.8+(availM>0?avgMilkQ()*.2:avgCutsQ()*.1);
+    let covers=clamp(Math.round(24*(.2+Math.pow(q/100,1.3))*(.6+S.rep/100*.6)),0,34);
+    covers=Math.min(covers,Math.floor(availC/.45));
+    if(covers<=0)return;
+    const useM=Math.min(availM,covers*.3);
+    const used=takeCuts(covers*.45);
+    if(useM>0)takeMilk(useM);
+    const plate=12+Math.pow(q/100,2)*90;
+    const vealShare=used.amt>0?used.vealKg/used.amt:0;
+    const delicacy=vealShare*14;
+    let gross=covers*(plate+delicacy);const cost=covers*16;
+    report.vealBonus=covers*delicacy;
+    const wantD=covers*.25,gotD=Math.min(totalGoods(),wantD);
+    if(gotD>0){
+      const g=takeGoods(gotD),dRev=g.val*2.2;
+      gross+=dRev;report.desserts=gotD;report.goodsRev+=dRev;
+      S.stats.bakery+=dRev;S.stats.rest+=dRev;opRev+=dRev;
+      soldQuality(g.q,gotD*2);
+    }
+    const net=gross-cost;
+    S.cash+=net;S.stats.rest+=net;opRev+=gross;
+    report.covers=covers;report.restRev=net;report.diningQ=q;
+    soldQuality(q,covers*3);
+    if(net>0)Audio_.cash();
+    log(`🍽️ Restaurant: ${covers} covers at ${money(plate)}${delicacy>0?` + ${money(delicacy)} veal supplement`:''}${gotD>0?` + ${uf(gotD)} desserts`:''} → ${money(net)} after ${money(cost)} service.`,net>0?'good':'bad');
+  };
+  const runGrocery=()=>{
+    if(!bld('grocery'))return;
+    const availC=totalCuts(),availM=totalMilk(),availG=totalGoods();
+    if(availC<=.01&&availM<=.01&&availG<=.01){S.rep=Math.max(0,S.rep-2);return;}
+    let cust=Math.round(4+Math.pow(S.rep/100,1.6)*70);
+    if(availC<=.01)cust=Math.round(cust*.6);
+    const wantC=cust*.9,wantM=cust*1.4,wantG=cust*.35;
+    const gotC=Math.min(availC,wantC),gotM=Math.min(availM,wantM),gotG=Math.min(availG,wantG);
+    const mq=avgMilkQ();
+    let rev=0,qSum=0,qW=0;
+    if(gotC>0){
+      const g=takeCuts(gotC),r=g.val*2.6;rev+=r;
+      if(g.vealKg>0)S.stats.vealRev+=r*(g.vealKg/g.amt);
+      qSum+=g.q*gotC;qW+=gotC;
+    }
+    if(gotM>0){takeMilk(gotM);rev+=gotM*2.6*milkMult(mq);qSum+=mq*gotM;qW+=gotM;}
+    if(gotG>0){const g=takeGoods(gotG),gr=g.val*1.9;rev+=gr;report.goodsRev+=gr;S.stats.bakery+=gr;qSum+=g.q*gotG;qW+=gotG;}
+    const served=Math.round(Math.max(gotC/.9,gotM/1.4,gotG/.35));
+    S.cash+=rev;S.stats.grocery+=rev;opRev+=rev;
+    report.customers=served;report.grocRev=rev;
+    if(qW>0)soldQuality(qSum/qW,qW);
+    if(gotC<wantC*.6||gotM<wantM*.6)S.rep=Math.max(0,S.rep-1.2);
+    if(rev>0)Audio_.coin();
+    log(`🛒 Grocery: ${served} customers — ${kgf(gotC)} cuts, ${lf(gotM)} milk, ${uf(gotG)} goods → ${money(rev)}. Reputation ${Math.round(S.rep)}.`,'good');
+  };
+  if(restFirst){runRestaurant();runGrocery();}else{runGrocery();runRestaurant();}
+
+  if(!bld('grocery')&&!bld('rest')){
+    const L=totalMilk();
+    if(L>0){
+      const q=avgMilkQ();takeMilk(L);
+      const rate=.9*milkMult(q)*(has('coldchain')?1.4:1),rev=L*rate;
+      S.cash+=rev;S.stats.coop+=rev;opRev+=rev;report.coopRev=rev;
+      log(`🚚 Co-op tanker collected ${lf(L)} at ${money(rate)}/L → ${money(rev)}.`,'milk');
+    }
+    const G=totalGoods();
+    if(G>0){
+      const g=takeGoods(G);S.cash+=g.val;S.stats.bakery+=g.val;opRev+=g.val;report.bakeRev=g.val;
+      log(`🚚 Distributor took ${uf(G)} of baked goods at quality ${Math.round(g.q)} → ${money(g.val)}. Build a grocery to keep that margin.`,'bake');
+    }
+    const C=totalCuts();
+    if(C>0&&!bld('slaugh')){
+      const g=takeCuts(C),rev=g.val*1.6;
+      S.cash+=rev;S.stats.wholesale+=rev;opRev+=rev;report.wholeRev=rev;
+      if(g.vealKg>0)S.stats.vealRev+=rev*(g.vealKg/g.amt);
+      log(`📦 No shopfront — the packer's agent wholesaled ${kgf(C)} for ${money(rev)}.`,'');
+    }
+  }
+  if(totalMilk()>milkCap()){
+    const over=totalMilk()-milkCap(),q=avgMilkQ();takeMilk(over);
+    const rev=over*.9*milkMult(q)*(has('coldchain')?1.4:1)*.85;
+    S.cash+=rev;S.stats.coop+=rev;opRev+=rev;report.coopRev+=rev;
+    log(`🥛 Tank overflow — ${lf(over)} sold off at a discount for ${money(rev)}.`,'milk');
+  }
+  if(totalCuts()>cutsCap()){
+    const over=totalCuts()-cutsCap();const g=takeCuts(over),rev=g.val*1.6;
+    S.cash+=rev;S.stats.wholesale+=rev;opRev+=rev;report.wholeRev+=rev;
+    log(`🥩 Locker overflow — ${kgf(over)} wholesaled for ${money(rev)}.`,'');
+  }
+  if(totalGoods()>goodsCap()){
+    const over=totalGoods()-goodsCap();const g=takeGoods(over),rev=g.val*.85;
+    S.cash+=rev;S.stats.bakery+=rev;opRev+=rev;report.bakeRev+=rev;
+    log(`🥐 Shelf overflow — ${uf(over)} cleared to a day-old buyer for ${money(rev)}.`,'bake');
+  }
+
+  const ml=milkLife(),cl=cutsLife(),gl=goodsLife();
+  let spM=0,spC=0,spG=0;
+  S.milk=S.milk.filter(b=>{if(S.day-b.day>=ml){spM+=b.L;return false;}return true;});
+  S.cuts=S.cuts.filter(b=>{if(S.day-b.day>=cl){spC+=b.kg;return false;}return true;});
+  S.goods=S.goods.filter(b=>{if(S.day-b.day>=gl){spG+=b.qty;return false;}return true;});
+  if(spM>0||spC>0||spG>0){
+    S.stats.spoiled+=spM+spC+spG;
+    log(`🦠 Spoilage: ${lf(spM)} sour milk, ${kgf(spC)} stale meat, ${uf(spG)} stale goods. Cold Storage keeps this from happening.`,'bad');
+    S.rep=Math.max(0,S.rep-3);
+  }
+
+  if(S.soldW>0)S.rep+=(S.soldQ/S.soldW-S.rep)*.10;
+  else if(bld('grocery')||bld('rest'))S.rep+=(28-S.rep)*.05;
+  S.rep=clamp(S.rep,0,100);S.soldQ=0;S.soldW=0;
+
+  const up=nightlyUpkeep();S.cash-=up;
+  if(S.cash<0){
+    const debt=-S.cash,r=intRate(),int=Math.ceil(debt*r);
+    S.cash-=int;S.stats.interest+=int;report.interest=int;
+    log(`🏦 Interest: ${money(debt)} × ${(r*100).toFixed(2)}% = ${money(int)}. Balance ${money(S.cash)} · line ${money(creditLine())}.`,'bad');
+  }
+  S.opEMA+=((opRev-up-report.interest-feedBill)-S.opEMA)*.25;
+  S.lastReport=report;
+  debtWatch();
+
+  refreshMarket(true);refreshDepot();
+  S.stats.best=Math.max(S.stats.best,bestPerf());
+  updateHighScores();
+  const bp=bestPerf();
+  if(bp>=95&&!S.auctionAnnounced){
+    S.auctionAnnounced=true;
+    log(`🏆 ${champ().name} hit ${bp} Perfection. The Grand Auction is open — go and sell a legend.`,'big');
+    toast('🏆 Grand Auction unlocked!','good');Audio_.win();
+  }
+  if(bp<95)S.auctionAnnounced=false;
+
+  if(checkSolvency())return;
+  const assets=totalCuts()*2+totalMilk()*1.5+totalGoods()*3+S.feed*feedProg().cost;
+  if(S.herd.length===0&&S.queue.length===0&&S.bakeQ.length===0&&S.cash+assets<230){endGame(false,'destitute');return;}
+  tickDirty=true;panelDirty=true;
+}
+function soldQuality(q,w){ S.soldQ+=q*w;S.soldW+=w; }
+
+/* ---------- automated breeding ---------- */
+function sireScore(b,strat){
+  if(strat==='beef')return ph(b,'q')*.6+ph(b,'y')*.3+ph(b,'h')*.1;
+  if(strat==='milk')return ph(b,'m')*.75+ph(b,'h')*.25;
+  if(strat==='veal')return ph(b,'m')*.45+ph(b,'h')*.35+ph(b,'q')*.2;
+  return perfection(b);
+}
+function bestSire(c,pool){
+  let best=null,bs=-1;
+  for(const b of pool){
+    if(S.day<b.restUntil)continue;
+    let s=sireScore(b,S.breedStrategy);
+    if(b.name===c.sire)s*=.8;
+    if(s>bs){bs=s;best=b;}
+  }
+  return best?{sire:best,score:bs}:null;
+}
+function autoBreedRoutine(){
+  if(!has('autobreed')||!S.autoBreed)return;
+  const bulls=S.herd.filter(b=>b.sex==='M'&&b.age>=16&&b.age<=70&&!b.sterile);
+  if(!bulls.length)return;
+  let count=0;
+  for(const c of S.herd){
+    if(count>=3)break;
+    if(!canBreed(c).ok)continue;
+    const pickd=bestSire(c,bulls);
+    if(!pickd)break;
+    c.preg=has('embryo')?7:9;c.sireId=pickd.sire.id;c.autoBred=true;
+    pickd.sire.restUntil=S.day+2;
+    S.stats.autoBreeds++;count++;
+    burst(c.px,c.py-18,'heart',7);
+    log(`🤖 Auto-bred ${c.name} × ${pickd.sire.name} (${S.breedStrategy} score ${Math.round(pickd.score)}) — calf due in ${c.preg} days.`,'gene');
+  }
+  if(count){Audio_.moo();toast(`🤖 ${count} breeding${count===1?'':'s'} settled automatically`,'gene');}
+}
+
+/* ---------- inventory ---------- */
+function addMilk(L,q){ if(L>0)S.milk.push({L,q,day:S.day}); }
+function addCuts(kg,q,kind){ if(kg>0)S.cuts.push({kg,q,kind:kind||'beef',day:S.day}); }
+function addGoods(kind,qty,q){ if(qty>0)S.goods.push({kind,qty,q,day:S.day}); }
+function totalMilk(){ return S.milk.reduce((a,b)=>a+b.L,0); }
+function totalCuts(){ return S.cuts.reduce((a,b)=>a+b.kg,0); }
+function beefKg(){ return S.cuts.reduce((a,b)=>a+(b.kind==='beef'?b.kg:0),0); }
+function avgBeefQ(){ const t=beefKg();return t?S.cuts.reduce((a,b)=>a+(b.kind==='beef'?b.q*b.kg:0),0)/t:0; }
+function vealKg(){ return S.cuts.reduce((a,b)=>a+(b.kind==='veal'?b.kg:0),0); }
+function totalGoods(){ return S.goods.reduce((a,b)=>a+b.qty,0); }
+function queuedGoods(){ return S.bakeQ.reduce((a,b)=>a+b.qty,0); }
+function avgMilkQ(){ const t=totalMilk();return t?S.milk.reduce((a,b)=>a+b.q*b.L,0)/t:0; }
+function avgCutsQ(){ const t=totalCuts();return t?S.cuts.reduce((a,b)=>a+b.q*b.kg,0)/t:0; }
+function cutsValue(){ return S.cuts.reduce((a,b)=>a+b.kg*cutUnit(b),0); }
+function goodsValueTotal(){ return S.goods.reduce((a,b)=>a+b.qty*goodsUnit(b.kind,b.q),0); }
+function goodsDemand(){
+  let d=0;
+  if(bld('grocery'))d+=Math.round(4+Math.pow(S.rep/100,1.6)*70)*.35;
+  if(bld('rest'))d+=24*.25*.7;
+  return d;
+}
+function takeMilk(L){
+  let need=L,q=0,got=0;
+  while(need>1e-6&&S.milk.length){
+    const b=S.milk[0],t=Math.min(b.L,need);
+    q+=b.q*t;got+=t;b.L-=t;need-=t;
+    if(b.L<=1e-6)S.milk.shift();
+  }
+  return {amt:got,q:got?q/got:0};
+}
+function takeCuts(kg){
+  let need=kg,q=0,got=0,val=0,veal=0;
+  while(need>1e-6&&S.cuts.length){
+    const b=S.cuts[0],t=Math.min(b.kg,need);
+    q+=b.q*t;got+=t;val+=t*cutUnit(b);
+    if(b.kind==='veal')veal+=t;
+    b.kg-=t;need-=t;
+    if(b.kg<=1e-6)S.cuts.shift();
+  }
+  return {amt:got,val,q:got?q/got:0,vealKg:veal};
+}
+function takeGoods(n){
+  let need=n,amt=0,val=0,q=0;
+  while(need>1e-6&&S.goods.length){
+    const b=S.goods[0],t=Math.min(b.qty,need),u=goodsUnit(b.kind,b.q);
+    amt+=t;val+=t*u;q+=b.q*t;b.qty-=t;need-=t;
+    if(b.qty<=1e-6)S.goods.shift();
+  }
+  return {amt,val,q:amt?q/amt:0};
+}
+
+/* ══════════════ ACTIONS ══════════════ */
+function getCow(id){ return S.herd.find(c=>c.id===+id)||null; }
+function selectCow(id){ const c=getCow(id);if(!c)return;sel=c.id;tab='cow';breedFor=null;Audio_.moo();renderAll(); }
+function buyCow(id){
+  const c=S.market.find(x=>x.id===+id);if(!c)return;
+  if(S.herd.length>=capacity()){Audio_.err();toast('No stall free — build a Barn Expansion.','bad');return;}
+  guardSpend(c.price,`🐄 ${c.name}`,()=>{
+    S.cash-=c.price;S.market=S.market.filter(x=>x!==c);
+    c.px=rf(60,Math.max(120,W-60));c.py=rf(H*.6,H*.9);
+    S.herd.push(c);sel=c.id;tab='cow';
+    Audio_.buy();burst(c.px,c.py-14,'coin',8);
+    log(`🛒 Bought ${c.name} (${TIERNAME[c.tier]}, ${c.sex==='F'?'♀':'♂'}, ${c.age}d) for ${money(c.price)} — dealer would pay ${money(liveValue(c))} back today.`,'');
+    toast(`${c.name} joined the herd`,'good');debtWatch();renderAll();
+  });
+}
+function buyFeed(n){
+  const F=feedProg(),cost=F.cost*n;
+  guardSpend(cost,`🌾 ${n} units of ${F.n}`,()=>{
+    S.cash-=cost;S.feed+=n;S.stats.feedSpent+=cost;
+    Audio_.buy();log(`🌾 Bought ${n} units of ${F.n} for ${money(cost)}. Balance ${money(S.cash)}.`,'');
+    debtWatch();renderAll();
+  });
+}
+function setFeed(id){
+  const f=FEEDS.find(x=>x.id===id);if(!f)return;
+  if(f.req&&!has(f.req)){Audio_.err();return;}
+  S.feedProg=id;Audio_.buy();
+  log(`🌾 Ration switched to ${f.n} — meat ${f.meat>=0?'+':''}${f.meat}, milk & veal ${f.milk>=0?'+':''}${f.milk}. Quality drifts over several days.`,'');
+  renderAll();
+}
+function doResearch(id){
+  const r=RESEARCH.find(x=>x.id===id);if(!r||has(id))return;
+  if(r.req&&!has(r.req)){Audio_.err();toast('Prerequisite research missing.','bad');return;}
+  guardSpend(r.cost,`🧪 ${r.n}`,()=>{
+    S.cash-=r.cost;S.res[id]=true;S.stats.labSpent+=r.cost;
+    Audio_.zap();log(`🧪 Research complete: ${r.n} (${money(r.cost)}). Balance ${money(S.cash)}.`,'gene');
+    toast(`🧪 ${r.n} unlocked`,'gene');
+    if(id==='autobreed')log('🤖 The herd book is automated. Set the target in the LAB — ready cows will be settled with your best bull each day.','gene');
+    debtWatch();renderAll();
+  });
+}
+function buyBuilding(id){
+  const b=BUILDINGS.find(x=>x.id===id);if(!b)return;
+  const n=bld(id);if(n>=b.max)return;
+  if(b.req&&!bld(b.req)){Audio_.err();toast(`Requires the ${BUILDINGS.find(x=>x.id===b.req).n}.`,'bad');return;}
+  const cost=Math.round(b.cost*(id==='barn'?(1+n*.55):1));
+  guardSpend(cost,`${b.ic} ${b.n}`,()=>{
+    S.cash-=cost;S.bld[id]=n+1;S.stats.buildSpent+=cost;
+    Audio_.build();
+    log(`🏗️ Built ${b.n}${id==='barn'?' #'+(n+1):''} for ${money(cost)}. Upkeep +${money(b.up)}/day. Company value and credit line rise.`,'big');
+    toast(`${b.ic} ${b.n} open for business`,'good');burst(W*.5,H*.4,'coin',14);
+    if(id==='bakery')log('🥐 The bakery is lit. Pick a recipe or leave Auto-bake on — spare milk becomes goods every day.','bake');
+    debtWatch();renderAll();
+  });
+}
+function toggleDairy(id){
+  const c=getCow(id);if(!c||c.sex!=='F')return;
+  c.dairy=!c.dairy;Audio_.milk();
+  log(c.dairy?`🥛 ${c.name} is back on the milking string.`:`🚱 Dried off ${c.name} — her carcass will stop shrinking.`,'milk');
+  renderAll();
+}
+function vetCow(id){
+  const c=getCow(id);if(!c||!c.sick)return;
+  const cost=has('vet')?45:140;
+  guardSpend(cost,`💉 Vet for ${c.name}`,()=>{
+    S.cash-=cost;c.sick=false;c.sickT=0;c.hp=clamp(c.hp+12,1,100);
+    Audio_.buy();burst(c.px,c.py-16,'heart',6);
+    log(`💉 Vet treated ${c.name} for ${money(cost)}.`,'good');debtWatch();renderAll();
+  });
+}
+function sellLive(id){
+  const c=getCow(id);if(!c)return;
+  const v=liveValue(c);S.cash+=v;S.stats.live+=v;
+  S.herd=S.herd.filter(x=>x!==c);if(sel===c.id)sel=null;
+  Audio_.cash();burst(c.px,c.py-14,'coin',10);floater(c.px,c.py-30,'+'+money(v),'#f5b731');
+  log(`💰 Dealer took ${c.name} for ${money(v)} (78% of ${money(cowValue(c))} appraisal)${c.sick?' — sick discount applied':''}. Balance ${money(S.cash)}.`,'good');
+  toast(`Sold ${c.name} · ${money(v)}`,'good');debtWatch();renderAll();
+}
+function packerSell(id){
+  const c=getCow(id);if(!c)return;
+  const veal=isVeal(c),kg=carcass(c),q=veal?c.vq:c.q;
+  const rate=veal?vealRate(q):rawRate(q),rev=kg*rate*.55,rend=Math.round(kg*.12);
+  S.cash+=rev;S.feed+=rend;S.stats.packer+=rev;
+  if(veal){S.stats.vealKg+=kg;S.stats.vealRev+=rev;}
+  S.herd=S.herd.filter(x=>x!==c);if(sel===c.id)sel=null;
+  Audio_.chop();burst(c.px,c.py-14,veal?'veal':'blood',9);floater(c.px,c.py-30,'+'+money(rev),veal?'#f2c1a0':'#d1503c');
+  log(`${veal?'🍼':'🔪'} Packer took ${c.name} as ${veal?'veal':'beef'}: ${kgf(kg)} at ${money(rate)}/kg × 55% → ${money(rev)} and ${rend} 🌾 rendered.`,'veal');
+  debtWatch();renderAll();
+}
+function butcherCow(id){
+  const c=getCow(id);if(!c)return;
+  if(!bld('slaugh')){Audio_.err();toast('You need a Slaughterhouse.','bad');return;}
+  const veal=isVeal(c);
+  guardSpend(45,`🔪 Kill fee for ${c.name}`,()=>{
+    S.cash-=45;
+    const kg=carcass(c)*.72,q=veal?c.vq:c.q;
+    S.queue.push({name:c.name,kg,q,kind:veal?'veal':'beef',days:3,total:3});
+    S.herd=S.herd.filter(x=>x!==c);if(sel===c.id)sel=null;
+    Audio_.chop();burst(c.px,c.py-14,veal?'veal':'blood',9);
+    log(`${veal?'🍼':'🔪'} ${c.name} is on the rail — ${kgf(kg)} of ${veal?'veal':'beef'} at quality ${Math.round(q)} in 3 days.`,'veal');
+    toast(`${veal?'🍼':'🔪'} ${veal?'Veal':'Carcass'} hung — 3 days`,veal?'veal':'good');
+    tab='build';debtWatch();renderAll();
+  });
+}
+function wholesaleAll(){
+  const kg=totalCuts();if(kg<=0){Audio_.err();return;}
+  const g=takeCuts(kg),rev=g.val*1.6;
+  S.cash+=rev;S.stats.wholesale+=rev;
+  if(g.vealKg>0)S.stats.vealRev+=rev*(g.vealKg/g.amt);
+  Audio_.cash();log(`📦 Wholesaled ${kgf(kg)} (${kgf(g.vealKg)} veal) at quality ${Math.round(g.q)} → ${money(rev)}. Balance ${money(S.cash)}.`,'good');
+  toast(`Wholesale ${money(rev)}`,'good');debtWatch();renderAll();
+}
+function renderToFeed(){
+  const kg=totalCuts();if(kg<=0){Audio_.err();return;}
+  takeCuts(kg);
+  const units=Math.round(kg*1.2);S.feed+=units;S.stats.renders+=units;
+  Audio_.chop();log(`♻️ Rendered ${kgf(kg)} of cuts into ${units} 🌾 feed units.`,'');
+  toast(`♻️ +${units} feed`,'good');renderAll();
+}
+function sellMilkCoop(){
+  const L=totalMilk();if(L<=0){Audio_.err();return;}
+  const q=avgMilkQ();takeMilk(L);
+  const rate=.9*milkMult(q)*(has('coldchain')?1.4:1),rev=L*rate;
+  S.cash+=rev;S.stats.coop+=rev;
+  Audio_.coin();log(`🚚 Sold ${lf(L)} to the co-op at ${money(rate)}/L → ${money(rev)}. Balance ${money(S.cash)}.`,'milk');
+  debtWatch();renderAll();
+}
+function wholesaleGoods(){
+  const G=totalGoods();if(G<=0){Audio_.err();return;}
+  const g=takeGoods(G);S.cash+=g.val;S.stats.bakery+=g.val;
+  Audio_.cash();log(`🚚 Distributor took ${uf(G)} of baked goods at quality ${Math.round(g.q)} → ${money(g.val)}. Balance ${money(S.cash)}.`,'bake');
+  toast(`Bakery wholesale ${money(g.val)}`,'bake');debtWatch();renderAll();
+}
+function setRecipe(id){
+  const r=recipe(id);
+  if(r.req&&!has(r.req)){Audio_.err();toast('Research needed for that recipe.','bad');return;}
+  S.bakeRecipe=id;Audio_.oven();renderAll();
+}
+function toggleAuto(){
+  S.autoBake=!S.autoBake;Audio_.oven();
+  log(S.autoBake?'🔄 Auto-bake ON — ovens run whenever there is milk, cash and shelf space.':'⏹️ Auto-bake OFF — you will load the ovens yourself.','bake');
+  renderAll();
+}
+function bake(id,auto){
+  if(!bld('bakery')){if(!auto){Audio_.err();toast('Build the Bakery first.','bad');}return;}
+  const r=recipe(id);
+  if(r.req&&!has(r.req)){if(!auto){Audio_.err();toast('That recipe needs more research.','bad');}return;}
+  if(S.bakeQ.length>=bakeSlots()){if(!auto){Audio_.err();toast('Every oven slot is full.','bad');}return;}
+  if(totalMilk()<r.milk){if(!auto){Audio_.err();toast(`Need ${lf(r.milk)} in the tank — you have ${lf(totalMilk())}.`,'bad');}return;}
+  const cost=pantryCost(r);
+  const run=()=>{
+    S.cash-=cost;
+    const m=takeMilk(r.milk),q=clamp(m.q+(has('pastry')?8:0),1,100);
+    S.bakeQ.push({kind:r.id,qty:r.qty,q,days:r.days,total:r.days});
+    Audio_.oven();burst(shedX(5),H*.46,'flour',7);
+    log(`${r.ic} Loaded the oven: ${r.n} — ${lf(r.milk)} at quality ${Math.round(m.q)} + ${money(cost)} pantry → ${r.qty} ${r.unit} in ${r.days} day${r.days===1?'':'s'}.`,'bake');
+    if(!auto){toast(`${r.ic} ${r.n} in the oven`,'bake');debtWatch();renderAll();}
+    else{tickDirty=true;panelDirty=true;}
+  };
+  if(auto){if(safeSpend(cost))run();return;}
+  guardSpend(cost,`${r.ic} ${r.n} pantry`,run);
+}
+function autoBake(){
+  if(S.bakeQ.length>=bakeSlots())return;
+  const r=recipe(S.bakeRecipe);
+  if(r.req&&!has(r.req))return;
+  if(totalGoods()+queuedGoods()>=Math.max(6,goodsDemand()*2.2))return;
+  if(totalMilk()<r.milk)return;
+  bake(r.id,true);
+}
+function startBreed(id){
+  const c=getCow(id);if(!c)return;
+  const b=canBreed(c);
+  if(!b.ok){Audio_.err();toast(b.why,'bad');return;}
+  breedFor=c.id;renderAll();
+}
+function canBreed(c){
+  if(c.sex!=='F')return{ok:false,why:'Only cows carry a calf.'};
+  if(c.age<16)return{ok:false,why:'Too young — heifers breed from day 16.'};
+  if(c.age>45)return{ok:false,why:'Too old to breed safely.'};
+  if(c.preg>0)return{ok:false,why:'Already in calf.'};
+  if(c.sterile)return{ok:false,why:'Sterile after a failed splice.'};
+  if(S.day<c.dry)return{ok:false,why:`Still dry from calving until day ${c.dry}.`};
+  if(S.herd.length>=capacity())return{ok:false,why:'No stall free for a calf — build a barn.'};
+  return{ok:true,why:''};
+}
+function matesFor(c){ return S.herd.filter(b=>b.sex==='M'&&b.age>=16&&b.age<=70&&!b.sterile&&S.day>=b.restUntil); }
+function breedWith(damId,sireId){
+  const d=getCow(damId),s=getCow(sireId);if(!d||!s)return;
+  if(!canBreed(d).ok){Audio_.err();return;}
+  d.preg=has('embryo')?7:9;d.sireId=s.id;s.restUntil=S.day+2;d.autoBred=false;breedFor=null;
+  Audio_.moo();burst(d.px,d.py-18,'heart',12);
+  log(`💘 ${d.name} × ${s.name} — calf due in ${d.preg} days.`,'gene');
+  toast('💘 Breeding settled','good');renderAll();
+}
+function predict(d,s){
+  const out={};
+  for(const k of ['q','y','h','m']){
+    out[k]=[Math.round((Math.min(...d.genes[k])+Math.min(...s.genes[k]))/2),
+            Math.round((Math.max(...d.genes[k])+Math.max(...s.genes[k]))/2)];
+  }
+  return {g:out,p:[Math.round(.5*out.q[0]+.3*out.y[0]+.2*out.h[0]),Math.round(.5*out.q[1]+.3*out.y[1]+.2*out.h[1])]};
+}
+function splice(id,k){
+  const c=getCow(id);if(!c||!has('splicer'))return;
+  const cost=has('crispr')?2400:1800,gname=GENES.find(g=>g.k===k).n;
+  guardSpend(cost,`🧬 Splice ${gname} on ${c.name}`,()=>{
+    S.cash-=cost;S.stats.labSpent+=cost;c.splices++;
+    if(Math.random()<(has('crispr')?.85:.55)){
+      const idx=Math.random()<.5?0:1,gain=ri(8,14);
+      c.genes[k][idx]=clamp(c.genes[k][idx]+gain,1,99);
+      Audio_.zap();burst(c.px,c.py-18,'gene',16);
+      log(`🧬 SPLICE SUCCESS — ${c.name}'s ${gname} allele +${gain} (now ${c.genes[k].join(' / ')}).`,'gene');
+      toast(`🧬 +${gain} ${gname}`,'gene');
+    }else{
+      const idx=Math.random()<.5?0:1,loss=has('crispr')?ri(3,7):ri(8,16);
+      c.genes[k][idx]=clamp(c.genes[k][idx]-loss,1,99);
+      c.sick=true;c.sickT=ri(4,7);
+      if(!has('crispr')&&Math.random()<.28)c.sterile=true;
+      Audio_.err();burst(c.px,c.py-18,'blood',12);
+      log(`☣️ SPLICE FAILURE — ${c.name} lost ${loss} ${gname}, fell sick${c.sterile?' and is now STERILE':''}.`,'bad');
+      toast('☣️ Splice failed','bad');
+    }
+    debtWatch();renderAll();
+  });
+}
+function grandAuction(id){
+  const c=getCow(id);if(!c)return;
+  const p=perfection(c);if(p<95){Audio_.err();return;}
+  const price=Math.round(6000+(p-95)*2500+carcass(c)*4);
+  S.cash+=price;S.stats.auction+=price;
+  S.herd=S.herd.filter(x=>x!==c);if(sel===c.id)sel=null;
+  Audio_.win();burst(W*.5,H*.5,'coin',40);
+  log(`🏆 GRAND AUCTION — ${c.name} (${p} Perfection) sold for ${money(price)}. The crowd stood up.`,'big');
+  if(!S.won){S.won=true;endGame(true,'auction',{cow:c.name,perf:p,price});}
+  else{toast(`🏆 Another legend sold · ${money(price)}`,'good');debtWatch();renderAll();}
+}
+function toggleAutoBreed(){
+  if(!has('autobreed')){Audio_.err();return;}
+  S.autoBreed=!S.autoBreed;Audio_.buy();
+  log(S.autoBreed?'🤖 Automated breeding ON — ready cows will be settled with the best bull each day.':'🤖 Automated breeding paused.','gene');
+  renderAll();
+}
+function setStrategy(s){ S.breedStrategy=s;Audio_.buy();log(`🤖 Breeding target set to ${s}. Sires are now scored on that trait.`,'gene');renderAll(); }
+function toggleRestock(){
+  if(!has('trade')){Audio_.err();toast('Research the Trade Licence first.','bad');return;}
+  S.autoRestock=!S.autoRestock;Audio_.truck();
+  log(S.autoRestock?'🔄 Auto-restock ON — the depot will top your shelves up to tomorrow\'s demand.':'🔄 Auto-restock OFF.','depot');
+  renderAll();
+}
+
+/* ══════════════ END / SAVE ══════════════ */
+function endGame(win,reason,info){
+  S.over=!win;S.paused=true;
+  const st=S.stats,A=appraise(),sc=creditScore();
+  let html='';
+  if(win){
+    $('#modalSheet').className='sheet';
+    html=`<h2>🏆 THE GRAND AUCTION</h2>
+      <p><b>${info.cow}</b> walked into the ring at <b>${info.perf} Perfection</b> and the paddock went silent.
+      Sold for <b style="color:var(--gold);font-size:19px">${money(info.price)}</b>.</p>
+      <p>Four genes, two alleles each, an automated herd book, a veal crate, a bakery and a shopfront — that is how a ranch becomes a name.</p>`;
+  }else{
+    $('#modalSheet').className='sheet alarm';
+    const t=reason==='foreclosure'
+      ? ['🏦 FORECLOSURE',`Your balance reached <b>${money(S.cash)}</b> against a dynamic line of <b>${money(creditLine())}</b> (score ${sc}). Interest compounded nightly until the bank called the note and the sheriff put a chain on the gate.`]
+      : ['🥀 THE PASTURE IS EMPTY','No cattle, nothing on the rail, nothing in the ovens, no stock, no money. A ranch is a herd, and you have none.'];
+    html=`<h2 style="color:#ff8f75">${t[0]}</h2><p>${t[1]}</p>`;
+    Audio_.lose();
+  }
+  html+=`<h4>📊 The ledger, day ${S.day}</h4>
+    <table class="led">
+      <tr><td>Grand Auction</td><td>${money(st.auction)}</td></tr>
+      <tr><td>Restaurant</td><td>${money(st.rest)}</td></tr>
+      <tr><td>Grocery retail</td><td>${money(st.grocery)}</td></tr>
+      <tr><td>Bakery goods</td><td>${money(st.bakery)}</td></tr>
+      <tr><td>Wholesale cuts</td><td>${money(st.wholesale)}</td></tr>
+      <tr><td>Veal revenue (within the above)</td><td>${money(st.vealRev)}</td></tr>
+      <tr><td>Packer (raw carcass)</td><td>${money(st.packer)}</td></tr>
+      <tr><td>Dairy co-op</td><td>${money(st.coop)}</td></tr>
+      <tr><td>Live cattle sales</td><td>${money(st.live)}</td></tr>
+      <tr><td>Wholesale purchases</td><td>−${money(st.depotSpent)}</td></tr>
+      <tr><td>Interest paid</td><td style="color:#f2a898">−${money(st.interest)}</td></tr>
+      <tr><td>Milk produced / goods baked</td><td>${lf(st.milkL)} / ${Math.round(st.goodsUnits)} pcs</td></tr>
+      <tr><td>Veal produced</td><td>${kgf(st.vealKg)}</td></tr>
+      <tr><td>Calves born / auto-breedings</td><td>${st.calves} / ${st.autoBreeds}</td></tr>
+      <tr><td>Best Perfection reached</td><td>${st.best}</td></tr>
+      <tr><td>Final company value</td><td>${money(A.assets)}</td></tr>
+      <tr><td>Final credit score</td><td>${sc} · ${scoreBand(sc)[2]}</td></tr>
+      <tr><td>Cash on hand</td><td>${money(S.cash)}</td></tr>
+    </table>
+    <div class="row" style="margin-top:16px;justify-content:center">
+      ${win?'<button class="btn green" data-act="keepplaying">Keep ranching →</button>':'<button class="btn" data-act="newranch">🌅 New Ranch</button>'}
+      ${win?'<button class="btn ghost" data-act="tostart">🌅 New Ranch</button>':'<button class="btn ghost" data-act="closemodal">Look at the pasture</button>'}
+    </div>`;
+  $('#modalSheet').innerHTML=html;
+  $('#modal').classList.remove('hide');
+  save();renderHUD();
+}
+function save(){
+  if(!S||!ranchStarted)return false;
+  try{
+    updateHighScores();
+    localStorage.setItem(saveSlotKey(activeSaveSlot),JSON.stringify(S));
+    return true;
+  }catch(e){return false;}
+}
+function postHighScore(scoreType,score,scoreLabel){
+  if(window.parent===window||!Number.isFinite(score)||score<0)return;
+  window.parent.postMessage({type:'arcade:score',gameId:'moogen',scoreType,score,scoreLabel,mode:'classic'},'*');
+}
+function updateHighScores(){
+  if(!S||S.day<=0)return;
+  if(!S.highScores)S.highScores=readHighScores();
+  const saved=readHighScores();
+  let changed=false;
+  if(saved.totalMoney>S.highScores.totalMoney){S.highScores.totalMoney=saved.totalMoney;changed=true;}
+  if(saved.bestCow>S.highScores.bestCow){S.highScores.bestCow=saved.bestCow;changed=true;}
+  const cash=Math.min(1e9,Math.max(0,Math.floor(S.cash)));
+  const cow=Math.max(S.stats.best||0,bestPerf());
+  if(cash>S.highScores.totalMoney){S.highScores.totalMoney=cash;changed=true;postHighScore('total_money',cash,`Total money · ${money(cash)}`);}
+  if(cow>S.highScores.bestCow){S.highScores.bestCow=cow;changed=true;postHighScore('best_cow',cow,`Best cow · ${cow} Perfection`);}
+  if(changed)try{localStorage.setItem(RECORDKEY,JSON.stringify(S.highScores));}catch(e){}
+}
+function rawSaveForSlot(slot){
+  try{
+    const raw=localStorage.getItem(saveSlotKey(slot));
+    return raw||(slot===1?localStorage.getItem(SAVEKEY):null);
+  }catch(e){return null;}
+}
+function paintSaveSlots(){
+  const box=$('#saveSlots');
+  box.innerHTML=Array.from({length:SAVE_SLOTS},(_,i)=>{
+    const slot=i+1;
+    let summary='Empty slot';
+    try{
+      const raw=rawSaveForSlot(slot),o=raw?JSON.parse(raw):null;
+      if(o&&o.v===5)summary=`Day ${o.day||0} · ${money(o.cash||0)}`;
+    }catch(e){}
+    return `<button class="save-slot${slot===selectedSaveSlot?' sel':''}" data-act="saveslot" data-n="${slot}" aria-pressed="${slot===selectedSaveSlot}">
+      <b>Slot ${slot}</b>${summary}</button>`;
+  }).join('');
+  const hasSelectedSave=!!loadSave(selectedSaveSlot);
+  $('#bContinue').disabled=!hasSelectedSave;
+  $('#bContinue').textContent=`📂 Continue Slot ${selectedSaveSlot}`;
+  $('#bNewRanch').textContent=`🌅 New Ranch · Slot ${selectedSaveSlot}`;
+}
+function loadSave(slot=selectedSaveSlot){
+  try{
+    const raw=rawSaveForSlot(slot);if(!raw)return null;
+    const o=JSON.parse(raw);if(!o||o.v!==5)return null;
+    o.depotQty=Object.assign({},DEFAULT_DEPOT_QTY,o.depotQty||{});
+    if(!o.highScores)o.highScores={totalMoney:Math.max(0,Math.floor(o.cash||0)),bestCow:o.stats&&o.stats.best||0};
+    const records=readHighScores();
+    o.highScores.totalMoney=Math.max(o.highScores.totalMoney||0,records.totalMoney);
+    o.highScores.bestCow=Math.max(o.highScores.bestCow||0,records.bestCow);
+    return o;
+  }catch(e){return null;}
+}
+
+/* ══════════════ RENDER ══════════════ */
+function renderHUD(){
+  if(!S)return;
+  const tod=S.dayT,ic=tod<.12?'🌅':tod<.62?'☀️':tod<.80?'🌇':'🌙';
+  const sc=creditScore(),band=scoreBand(sc);
+  let h=`<div class="stat"><i>${ic}</i><span>Day</span><b>${S.day}</b><div id="dayring" style="width:${(tod*100).toFixed(1)}%"></div></div>
+    <div class="stat money${S.cash<0?' neg':''}"><i>💰</i><b>${money(S.cash)}</b></div>
+    <div class="stat score" title="Credit score ${sc} · ${band[2]}"><i>🏦</i><b>${sc}</b></div>
+    <div class="stat feed"><i>🌾</i><b>${Math.floor(S.feed)}</b></div>
+    <div class="stat"><i>🐄</i><b>${S.herd.length}/${capacity()}</b></div>
+    <div class="stat milk"><i>🥛</i><b>${lf(totalMilk())}</b></div>`;
+  if(beefKg()>0)h+=`<div class="stat meat"><i>🥩</i><b>${kgf(beefKg())}</b></div>`;
+  if(vealKg()>0)h+=`<div class="stat veal"><i>🍼</i><b>${kgf(vealKg())}</b></div>`;
+  if(totalGoods()>0)h+=`<div class="stat goods"><i>🥐</i><b>${uf(totalGoods())}</b></div>`;
+  const bp=bestPerf();
+  h+=`<div class="stat champ${bp>=95?' ready':''}"><i>🏆</i><b>${bp}/95</b></div>`;
+  $('#hud').innerHTML=h;
+  $('#bPause').textContent=S.paused?'▶':'⏸';
+  $('#bPause').classList.toggle('on',S.paused);
+  $('#bSave').disabled=!ranchStarted;
+  $('#bMute').textContent=Audio_.on?'🔊':'🔇';
+  $('#bMute').classList.toggle('on',!Audio_.on);
+  document.querySelectorAll('[data-act="speed"]').forEach(b=>b.classList.toggle('on',+b.dataset.n===S.speed));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.n===tab));
+  $('#auctionbar').classList.toggle('show',bp>=95&&!S.over);
+  $('#lostbar').classList.toggle('show',!!S.over&&!S.won);
+  const rs=$('#riskstrip');
+  if(S.cash<0&&!S.over){
+    const L=creditLine(),pct=clamp(-S.cash/-L*100,0,100);
+    rs.className='show'+(pct>=80?' crit':'');
+    rs.innerHTML=`<span>🏦 <b>IN DEBT</b> ${money(S.cash)}</span>
+      <span class="gauge"><i style="width:${pct.toFixed(1)}%"></i></span>
+      <span>interest tonight <b>${money(interestTonight())}</b> (${(intRate()*100).toFixed(2)}%)</span>
+      <span>headroom <b>${money(headroom())}</b></span>
+      <span>score <b>${sc}</b> ${band[2]}</span>
+      <span>⚠️ <b>LINE ${money(L)}</b></span>
+      <button class="btn ghost sm" data-act="gotab" data-n="log">🏦 Bank →</button>`;
+  }else{rs.className='';rs.innerHTML='';}
+  const phases=[[.12,'Dawn over the north pasture'],[.35,'Morning — the herd is grazing'],[.62,'High noon, heat on the ridge'],[.80,'Dusk — milking time'],[1.01,'Night. The barn lamps are on']];
+  $('#weather').textContent=phases.find(p=>tod<p[0])[1];
+}
+function renderHerdBar(){
+  const el=$('#herdbar');
+  if(!S.herd.length){el.innerHTML='<div class="emptyherd">The pasture is empty. Buy breeding stock at the 🛒 Market — or run a pure trading ranch from the 📦 Depot.</div>';return;}
+  el.innerHTML=S.herd.map(c=>{
+    const L=milkPerDay(c);
+    return `<button class="chip${sel===c.id?' sel':''}${c.sick?' sick':''}" data-act="select" data-n="${c.id}">
+      <b>${c.sex==='F'?'♀':'♂'} ${c.name}</b>
+      ${stage(c)} ${c.age}d · <span class="p">🏆${perfection(c)}</span>${L>0?` · <span class="m">🥛${L.toFixed(1)}</span>`:''}${isVeal(c)?` · <span class="v">🍼${Math.round(c.vq)}</span>`:''}
+      ${c.sick?' 🤒':''}${c.preg>0?' 🤰':''}${S.day<c.dry?' 🚱':''}${c.sterile?' ⛔':''}${c.autoBred&&c.preg>0?' 🤖':''}
+    </button>`;
+  }).join('');
+}
+function renderTicker(){
+  if(!tickDirty)return;tickDirty=false;
+  $('#ticklist').innerHTML=S.log.slice(0,45).map(l=>`<div class="logline ${l.c}"><span class="d">D${l.d}</span>${l.m}</div>`).join('')
+    ||'<div class="logline">The ranch is quiet. Press ▶ and let the sun move.</div>';
+}
+function bar(v,cap,color){
+  return `<div class="bar"><i style="width:${clamp(v,0,100)}%;background:${color}"></i>${cap!=null?`<u style="left:${clamp(cap,0,100)}%"></u>`:''}</div>`;
+}
+function ring(p){
+  const r=32,c=2*Math.PI*r,off=c*(1-clamp(p,0,100)/100);
+  const col=p>=95?'#f5b731':p>=80?'#7fd47f':p>=55?'#a9d3f5':'#d1503c';
+  return `<div class="perfring"><svg width="74" height="74">
+    <circle cx="37" cy="37" r="${r}" fill="none" stroke="#00000066" stroke-width="7"/>
+    <circle cx="37" cy="37" r="${r}" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round"
+      stroke-dasharray="${c}" stroke-dashoffset="${off}" style="transition:stroke-dashoffset .5s"/>
+  </svg><div class="val"><b>${p}</b><small>PERFECT</small></div></div>`;
+}
+function scoreGauge(sc){
+  const pt=s=>{const a=Math.PI*(1-(clamp(s,300,850)-300)/550);return [110+Math.cos(a)*84,104-Math.sin(a)*84];};
+  const bands=BANDS.map(b=>{
+    const [x0,y0]=pt(b[0]),[x1,y1]=pt(Math.min(850,b[1]));
+    return `<path d="M${x0.toFixed(1)} ${y0.toFixed(1)} A84 84 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}" stroke="${b[3]}" stroke-width="13" fill="none" opacity="${sc>=b[0]&&sc<b[1]?1:.34}"/>`;
+  }).join('');
+  const [nx,ny]=pt(sc);
+  return `<svg width="220" height="122" viewBox="0 0 220 122" aria-label="Credit score ${sc}">
+    ${bands}
+    <line x1="110" y1="104" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="#f7ecd6" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="110" cy="104" r="7" fill="#2a1c11" stroke="#f7ecd6" stroke-width="2"/>
+    <text x="110" y="82" text-anchor="middle" font-size="26" font-weight="bold" fill="${scoreBand(sc)[3]}" font-family="Trebuchet MS,sans-serif">${sc}</text>
+    <text x="110" y="96" text-anchor="middle" font-size="9" letter-spacing="2" fill="#a8916c" font-family="Trebuchet MS,sans-serif">${scoreBand(sc)[2].toUpperCase()}</text>
+    <text x="20" y="118" font-size="9" fill="#a8916c" font-family="Trebuchet MS,sans-serif">300</text>
+    <text x="188" y="118" font-size="9" fill="#a8916c" font-family="Trebuchet MS,sans-serif">850</text>
+  </svg>`;
+}
+function geneRow(c,g){
+  const p=ph(c,g.k),al=has('pedigree')?`${c.genes[g.k][0]} · ${c.genes[g.k][1]}`:'? · ?';
+  return `<div class="genebox"><div class="statline"><span>${g.ic} ${g.n}<span class="alleles">${al}</span></span><b>${p}</b></div>
+    ${bar(p,null,`linear-gradient(90deg,${g.c}88,${g.c})`)}</div>`;
+}
+function priceHTML(cost,owned){
+  if(owned)return '<span class="price">✔ OWNED</span>';
+  const cls=breaksYou(cost)?' risk':(S.cash-cost<0?' warnp':'');
+  return `<span class="price${cls}">${breaksYou(cost)?'⚠️ ':''}${money(cost)}</span>`;
+}
+function riskBtn(cost){ return breaksYou(cost)?' dang':''; }
+function riskNote(cost){
+  if(breaksYou(cost))return `<div class="warnbox" style="margin-top:7px">⚠️ <b>Warning — will make you broke.</b> This puts you at ${money(S.cash-cost)}, past today's ${money(creditLine())} line.</div>`;
+  if(S.cash-cost<0)return `<div class="note" style="margin-top:7px;color:#f0cd8a">🏦 This puts you into debt — ${money(Math.ceil(-(S.cash-cost)*intRate()))} interest tonight.</div>`;
+  return '';
+}
+
+function panelLog(){
+  const st=S.stats,R=S.lastReport,bp=bestPerf(),A=appraise(),sc=creditScore(),L=creditLine(),band=scoreBand(sc);
+  const revs=[['Auction',st.auction,'#f5b731'],['Restaurant',st.rest,'#d1503c'],['Grocery',st.grocery,'#6faa46'],
+    ['Bakery',st.bakery,'#e879b0'],['Wholesale cuts',st.wholesale,'#c069e0'],['Packer',st.packer,'#b07a4a'],
+    ['Dairy co-op',st.coop,'#a9d3f5'],['Live sales',st.live,'#59a5dd']];
+  const max=Math.max(1,...revs.map(r=>r[1])),total=revs.reduce((a,b)=>a+b[1],0);
+  const pct=clamp(-Math.min(0,S.cash)/-L*100,0,100);
+  const parts=[['Herd appraisal',A.herd,'#f5b731'],['Buildings',A.builds,'#6faa46'],['On the rail',A.rail,'#d1503c'],
+    ['In the ovens',A.ovens,'#e879b0'],['Warehouse stock',A.stock,'#a9d3f5'],['Feed loft',A.feed,'#c069e0']];
+  const pmax=Math.max(1,...parts.map(p=>p[1]));
+  return `
+  <div class="card hi">
+    <h3>🏆 The Grand Auction <span class="tag">${bp>=95?'OPEN':'LOCKED'}</span></h3>
+    <div class="sub">Best animal: <b style="color:var(--cream)">${bp} / 95</b> Perfection = 50% meat Quality + 30% Yield + 20% Health. Veal, milk and baking pay the bills but never win the ribbon.</div>
+    ${bar(bp,95,'linear-gradient(90deg,#d1503c,#f5b731)')}
+    <div class="note" style="margin-top:6px">${S.herd.length} head eating ${S.herd.reduce((a,c)=>a+(c.need||1),0).toFixed(1)} 🌾/day · upkeep ${money(nightlyUpkeep())}${S.cash<0?` + interest ${money(interestTonight())}`:''} · operating cashflow ${money(S.opEMA)}/day.</div>
+  </div>
+
+  <div class="sect">🎖️ RANCH HIGH SCORES <span>personal bests</span></div>
+  <div class="card">
+    <table class="led">
+      <tr><td>💰 Total money</td><td>${money(S.highScores?.totalMoney||0)}</td></tr>
+      <tr><td>🐄 Best cow</td><td>${S.highScores?.bestCow||0} Perfection</td></tr>
+    </table>
+    <div class="note">These ranch records also appear on the MOOGEN leaderboards in the arcade.</div>
+  </div>
+
+  <div class="sect">🏦 CREDIT &amp; COMPANY VALUE <span>line ${money(L)}</span></div>
+  <div class="card bankc">
+    <div class="scorewrap">
+      ${scoreGauge(sc)}
+      <div class="bandlist">
+        ${BANDS.map(b=>`<div class="${band[2]===b[2]?'on':''}"><i style="background:${b[3]}"></i><b>${b[0]}–${Math.min(850,b[1]-1)}</b> ${b[2]}</div>`).join('')}
+      </div>
+    </div>
+    ${S.cash<0?`<div class="warnbox" style="margin-top:9px">⚠️ <b>Borrowing ${money(-S.cash)}</b>. Interest <b>${money(interestTonight())}</b> lands tonight at ${(intRate()*100).toFixed(2)}%. Foreclosure at <b>${money(L)}</b> — <b>${money(headroom())}</b> of headroom. The line moves with your assets, so selling stock shrinks it too.</div>`
+      :`<div class="bankbox" style="margin-top:9px">💰 In the black at ${money(S.cash)}. You may borrow to <b>${money(L)}</b> at ${(intRate()*100).toFixed(2)}%/night. Build assets and the line deepens; a better score also cheapens the money.</div>`}
+    <div class="statline"><span>Debt used</span><b>${money(Math.max(0,-S.cash))} / ${money(-L)}</b></div>
+    ${bar(pct,null,'linear-gradient(90deg,#e8a33d,#e0553f,#8a1c0c)')}
+    <table class="led" style="margin-top:8px">
+      <tr><td>Company value</td><td>${money(A.assets)}</td></tr>
+      <tr><td>Borrowable share of assets</td><td>${(leverage(sc)*100).toFixed(0)}%</td></tr>
+      <tr><td>Interest rate</td><td>${(intRate()*100).toFixed(2)}% / night</td></tr>
+      <tr><td>Interest paid lifetime</td><td>${money(st.interest)}</td></tr>
+      <tr><td>Operating cashflow (7-day blend)</td><td>${money(S.opEMA)} / day</td></tr>
+    </table>
+    <div class="sect" style="margin-top:10px">🏷️ WHAT THE BANK COUNTS</div>
+    ${parts.map(p=>`<div class="revbar"><span class="nm">${p[0]}</span><span class="tr"><i style="width:${(p[1]/pmax*100).toFixed(1)}%;background:linear-gradient(90deg,${p[2]}66,${p[2]})"></i></span><span class="vv">${money(p[1])}</span></div>`).join('')}
+    <div class="note" style="margin:7px 0">Emergency liquidity — turn stock into cash before the bank does:</div>
+    <div class="row">
+      <button class="btn milkb sm" data-act="sellmilk" ${totalMilk()>0?'':'disabled'}>🚚 Milk ${money(totalMilk()*.9*milkMult(avgMilkQ())*(has('coldchain')?1.4:1))}</button>
+      <button class="btn sm" data-act="wholesale" ${totalCuts()>0?'':'disabled'}>📦 Cuts ${money(cutsValue()*1.6)}</button>
+      <button class="btn bakeb sm" data-act="wholesalegoods" ${totalGoods()>0?'':'disabled'}>🥐 Goods ${money(goodsValueTotal())}</button>
+    </div>
+  </div>
+
+  <div class="sect">💵 LIFETIME REVENUE <span>${money(total)}</span></div>
+  <div class="card">
+    ${revs.map(r=>`<div class="revbar"><span class="nm">${r[0]}</span><span class="tr"><i style="width:${(r[1]/max*100).toFixed(1)}%;background:linear-gradient(90deg,${r[2]}66,${r[2]})"></i></span><span class="vv">${money(r[1])}</span></div>`).join('')}
+  </div>
+
+  <div class="sect">📈 TODAY'S TRADE</div>
+  <div class="card">
+    <table class="led">
+      <tr><td>🛒 Grocery customers</td><td>${bld('grocery')?R.customers:'—'}</td></tr>
+      <tr><td>🛒 Grocery revenue</td><td>${bld('grocery')?money(R.grocRev):'—'}</td></tr>
+      <tr><td>🍽️ Restaurant covers</td><td>${bld('rest')?R.covers:'—'}</td></tr>
+      <tr><td>🍽️ Restaurant net</td><td>${bld('rest')?money(R.restRev):'—'}</td></tr>
+      <tr><td>🍼 Veal supplement earned</td><td>${money(R.vealBonus)}</td></tr>
+      <tr><td>🍰 Desserts served</td><td>${bld('rest')?uf(R.desserts):'—'}</td></tr>
+      <tr><td>🥐 Bakery goods revenue</td><td>${money(R.goodsRev+R.bakeRev)}</td></tr>
+      <tr><td>📦 Auto-restock spend</td><td>${money(R.restock)}</td></tr>
+      <tr><td>🚚 Co-op milk cheque</td><td>${money(R.coopRev)}</td></tr>
+      <tr><td>🏦 Interest charged</td><td>${money(R.interest)}</td></tr>
+      <tr><td>🏪 Shop reputation</td><td>${(bld('grocery')||bld('rest'))?Math.round(S.rep)+' / 100':'—'}</td></tr>
+      <tr><td>🥛 Milk produced lifetime</td><td>${lf(st.milkL)}</td></tr>
+      <tr><td>🍼 Veal produced / revenue</td><td>${kgf(st.vealKg)} / ${money(st.vealRev)}</td></tr>
+      <tr><td>🥐 Goods baked lifetime</td><td>${Math.round(st.goodsUnits)} pcs (${st.bakes} batches)</td></tr>
+      <tr><td>🐄 Calves born</td><td>${st.calves}</td></tr>
+      <tr><td>🤖 Automated breedings</td><td>${st.autoBreeds}</td></tr>
+      <tr><td>🔪 Cattle butchered</td><td>${st.butchered}</td></tr>
+      <tr><td>📦 Wholesale purchases</td><td>${money(st.depotSpent)}</td></tr>
+      <tr><td>🦠 Spoiled inventory</td><td>${Math.round(st.spoiled)}</td></tr>
+      <tr><td>🌾 Feed spend</td><td>${money(st.feedSpent)}</td></tr>
+      <tr><td>🧪 Lab spend</td><td>${money(st.labSpent)}</td></tr>
+      <tr><td>🏗️ Building spend</td><td>${money(st.buildSpent)}</td></tr>
+    </table>
+  </div>
+
+  <div class="sect">📜 FULL RANCH LOG <span>${S.log.length} entries</span></div>
+  <div class="card">${S.log.slice(0,120).map(l=>`<div class="logline ${l.c}"><span class="d">D${l.d}</span>${l.m}</div>`).join('')||'<div class="note">Nothing has happened yet.</div>'}</div>`;
+}
+
+function panelCow(){
+  const c=getCow(sel);
+  if(!c){
+    return `<div class="card"><h3>🐄 No animal selected</h3>
+      <div class="sub">Click a cow in the pasture, or a name chip beneath it, to open its dossier.</div>
+      <div class="row">${S.herd.slice(0,10).map(x=>`<button class="btn ghost sm" data-act="select" data-n="${x.id}">${x.sex==='F'?'♀':'♂'} ${x.name}</button>`).join('')||'<span class="note">The pasture is empty — visit the 🛒 Market or the 📦 Depot.</span>'}</div></div>`;
+  }
+  const p=perfection(c),st=stage(c),L=milkPerDay(c),mm=meatMult(c),veal=isVeal(c);
+  const kg=carcass(c),mc=meatQualityCap(c),mqc=milkQualityCap(c),hc=healthCap(c),vc=vealCap(c);
+  const tag=lineTag(c),F=feedProg(),dry=S.day<c.dry,breed=canBreed(c);
+  const rate=veal?vealRate(c.vq):rawRate(c.q);
+  let ms,mw;
+  if(c.sex==='M'){ms='🐂 Bull — no milk';mw='Bulls have no udder. He is here for genetics and, eventually, for the rail.';}
+  else if(c.age<16){ms='🍼 Too young';mw='Heifers start lactating at day 16. Until then she is a veal prospect or a future dairy cow.';}
+  else if(dry){ms=`🚱 Dry — ${c.dry-S.day} days left`;mw='A cow that just calved gives nothing. Milking resumes automatically.';}
+  else if(!c.dairy){ms='🚱 Dried off by you';mw='You took her off the string. Her carcass has stopped shrinking.';}
+  else{ms=`🥛 ${L.toFixed(2)} L/day`;mw=`Quality ${Math.round(c.mq)} (cap ${Math.round(mqc)}). ${c.preg>0?'In-calf cows give 40% less. ':''}${c.sick?'Sickness is crushing her yield. ':''}`;}
+  let html=`
+  <div class="card hi">
+    <div class="bigperf">${ring(p)}
+      <div style="flex:1;min-width:0">
+        <h3 style="font-size:17px">${c.name} <span class="price">${money(liveValue(c))} live</span></h3>
+        <div class="row tight" style="margin-bottom:5px">
+          <span class="pill ${c.sex==='F'?'fem':'male'}">${c.sex==='F'?'♀ Cow':'♂ Bull'}</span>
+          <span class="pill">${st} · ${c.age}d</span><span class="pill">Gen ${c.gen}</span>
+          ${tag[0]?`<span class="pill ${tag[1]||''}">${tag[0]}</span>`:''}
+          ${c.sick?'<span class="pill bad">🤒 Sick</span>':''}
+          ${c.preg>0?`<span class="pill warn">🤰 ${c.preg}d to calve</span>`:''}
+          ${c.autoBred&&c.preg>0?'<span class="pill gene">🤖 Auto-bred</span>':''}
+          ${c.sterile?'<span class="pill bad">⛔ Sterile</span>':''}
+          ${c.hungry?'<span class="pill bad">🌾 Hungry</span>':''}
+        </div>
+        <div class="note">${c.dam?`Dam ${c.dam} · Sire ${c.sire}`:'Foundation stock, bought at market.'} Appraisal ${money(cowValue(c))} · dealer pays 78%.</div>
+      </div>
+    </div>
+    <div class="kv">
+      <span>Carcass right now</span><b>${kgf(kg)} of ${veal?'veal':'beef'}</b>
+      <span>${veal?'🍼 Delicacy rate':'🥩 Beef rate'}</span><b>${money(rate)}/kg</b>
+      <span>Packer pays (55%)</span><b>${money(kg*rate*.55)}</b>
+      <span>Retail cuts (72%)</span><b>${kgf(kg*.72)} → ${money(kg*.72*rate*1.6)} wholesale</b>
+      <span>Eats per day</span><b>${(c.need||1).toFixed(2)} 🌾</b>
+    </div>
+  </div>
+
+  ${veal?`<div class="sect">🍼 VEAL — A DELICACY</div>
+  <div class="card vealc">
+    <div class="vealbox"><b>Veal has its own quality.</b> It is drawn from the milk gene, health and the milk side of the ration — not from marbling.
+      A poor calf makes poor veal, but the <b>delicacy rate</b> (${money(vealRate(0))}–${money(vealRate(100))}/kg against beef's ${money(rawRate(0))}–${money(rawRate(100))}/kg) means it still outsells a poor adult.
+      Restaurants pay a small fixed supplement, never a quality bonus.</div>
+    <div class="statline"><span>Veal quality → cap ${Math.round(vc)}</span><b>${Math.round(c.vq)}</b></div>
+    ${bar(c.vq,vc,'linear-gradient(90deg,#c98a5e,#f8ddc6)')}
+    <div class="kv" style="margin-top:8px">
+      <span>Veal window closes</span><b>day 16 (in ${16-c.age} days)</b>
+      <span>Wholesale value now</span><b>${money(kg*.72*vealRate(c.vq)*1.6)}</b>
+      <span>Grocery retail value</span><b>${money(kg*.72*vealRate(c.vq)*2.6)}</b>
+      <span>Restaurant plate quality</span><b>${Math.round(c.vq)} — low quality, low plate price</b>
+    </div>
+    <div class="note" style="margin-top:6px">Cap = 0.40×milk ${ph(c,'m')} + 0.30×health ${ph(c,'h')} + 0.22×meat ${ph(c,'q')} + ${F.n} milk ${F.milk}×0.9 + youth ${vealBonusAge(c.age)}${has('vealcrate')?' + crates 12':''}. Feed Dairy Ration to push it.</div>
+  </div>`:''}
+
+  <div class="sect">🥩 MEAT &amp; CONDITION</div>
+  <div class="card meatc">
+    <div class="statline"><span>Beef quality → cap ${Math.round(mc)}</span><b>${Math.round(c.q)}</b></div>
+    ${bar(c.q,mc,'linear-gradient(90deg,#8a3a2c,#f0836e)')}
+    <div class="statline" style="margin-top:7px"><span>Health → cap ${Math.round(hc)}</span><b>${Math.round(c.hp)}</b></div>
+    ${bar(c.hp,hc,'linear-gradient(90deg,#2f6a2f,#7fd47f)')}
+    <div class="note" style="margin-top:7px">${veal?'Beef quality is still immature — it converges over ~20 days and only matters once she leaves the veal window.':'Cap = meat gene '+ph(c,'q')+' + '+F.n+' '+(F.meat>=0?'+':'')+F.meat+' − age '+Math.round(agePen(c.age))+(c.sick?' − sickness 18':'')+'. '+(c.age>40?'Past day 40 the cap falls — this is meat, not a champion.':'Peak showing window is day 25–40.')}</div>
+  </div>
+
+  <div class="sect">🥛 THE PAIL</div>
+  <div class="card milkc">
+    <div class="milkbox"><b>${ms}</b><br>${mw}</div>
+    <div class="statline"><span>Milk quality → cap ${Math.round(mqc)}</span><b>${Math.round(c.mq)}</b></div>
+    ${bar(c.mq,mqc,'linear-gradient(90deg,#4d7fa8,#e6f3ff)')}
+    <div class="kv" style="margin-top:8px">
+      <span>Lifetime milked</span><b>${lf(c.milked)}</b>
+      <span>Meat yield penalty</span><b style="color:${mm<1?'#f2a898':'#a9e2a9'}">${Math.round((1-mm)*100)}% (floor 45%)</b>
+      <span>Co-op value today</span><b>${money(L*.9*milkMult(c.mq)*(has('coldchain')?1.4:1))}</b>
+      <span>Retail value today</span><b>${bld('grocery')?money(L*2.6*milkMult(c.mq)):'— build a grocery'}</b>
+    </div>
+    ${c.sex==='F'?`<div class="row" style="margin-top:8px"><button class="btn ${c.dairy?'milkb':'ghost'} sm" data-act="dairy" data-n="${c.id}">${c.dairy?'🥛 Milking: ON — dry her off':'🚱 Milking: OFF — put her on the string'}</button></div>`:''}
+  </div>
+
+  <div class="sect">🧬 GENOME <span>${has('pedigree')?'alleles revealed':'alleles hidden — research Pedigree Charts'}</span></div>
+  <div class="card genec">${GENES.map(g=>geneRow(c,g)).join('')}</div>
+
+  <div class="sect">⚙️ ACTIONS</div>
+  <div class="card">
+    <div class="row">
+      ${c.sex==='F'?`<button class="btn" data-act="breed" data-n="${c.id}" ${breed.ok?'':'disabled'}>💘 Breed</button>`:''}
+      ${c.sick?`<button class="btn blue${riskBtn(has('vet')?45:140)}" data-act="vet" data-n="${c.id}">💉 Vet ${money(has('vet')?45:140)}</button>`:''}
+      ${bld('slaugh')?`<button class="btn ${veal?'vealb':'dang'}" data-act="butcher" data-n="${c.id}">${veal?'🍼 Butcher for veal':'🔪 Butcher (3 days)'}</button>`:''}
+      <button class="btn ghost" data-act="packer" data-n="${c.id}">📦 Packer ${money(kg*rate*.55)}</button>
+      <button class="btn ghost" data-act="selllive" data-n="${c.id}">💰 Sell live ${money(liveValue(c))}</button>
+      ${p>=95?`<button class="btn green" data-act="auction" data-n="${c.id}">🏆 Grand Auction ${money(Math.round(6000+(p-95)*2500+kg*4))}</button>`:''}
+    </div>
+    ${c.sex==='F'&&!breed.ok?`<div class="note" style="margin-top:7px">💘 ${breed.why}</div>`:''}
+    ${!bld('slaugh')?'<div class="note" style="margin-top:7px">🔪 A Slaughterhouse (🏗️ Build, $1,500) turns this carcass into retail cuts worth roughly 3× the packer cheque.</div>':''}
+  </div>`;
+  if(breedFor===c.id){
+    const mates=matesFor(c);
+    html+=`<div class="sect">💘 CHOOSE A SIRE</div>`;
+    if(!mates.length)html+='<div class="card"><div class="note">No fertile bull aged 16–70 in the pasture. Buy one at the 🛒 Market.</div></div>';
+    else html+=mates.map(s=>{
+      const pr=has('pedigree')?predict(c,s):null;
+      return `<div class="card genec">
+        <h3>♂ ${s.name} <span class="tag">${stage(s)} · ${s.age}d · 🏆${perfection(s)}</span></h3>
+        <div class="row tight" style="margin-bottom:6px">${GENES.map(g=>`<span class="pill">${g.ic} ${ph(s,g.k)}</span>`).join('')}
+          <span class="pill gene">🤖 ${S.breedStrategy} score ${Math.round(sireScore(s,S.breedStrategy))}</span></div>
+        ${pr?`<div class="note">Calf forecast — ${GENES.map(g=>`${g.ic} ${pr.g[g.k][0]}–${pr.g[g.k][1]}`).join(' · ')} · <b style="color:var(--gold)">Perfection ${pr.p[0]}–${pr.p[1]}</b> before mutation.</div>`
+            :'<div class="note">Research Pedigree Charts to see the calf before you commit.</div>'}
+        <div class="row" style="margin-top:7px"><button class="btn sm" data-act="mate" data-n="${c.id}" data-m="${s.id}">💘 Settle with ${s.name}</button>
+        <button class="btn ghost sm" data-act="cancelbreed">Cancel</button></div></div>`;
+    }).join('');
+  }
+  if(has('splicer')){
+    const cost=has('crispr')?2400:1800;
+    html+=`<div class="sect">🧬 GENE SPLICER <span>${has('crispr')?'CRISPR · 85%':'55% success'}</span></div>
+      <div class="card genec">
+        <div class="sub">${money(cost)} per attempt. Success adds +8–14 to one allele. Failure removes ${has('crispr')?'3–7':'8–16'}, causes sickness${has('crispr')?'':' and a 28% chance of sterility'}. Spliced ${c.splices}×.</div>
+        <div class="row">${GENES.map(g=>`<button class="btn geneb sm${riskBtn(cost)}" data-act="splice" data-n="${c.id}" data-k="${g.k}">${g.ic} ${g.n} · ${ph(c,g.k)}${breaksYou(cost)?' ⚠️':''}</button>`).join('')}</div>
+        ${riskNote(cost)}
+      </div>`;
+  }
+  return html;
+}
+
+function panelMarket(){
+  const F=feedProg();
+  const filters=[['all','All stock'],['veal','🍼 Veal'],['beef','🥩 Beef line'],['dairy','🥛 Dairy line'],['bull','♂ Bulls'],['heifer','♀ Heifers']];
+  const offers=S.market.filter(c=>{
+    if(mFilter==='bull')return c.sex==='M';
+    if(mFilter==='heifer')return c.sex==='F'&&!isVeal(c);
+    if(mFilter==='veal')return isVeal(c);
+    if(mFilter==='beef')return !isVeal(c)&&ph(c,'q')-ph(c,'m')>=14;
+    if(mFilter==='dairy')return c.sex==='F'&&!isVeal(c)&&ph(c,'m')-ph(c,'q')>=14;
+    return true;
+  });
+  return `
+  <div class="card depotc">
+    <h3>🐄 Dealer spread <span class="tag">no free flips</span></h3>
+    <div class="sub">Every animal has one appraisal. The market asks <b>118–142%</b> of it; the dealer pays you <b>78%</b>.
+      Buying and selling the same animal on the same day always loses money — profit comes from breeding, feeding, ageing and processing.</div>
+  </div>
+
+  <div class="sect">🌾 FEED MILL <span>${Math.floor(S.feed)} units in the loft</span></div>
+  <div class="card">
+    <div class="sub">Active ration: <b style="color:var(--gold)">${F.n}</b> — ${money(F.cost)}/unit · meat ${F.meat>=0?'+':''}${F.meat} · milk &amp; veal ${F.milk>=0?'+':''}${F.milk}. Herd eats ${S.herd.reduce((a,c)=>a+(c.need||1),0).toFixed(1)} units/day.</div>
+    <div class="row" style="margin-bottom:8px">
+      ${FEEDS.map(f=>{
+        const locked=f.req&&!has(f.req);
+        return `<button class="btn ghost sm${S.feedProg===f.id?' on':''}" data-act="setfeed" data-n="${f.id}" ${locked?'disabled':''} title="${f.d}">${locked?'🔒 ':''}${f.n} ${money(f.cost)}</button>`;
+      }).join('')}
+    </div>
+    <div class="note" style="margin-bottom:8px">${F.d} Bulk pallets are cheaper in the 📦 Depot.</div>
+    <div class="row">
+      ${[10,25,100].map(n=>`<button class="btn sm${riskBtn(F.cost*n)}" data-act="buyfeed" data-n="${n}">Buy ${n} · ${money(F.cost*n)}${breaksYou(F.cost*n)?' ⚠️':''}</button>`).join('')}
+    </div>
+    ${riskNote(F.cost*25)}
+  </div>
+
+  <div class="sect">🐄 LIVESTOCK AUCTION <span>${S.herd.length}/${capacity()} stalls used</span></div>
+  <div class="row tight" style="margin-bottom:8px">
+    ${filters.map(f=>`<button class="btn ghost sm${mFilter===f[0]?' on':''}" data-act="mfilter" data-n="${f[0]}">${f[1]}</button>`).join('')}
+    <span class="spacer"></span>
+    <button class="btn ghost sm${riskBtn(30)}" data-act="refresh">📞 New offers $30</button>
+  </div>
+  ${offers.length?offers.map(c=>{
+    const tag=lineTag(c),p=perfection(c),full=S.herd.length>=capacity(),veal=isVeal(c);
+    const keep=c.ask<1.23;
+    return `<div class="card${p>=80?' hi':''}${veal?' vealc':''}">
+      <h3>${c.sex==='F'?'♀':'♂'} ${c.name} ${priceHTML(c.price)}</h3>
+      <div class="row tight" style="margin-bottom:6px">
+        <span class="pill ${c.tier==='elite'||c.tier==='prime'?'gold':''}">${TIERNAME[c.tier]}</span>
+        <span class="pill">${stage(c)} · ${c.age}d</span>
+        <span class="pill ${p>=80?'ok':''}">🏆 ${p}</span>
+        ${tag[0]?`<span class="pill ${tag[1]||''}">${tag[0]}</span>`:''}
+        ${keep?'<span class="pill ok">🏷️ Keen ask</span>':''}
+        ${c.sick?'<span class="pill bad">🤒</span>':''}
+      </div>
+      <div class="grid2" style="margin-bottom:7px">
+        ${GENES.map(g=>`<div><div class="statline"><span>${g.ic} ${g.n}</span><b>${ph(c,g.k)}</b></div>${bar(ph(c,g.k),null,g.c)}</div>`).join('')}
+      </div>
+      ${veal?`<div class="vealbox">🍼 Veal quality <b>${Math.round(c.vq)}</b> · ${kgf(carcass(c)*.72)} of cuts at ${money(vealRate(c.vq))}/kg → <b>${money(carcass(c)*.72*vealRate(c.vq)*1.6)}</b> wholesale, ${money(carcass(c)*.72*vealRate(c.vq)*2.6)} in your grocery.</div>`:''}
+      <div class="kv" style="margin-bottom:6px">
+        <span>Appraisal</span><b>${money(cowValue(c))}</b>
+        <span>Dealer pays you today</span><b style="color:#f2a898">${money(liveValue(c))}</b>
+        <span>Same-day flip result</span><b style="color:#f2a898">${money(liveValue(c)-c.price)}</b>
+      </div>
+      <div class="note">${has('pedigree')?GENES.map(g=>`${g.ic} ${c.genes[g.k].join('/')}`).join(' · '):'Alleles hidden — Pedigree Charts reveals them.'}</div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn sm${riskBtn(c.price)}" data-act="buycow" data-n="${c.id}" ${full?'disabled':''}>${full?'No stall free':'Buy '+money(c.price)+(breaksYou(c.price)?' ⚠️':'')}</button>
+        <span class="note">${c.sex==='F'&&!veal?`Milk gene ${ph(c,'m')} · ~${(2+ph(c,'m')/100*10).toFixed(1)} L/day at peak`:veal?'Veal window: '+(16-c.age)+' days left':'Sire — no milk, feeds at 1.4×'}</span>
+      </div>
+      ${full?'':riskNote(c.price)}
+    </div>`;
+  }).join(''):'<div class="card"><div class="note">No stock matches that filter. Call the buyer for new offers.</div></div>'}`;
+}
+
+function panelDepot(){
+  const disc=tradeDisc();
+  const margins=[
+    ['🥛 Milk','milk',.9*milkMult(62),wholePrice('milk',62,1),2.6*milkMult(62),'L'],
+    ['🥩 Beef','beef',rawRate(62)*1.6,wholePrice('beef',62,1),rawRate(62)*2.6,'kg'],
+    ['🍼 Veal','veal',vealRate(62)*1.6,wholePrice('veal',62,1),vealRate(62)*2.6,'kg'],
+    ['🧈 Butter','butter',goodsUnit('butter',62),wholePrice('butter',62,1),goodsUnit('butter',62)*1.9,'pc'],
+    ['🍰 Cake','cake',goodsUnit('cake',62),wholePrice('cake',62,1),goodsUnit('cake',62)*1.9,'pc']
+  ];
+  return `
+  <div class="card depotc">
+    <h3>📦 WHOLESALE DEPOT <span class="tag">${has('trade')?'LICENCED · −12%':'no licence'}</span></h3>
+    <div class="sub">Buy milk, beef, veal, baked goods and feed by the pallet — <b>no herd required</b>. Wholesale sits above the middleman rate and below retail, so reselling to a middleman loses money. The margin is in your own shopfront.</div>
+    <table class="led">
+      <tr><td style="color:var(--gold)">Grade 62 example</td><td style="color:var(--gold)">Middleman pays / You pay / Your retail</td></tr>
+      ${margins.map(m=>`<tr><td>${m[0]}</td><td>${money(m[2])} / <b style="color:#f0cd8a">${money(m[3])}</b> / <b style="color:#a9e2a9">${money(m[4])}</b> per ${m[5]}</td></tr>`).join('')}
+    </table>
+    <div class="row" style="margin-top:9px">
+      <button class="btn ${S.autoRestock?'green':'ghost'} sm" data-act="restock" ${has('trade')?'':'disabled'}>${has('trade')?(S.autoRestock?'🔄 Auto-restock: ON':'🔄 Auto-restock: OFF'):'🔒 Trade Licence required'}</button>
+      <span class="note">${bld('grocery')?'Tops shelves to 115% of tomorrow\'s demand, never past a safe balance.':'Needs a grocery to serve.'}</span>
+    </div>
+  </div>
+
+  <div class="sect">📞 TONIGHT'S SPOT LOTS <span>${S.depot.length} lots · refresh nightly</span></div>
+  ${S.depot.length?S.depot.map(l=>{
+    const k=dkind(l.kind),unit=wholePrice(l.kind,l.q,l.mult),total=Math.round(unit*l.qty);
+    const space=Math.floor(depotSpace(l.kind)),keen=l.mult<.93;
+    return `<div class="card ${k.cls}c">
+      <h3>${k.ic} ${l.qty} ${k.unit} · ${k.n} ${priceHTML(total)}</h3>
+      <div class="row tight" style="margin-bottom:6px">
+        <span class="pill">${l.seller}</span>
+        ${l.kind==='feed'?'<span class="pill">bulk pallet</span>':`<span class="pill ${l.q>=75?'ok':l.q<40?'bad':''}">quality ${l.q}</span>`}
+        <span class="pill gold">${money(unit)} / ${k.unit}</span>
+        ${keen?'<span class="pill ok">🏷️ Keen lot</span>':''}
+        <span class="pill ${space>=l.qty?'':'warn'}">space ${space>=9999?'∞':space}</span>
+      </div>
+      ${l.kind==='feed'?'':bar(l.q,null,'linear-gradient(90deg,#8a6a2c,#f5b731)')}
+      <div class="note" style="margin-top:6px">${l.kind==='milk'?`Retail in your grocery: ${money(l.qty*2.6*milkMult(l.q))}.`:
+        l.kind==='beef'||l.kind==='veal'?`Wholesale back out: ${money(l.qty*(l.kind==='veal'?vealRate(l.q):rawRate(l.q))*1.6)} · grocery retail ${money(l.qty*(l.kind==='veal'?vealRate(l.q):rawRate(l.q))*2.6)}.`:
+        l.kind==='feed'?`Replaces ${l.qty} units of ${feedProg().n} at ${money(feedProg().cost)} each.`:
+        `Distributor pays ${money(l.qty*goodsUnit(l.kind,l.q))} · grocery retail ${money(l.qty*goodsUnit(l.kind,l.q)*1.9)} · desserts ${money(l.qty*goodsUnit(l.kind,l.q)*2.2)}.`}</div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn sm${riskBtn(total)}" data-act="lotbuy" data-n="${l.id}" ${space>0?'':'disabled'}>${space>0?'Buy lot · '+money(total)+(breaksYou(total)?' ⚠️':''):'No storage space'}</button>
+      </div>
+      ${space>0?riskNote(total):''}
+    </div>`;
+  }).join(''):'<div class="card"><div class="note">The yard is empty. New lots arrive at dawn.</div></div>'}
+
+  <div class="sect">📋 STANDING ORDERS <span>contract grade 62 · any day</span></div>
+  <div class="card">
+    <div class="sub">Set a quantity and take delivery immediately. Prices are the standard wholesale rate${disc<1?' less your 12% licence discount':''}; storage limits apply.</div>
+    ${DEPOT_KINDS.map(k=>{
+      const q=k.id==='feed'?0:62,unit=wholePrice(k.id,q,1);
+      const space=Math.floor(depotSpace(k.id));
+      const qty=S.depotQty[k.id],eff=Math.min(qty,space),total=Math.round(unit*eff);
+      return `<div class="genebox">
+        <div class="statline"><span>${k.ic} <b style="color:var(--cream)">${k.n}</b></span><b>${money(unit)} / ${k.unit}</b></div>
+        <div class="row" style="margin-top:5px">
+          <div class="stepper">
+            <button data-act="dstep" data-n="${k.id}" data-d="${-k.step}">−</button>
+            <span>${qty} ${k.unit}</span>
+            <button data-act="dstep" data-n="${k.id}" data-d="${k.step}">+</button>
+          </div>
+          ${[1,2,4].map(m=>`<button class="btn ghost xs" data-act="dset" data-n="${k.id}" data-d="${k.step*m}">${k.step*m}</button>`).join('')}
+          <span class="spacer"></span>
+          <button class="btn sm${riskBtn(total)}" data-act="dbuy" data-n="${k.id}" ${eff>0?'':'disabled'}>${eff>0?'Buy '+eff+' · '+money(total)+(breaksYou(total)?' ⚠️':''):'No space'}</button>
+        </div>
+        <div class="note" style="margin-top:4px">Storage free: ${space>=9999?'unlimited loft':space+' '+k.unit}${eff<qty&&space>0?` — order trimmed to ${eff}`:''}. ${k.id==='milk'?'Feeds the bakery and the milk aisle.':k.id==='veal'?'Delicacy stock for the restaurant and the veal counter.':k.id==='beef'?'The restaurant\'s backbone.':k.id==='feed'?'Cheaper than the Feed Mill in bulk.':'Shelf stock for the grocery and dessert course.'}</div>
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+function panelLab(){
+  const done=RESEARCH.filter(r=>has(r.id)).length;
+  let auto='';
+  if(has('autobreed')){
+    const ready=S.herd.filter(c=>canBreed(c).ok);
+    const bulls=S.herd.filter(b=>b.sex==='M'&&b.age>=16&&b.age<=70&&!b.sterile);
+    const pairs=ready.slice(0,3).map(c=>{
+      const p=bestSire(c,bulls);
+      return `<tr><td>♀ ${c.name} (${stage(c)} ${c.age}d)</td><td>${p?'♂ '+p.sire.name+' · '+Math.round(p.score):'no bull available'}</td></tr>`;
+    }).join('');
+    auto=`<div class="card genec owned">
+      <h3>🤖 Automated Breeding <span class="tag">${S.autoBreed?'RUNNING':'PAUSED'}</span></h3>
+      <div class="sub">Every cow that is 16–45 days old, empty, past her dry period and has a free stall is settled with the highest-scoring available bull. Up to 3 pairings a day; each bull then rests 2 days. A heifer's own father is penalised.</div>
+      <div class="row" style="margin-bottom:8px">
+        <button class="btn ${S.autoBreed?'geneb':'ghost'} sm" data-act="autobreed">${S.autoBreed?'🤖 Program: ON — pause':'⏸ Program: OFF — run it'}</button>
+      </div>
+      <div class="row tight" style="margin-bottom:8px">
+        ${STRATS.map(s=>`<button class="btn ghost sm${S.breedStrategy===s[0]?' on':''}" data-act="strategy" data-n="${s[0]}">${s[1]}</button>`).join('')}
+      </div>
+      <div class="note" style="margin-bottom:7px">Target: <b style="color:var(--gold)">${S.breedStrategy}</b>. ${S.breedStrategy==='perfection'?'Scores sires on Perfection — the road to 95.':S.breedStrategy==='beef'?'Weights meat quality and yield for the rail.':S.breedStrategy==='milk'?'Weights the milk gene for the pail and the bakery.':'Weights milk, health and meat for the veal crate.'}</div>
+      <table class="led">
+        <tr><td>Ready cows</td><td>${ready.length}</td></tr>
+        <tr><td>Fertile bulls</td><td>${bulls.length}</td></tr>
+        <tr><td>Automated breedings so far</td><td>${S.stats.autoBreeds}</td></tr>
+        ${pairs||'<tr><td colspan="2" style="color:var(--dim)">Nothing ready right now.</td></tr>'}
+      </table>
+    </div>`;
+  }
+  return `
+  <div class="card genec">
+    <h3>🧪 MOOGEN LABORATORY <span class="tag">${done}/${RESEARCH.length} PROGRAMMES</span></h3>
+    <div class="sub">Genetics, pastry, veal rearing and trade all cost real money. Every purchase can push you toward today's ${money(creditLine())} line — the bank warns you first.</div>
+    ${bar(done/RESEARCH.length*100,null,'linear-gradient(90deg,#8b3fb0,#d592ef)')}
+  </div>
+  ${auto}
+  ${RESEARCH.map(r=>{
+    const owned=has(r.id),locked=r.req&&!has(r.req);
+    return `<div class="card genec${owned?' owned':locked?' locked':''}">
+      <h3>${r.ic} ${r.n} ${priceHTML(r.cost,owned)}</h3>
+      <div class="sub">${r.d}</div>
+      ${locked?`<div class="note">🔒 Requires ${RESEARCH.find(x=>x.id===r.req).n}.</div>`
+        :owned?'<div class="note" style="color:#a9e2a9">Installed and running.</div>'
+        :`<button class="btn geneb sm${riskBtn(r.cost)}" data-act="research" data-n="${r.id}">Fund research · ${money(r.cost)}${breaksYou(r.cost)?' ⚠️':''}</button>${riskNote(r.cost)}`}
+    </div>`;
+  }).join('')}
+  <div class="card">
+    <h3>☣️ Splicer odds</h3>
+    <table class="led">
+      <tr><td>Base success</td><td>${has('crispr')?'85%':'55%'}</td></tr>
+      <tr><td>Cost per attempt</td><td>${has('splicer')?money(has('crispr')?2400:1800):'—'}</td></tr>
+      <tr><td>Success gain</td><td>+8 to +14 on one allele</td></tr>
+      <tr><td>Failure loss</td><td>${has('crispr')?'−3 to −7':'−8 to −16'} + sickness</td></tr>
+      <tr><td>Sterility risk on failure</td><td>${has('crispr')?'0%':'28%'}</td></tr>
+    </table>
+    <div class="note" style="margin-top:6px">Splice from the 🐄 COW panel. Milk is a valid target — it lifts the pail, the bakery and the veal crate at once.</div>
+  </div>`;
+}
+
+function panelBuild(){
+  const R=S.lastReport,mq=avgMilkQ();
+  let html=`
+  <div class="card hi">
+    <h3>🏗️ THE SUPPLY CHAIN <span class="tag">upkeep ${money(nightlyUpkeep())}/night</span></h3>
+    <div class="sub">Three chains run off one ranch. <b>Beef:</b> carcass → cuts → grocery → plate. <b>Veal:</b> young calf → delicacy cuts → veal counter. <b>Dairy:</b> litres → bakery goods → shelf or dessert. The 📦 Depot can supply any of them without a herd.</div>
+    <div class="row tight">
+      <span class="pill ${bld('slaugh')?'ok':''}">🔪 Slaughterhouse</span><span class="note">→</span>
+      <span class="pill ${bld('grocery')?'ok':''}">🛒 Grocery</span><span class="note">→</span>
+      <span class="pill ${bld('rest')?'ok':''}">🍽️ Restaurant</span>
+    </div>
+    <div class="row tight" style="margin-top:5px">
+      <span class="pill ${bld('parlor')?'ok':''}">🥛 Milk Parlor</span><span class="note">→</span>
+      <span class="pill ${bld('bakery')?'bake':''}">🥐 Bakery</span><span class="note">→</span>
+      <span class="pill ${bld('grocery')?'ok':''}">🛒 ×1.9</span><span class="note">/</span>
+      <span class="pill ${bld('rest')?'ok':''}">🍰 ×2.2</span>
+    </div>
+  </div>`;
+
+  if(bld('bakery')){
+    const active=recipe(S.bakeRecipe);
+    html+=`<div class="sect">🥐 THE BAKERY <span>${S.bakeQ.length}/${bakeSlots()} ovens · shelf ${uf(totalGoods())}/${goodsCap()}</span></div>
+    <div class="card bakec">
+      <div class="bakebox"><b>Milk in, goods out.</b> Tank holds ${lf(totalMilk())} at quality ${Math.round(mq)}. Goods quality follows the milk you pour${has('pastry')?' +8 from Pastry Arts':''}. Shelf life ${goodsLife()} days. Buy milk in the 📦 Depot if the herd cannot keep up.</div>
+      <div class="row" style="margin-bottom:8px">
+        <button class="btn ${S.autoBake?'bakeb':'ghost'} sm" data-act="autobake">${S.autoBake?'🔄 Auto-bake: ON':'⏹️ Auto-bake: OFF'}</button>
+        <span class="note">Keeps about ${uf(Math.max(6,goodsDemand()*2.2))} of stock and never spends you into the line.</span>
+      </div>
+      ${RECIPES.map(r=>{
+        const locked=r.req&&!has(r.req),q=clamp(mq+(has('pastry')?8:0),1,100),worth=r.qty*goodsUnit(r.id,q);
+        const can=!locked&&totalMilk()>=r.milk&&S.bakeQ.length<bakeSlots();
+        return `<div class="genebox" style="${S.bakeRecipe===r.id?'border-color:var(--bake);background:#e879b012':''}">
+          <div class="statline"><span>${r.ic} <b style="color:${locked?'var(--dim)':'#f5b8d6'}">${r.n}</b>${locked?' 🔒':''}</span>
+            <b>${locked?RESEARCH.find(x=>x.id===r.req).n:money(worth)+' wholesale'}</b></div>
+          <div class="note" style="margin:3px 0 5px">${r.d}</div>
+          <div class="row tight" style="margin-bottom:5px">
+            <span class="pill milk">🥛 ${r.milk} L</span><span class="pill warn">pantry ${money(pantryCost(r))}</span>
+            <span class="pill">${r.days} day${r.days===1?'':'s'}</span><span class="pill bake">${r.qty} ${r.unit}</span>
+            ${!locked?`<span class="pill ok">grocery ${money(worth*1.9)}</span>`:''}
+          </div>
+          ${locked?'':`<div class="row">
+            <button class="btn ghost sm${S.bakeRecipe===r.id?' on':''}" data-act="recipe" data-n="${r.id}">${S.bakeRecipe===r.id?'✔ Auto-baking this':'Use for auto-bake'}</button>
+            <button class="btn bakeb sm${riskBtn(pantryCost(r))}" data-act="bake" data-n="${r.id}" ${can?'':'disabled'}>${totalMilk()<r.milk?'Need '+r.milk+' L':S.bakeQ.length>=bakeSlots()?'Ovens full':'Bake · '+money(pantryCost(r))+(breaksYou(pantryCost(r))?' ⚠️':'')}</button>
+          </div>`}
+        </div>`;
+      }).join('')}
+      ${riskNote(pantryCost(active))}
+      ${S.bakeQ.length?'<div class="sect" style="margin-top:10px">🔥 IN THE OVEN</div>'+S.bakeQ.map(b=>{
+        const r=recipe(b.kind);
+        return `<div class="statline"><span>${r.ic} ${r.qty} ${r.n} @ q${Math.round(b.q)}</span><b>${b.days}d left</b></div>
+          ${bar((1-b.days/b.total)*100,null,'linear-gradient(90deg,#b0447c,#f5b731)')}`;
+      }).join(''):'<div class="note" style="margin-top:7px">Ovens are cold. Load a tray or switch Auto-bake on.</div>'}
+      <div class="sect" style="margin-top:10px">🧁 COOLING SHELF <span>${uf(totalGoods())}</span></div>
+      <div class="note" style="margin-bottom:6px">${S.goods.length?S.goods.slice(0,6).map(b=>`${recipe(b.kind).ic} ${b.qty} @ q${Math.round(b.q)} (${goodsLife()-(S.day-b.day)}d)`).join(' · '):'Shelf is empty.'}</div>
+      <button class="btn bakeb sm" data-act="wholesalegoods" ${totalGoods()>0?'':'disabled'}>🚚 Wholesale all goods · ${money(goodsValueTotal())}</button>
+    </div>`;
+  }
+
+  html+=`<div class="sect">📦 RAW INVENTORY <span>cuts ${cutsLife()}d · milk ${milkLife()}d</span></div>
+  <div class="card meatc">
+    <div class="statline"><span>🥩 Beef — ${kgf(beefKg())}</span><b>${money(rawRate(avgBeefQ()))}/kg basis</b></div>
+    ${bar(beefKg()/Math.max(1,cutsCap())*100,null,'linear-gradient(90deg,#8a3a2c,#f0836e)')}
+    <div class="statline" style="margin-top:7px"><span>🍼 Veal — ${kgf(vealKg())}</span><b>delicacy rate</b></div>
+    ${bar(vealKg()/Math.max(1,cutsCap())*100,null,'linear-gradient(90deg,#c98a5e,#f8ddc6)')}
+    <div class="note" style="margin:6px 0">Locker ${kgf(totalCuts())} / ${cutsCap()} kg. ${S.cuts.length?S.cuts.slice(0,5).map(b=>`${b.kind==='veal'?'🍼':'🥩'} ${kgf(b.kg)} @ q${Math.round(b.q)} (${cutsLife()-(S.day-b.day)}d)`).join(' · '):'Empty.'}</div>
+    <div class="row">
+      <button class="btn sm" data-act="wholesale" ${totalCuts()>0?'':'disabled'}>📦 Wholesale all · ${money(cutsValue()*1.6)}</button>
+      <button class="btn ghost sm" data-act="render" ${totalCuts()>0?'':'disabled'}>♻️ Render to feed · +${Math.round(totalCuts()*1.2)} 🌾</button>
+    </div>
+  </div>
+  <div class="card milkc">
+    <div class="statline"><span>🥛 Bulk tank — ${lf(totalMilk())} / ${milkCap()} L</span><b>quality ${Math.round(mq)}</b></div>
+    ${bar(totalMilk()/milkCap()*100,null,'linear-gradient(90deg,#4d7fa8,#e6f3ff)')}
+    <div class="note" style="margin:6px 0">${S.milk.length?S.milk.slice(0,5).map(b=>`${lf(b.L)} @ q${Math.round(b.q)} (${milkLife()-(S.day-b.day)}d)`).join(' · '):'Tank is empty.'}</div>
+    <div class="row">
+      <button class="btn milkb sm" data-act="sellmilk" ${totalMilk()>0?'':'disabled'}>🚚 Co-op · ${money(totalMilk()*.9*milkMult(mq)*(has('coldchain')?1.4:1))}</button>
+      <span class="note">${bld('bakery')?'The bakery draws from this tank.':bld('grocery')?'Your grocery pulls from this tank daily.':'Without a shop the tanker takes everything nightly.'}</span>
+    </div>
+  </div>`;
+
+  if(bld('slaugh')){
+    html+=`<div class="sect">🔪 ON THE RAIL <span>${S.queue.length} carcass${S.queue.length===1?'':'es'}</span></div>`;
+    html+=S.queue.length?S.queue.map(q=>`<div class="card ${q.kind==='veal'?'vealc':'meatc'}">
+      <h3>${q.kind==='veal'?'🍼':'🔪'} ${q.name} <span class="tag">${q.days} day${q.days===1?'':'s'} to break</span></h3>
+      <div class="statline"><span>${kgf(q.kg)} of ${q.kind} at quality ${Math.round(q.q)} · ${money(q.kind==='veal'?vealRate(q.q):rawRate(q.q))}/kg</span><b>${Math.round((1-q.days/q.total)*100)}%</b></div>
+      ${bar((1-q.days/q.total)*100,null,q.kind==='veal'?'linear-gradient(90deg,#c98a5e,#f5b731)':'linear-gradient(90deg,#8a3a2c,#f5b731)')}</div>`).join('')
+      :'<div class="card"><div class="note">Nothing hanging. Send an animal from the 🐄 COW panel — 15 days or younger gives veal.</div></div>';
+  }
+
+  if(bld('grocery')||bld('rest')){
+    const dining=R.diningQ;
+    const cust=Math.round(4+Math.pow(S.rep/100,1.6)*70);
+    const covers=clamp(Math.round(24*(.2+Math.pow(dining/100,1.3))*(.6+S.rep/100*.6)),0,34);
+    const plate=12+Math.pow(dining/100,2)*90;
+    html+=`<div class="sect">🏪 SHOPFRONT <span>reputation ${Math.round(S.rep)}/100</span></div>
+    <div class="card">
+      ${bar(S.rep,null,'linear-gradient(90deg,#d1503c,#f5b731,#6faa46)')}
+      <table class="led" style="margin-top:8px">
+        ${bld('grocery')?`<tr><td>🛒 Expected footfall</td><td>${cust} customers/day</td></tr>
+        <tr><td>🛒 Yesterday's takings</td><td>${money(R.grocRev)}</td></tr>
+        <tr><td>🛒 Daily demand</td><td>${kgf(cust*.9)} cuts · ${lf(cust*1.4)} milk · ${uf(cust*.35)} goods</td></tr>`:''}
+        ${bld('rest')?`<tr><td>🍽️ Dining quality</td><td>${Math.round(dining)}</td></tr>
+        <tr><td>🍽️ Covers / plate</td><td>${covers} × ${money(plate)}</td></tr>
+        <tr><td>🍼 Veal supplement earned</td><td>${money(R.vealBonus)}</td></tr>
+        <tr><td>🍰 Desserts served</td><td>${uf(R.desserts)} at ×2.2</td></tr>
+        <tr><td>🍽️ Service cost</td><td>${money(covers*16)}</td></tr>
+        <tr><td>🍽️ Yesterday net</td><td style="color:${R.restRev>=0?'#a9e2a9':'#f2a898'}">${money(R.restRev)}</td></tr>`:''}
+      </table>
+      ${bld('rest')&&dining<50&&totalCuts()>0?'<div class="warnbox" style="margin-top:8px">⚠️ Dining quality is poor. Plates sell for under $30 against a $16 service cost and $70 nightly upkeep. Veal adds a small supplement but cannot rescue low quality — improve the stock or wholesale instead.</div>':''}
+      ${totalCuts()<=0&&totalGoods()<=0?'<div class="warnbox" style="margin-top:8px">⚠️ Empty shelves. Reputation falls every day you cannot serve. Butcher something, load the ovens, or buy wholesale in the 📦 Depot.</div>':''}
+    </div>`;
+  }
+
+  html+=`<div class="sect">🏗️ PROPERTY</div>`;
+  html+=BUILDINGS.map(b=>{
+    const n=bld(b.id),maxed=n>=b.max,locked=b.req&&!bld(b.req);
+    const cost=Math.round(b.cost*(b.id==='barn'?(1+n*.55):1));
+    return `<div class="card${n?' owned':''}${locked?' locked':''}${b.id==='bakery'?' bakec':''}">
+      <h3>${b.ic} ${b.n}${b.max>1?` <span class="tag">${n}/${b.max}</span>`:''} ${maxed?'<span class="price">✔ COMPLETE</span>':priceHTML(cost)}</h3>
+      <div class="sub">${b.d}</div>
+      <div class="row tight" style="margin-bottom:7px">
+        <span class="pill ${n?'ok':''}">${b.eff(Math.max(1,n))}</span>
+        <span class="pill warn">upkeep ${money(b.up)}/day</span>
+        <span class="pill">+${money(b.cost)} company value</span>
+      </div>
+      ${locked?`<div class="note">🔒 Requires the ${BUILDINGS.find(x=>x.id===b.req).n} first.</div>`
+        :maxed?'<div class="note" style="color:#a9e2a9">Standing and earning.</div>'
+        :`<button class="btn sm${riskBtn(cost)}" data-act="build" data-n="${b.id}">${n?'Expand':'Break ground'} · ${money(cost)}${breaksYou(cost)?' ⚠️':''}</button>${riskNote(cost)}`}
+    </div>`;
+  }).join('');
+  return html;
+}
+
+function renderPanel(){
+  const el=$('#panel'),sc=el.scrollTop;
+  el.innerHTML= tab==='log'?panelLog(): tab==='cow'?panelCow(): tab==='market'?panelMarket():
+                tab==='depot'?panelDepot(): tab==='lab'?panelLab(): panelBuild();
+  el.scrollTop=sc;panelDirty=false;
+}
+function renderAll(){ renderHUD();renderHerdBar();renderTicker();renderPanel(); }
+
+/* ══════════════ CANVAS ══════════════ */
+const SKY=[
+  {t:0,a:[43,63,107],b:[232,160,106]},{t:.22,a:[79,159,216],b:[191,228,245]},
+  {t:.5,a:[61,143,208],b:[207,234,247]},{t:.74,a:[224,116,60],b:[246,201,138]},
+  {t:.88,a:[27,36,71],b:[61,53,96]},{t:1,a:[43,63,107],b:[232,160,106]}
+];
+function lerpC(a,b,t){ return `rgb(${Math.round(a[0]+(b[0]-a[0])*t)},${Math.round(a[1]+(b[1]-a[1])*t)},${Math.round(a[2]+(b[2]-a[2])*t)})`; }
+function skyAt(t){
+  for(let i=0;i<SKY.length-1;i++){
+    if(t>=SKY[i].t&&t<=SKY[i+1].t){
+      const f=(t-SKY[i].t)/(SKY[i+1].t-SKY[i].t);
+      return [lerpC(SKY[i].a,SKY[i+1].a,f),lerpC(SKY[i].b,SKY[i+1].b,f)];
+    }
+  }
+  return ['rgb(61,143,208)','rgb(207,234,247)'];
+}
+function shedX(i){ return W*(.335+i*.104); }
+function resize(){
+  const wrap=$('#pastureWrap'),r=wrap.getBoundingClientRect();
+  const targetH=window.innerWidth<=940?208:334;
+  W=Math.max(320,r.width||window.innerWidth);H=targetH;
+  DPR=Math.min(2,window.devicePixelRatio||1);
+  cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
+  cv.style.height=H+'px';
+  grass=[];
+  let s=12345;const rnd=()=>{s=(s*9301+49297)%233280;return s/233280;};
+  for(let i=0;i<130;i++)grass.push({x:rnd()*W,y:H*.55+rnd()*H*.45,h:3+rnd()*6,s:rnd()});
+  if(S)for(const c of S.herd){c.px=clamp(c.px,34,W-34);c.py=clamp(c.py,H*.57,H*.93);}
+}
+function shade(hex,f){
+  const n=parseInt(hex.slice(1),16);
+  let r=(n>>16)&255,g=(n>>8)&255,b=n&255;
+  if(f<0){r*=1+f;g*=1+f;b*=1+f;}else{r+=(255-r)*f;g+=(255-g)*f;b+=(255-b)*f;}
+  return `rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})`;
+}
+function drawHills(t){
+  const night=t>.8||t<.06;
+  [[H*.44,'#2f4a2a'],[H*.48,'#3d6030'],[H*.52,'#4d7a33']].forEach((L,i)=>{
+    ctx.fillStyle=night?shade(L[1],-.42):L[1];
+    ctx.beginPath();ctx.moveTo(0,H);
+    for(let x=0;x<=W;x+=12)ctx.lineTo(x,L[0]+Math.sin(x*.006+i*2.1)*(10+i*5)+Math.sin(x*.017+i)*4);
+    ctx.lineTo(W,H);ctx.closePath();ctx.fill();
+  });
+}
+function drawBarn(x,y,s,night){
+  ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+  ctx.fillStyle=night?'#4a2018':'#8c3a26';ctx.fillRect(-38,-30,76,44);
+  ctx.fillStyle=night?'#331612':'#6a2a1c';
+  ctx.beginPath();ctx.moveTo(-44,-30);ctx.lineTo(0,-54);ctx.lineTo(44,-30);ctx.closePath();ctx.fill();
+  ctx.fillStyle=night?'#2a1410':'#5a2318';ctx.fillRect(-11,-8,22,22);
+  ctx.strokeStyle=night?'#6a4a30':'#e8dcc0';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(-11,-8);ctx.lineTo(11,14);ctx.moveTo(11,-8);ctx.lineTo(-11,14);ctx.stroke();
+  ctx.fillStyle=night?'#f5b731':'#e8dcc0';ctx.fillRect(-30,-24,9,9);ctx.fillRect(21,-24,9,9);
+  if(night){ctx.fillStyle='rgba(245,183,49,.22)';ctx.beginPath();ctx.arc(-25,-19,16,0,7);ctx.arc(26,-19,16,0,7);ctx.fill();}
+  ctx.restore();
+}
+function drawSilo(x,y,s,night){
+  ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+  ctx.fillStyle=night?'#4a4438':'#b9ac8e';ctx.fillRect(-13,-58,26,72);
+  ctx.fillStyle=night?'#3a352c':'#9a8e72';
+  for(let i=0;i<6;i++)ctx.fillRect(-13,-54+i*12,26,1.6);
+  ctx.fillStyle=night?'#5a4a38':'#8a7c62';ctx.beginPath();ctx.ellipse(0,-58,13,9,0,Math.PI,0);ctx.fill();
+  ctx.restore();
+}
+function drawWindmill(x,y,s,t,night){
+  ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+  ctx.strokeStyle=night?'#3a3226':'#7a6a52';ctx.lineWidth=2.4;
+  ctx.beginPath();ctx.moveTo(-8,42);ctx.lineTo(0,0);ctx.lineTo(8,42);ctx.moveTo(-5,22);ctx.lineTo(5,22);ctx.stroke();
+  ctx.save();ctx.rotate(t*.7);ctx.fillStyle=night?'#4a4234':'#c9bb9a';
+  for(let i=0;i<6;i++){ctx.rotate(Math.PI/3);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(15,-4);ctx.lineTo(15,4);ctx.closePath();ctx.fill();}
+  ctx.restore();
+  ctx.fillStyle=night?'#2a241c':'#5a4a38';ctx.beginPath();ctx.arc(0,0,3,0,7);ctx.fill();
+  ctx.restore();
+}
+function drawShed(x,y,s,ic,owned,night,glow){
+  ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+  ctx.globalAlpha=owned?1:.24;
+  ctx.fillStyle=night?'#3a3026':'#7a6248';ctx.fillRect(-20,-18,40,26);
+  ctx.fillStyle=night?'#2a2218':'#5a4632';
+  ctx.beginPath();ctx.moveTo(-24,-18);ctx.lineTo(0,-31);ctx.lineTo(24,-18);ctx.closePath();ctx.fill();
+  ctx.fillStyle=owned&&night?glow:'#2a1c11';ctx.fillRect(-7,-8,14,16);
+  if(owned&&night){
+    ctx.fillStyle=glow==='#f5b731'?'rgba(245,183,49,.2)':glow==='#e879b0'?'rgba(232,121,176,.22)':'rgba(169,211,245,.2)';
+    ctx.beginPath();ctx.arc(0,0,20,0,7);ctx.fill();
+  }
+  ctx.globalAlpha=owned?1:.34;
+  ctx.font='15px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(ic,0,-40);
+  ctx.globalAlpha=1;ctx.restore();
+}
+function drawFence(y,night){
+  ctx.strokeStyle=night?'#3a2c1c':'#8a6a44';ctx.lineWidth=3;
+  ctx.beginPath();ctx.moveTo(0,y-9);ctx.lineTo(W,y-9);ctx.moveTo(0,y-2);ctx.lineTo(W,y-2);ctx.stroke();
+  ctx.fillStyle=night?'#2e2317':'#6f5436';
+  for(let x=8;x<W;x+=52)ctx.fillRect(x,y-16,4,20);
+}
+function roundRect(x,y,w,h,r){
+  ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();
+}
+function drawCow(c,t,night){
+  const st=stage(c);
+  const sc=(st==='Calf'?.56:st==='Young'?.78:st==='Elder'?.95:1)*(H/334);
+  const bob=Math.sin(t*1.8+c.seed)*1.1,isSel=sel===c.id,isHov=hover===c.id;
+  const x=c.px,y=c.py;
+  ctx.save();
+  ctx.fillStyle='rgba(0,0,0,.22)';ctx.beginPath();ctx.ellipse(x,y+15*sc,25*sc,6.5*sc,0,0,7);ctx.fill();
+  if(isSel||isHov){
+    ctx.strokeStyle=isSel?'rgba(245,183,49,.95)':'rgba(255,255,255,.5)';
+    ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.lineDashOffset=-t*14;
+    ctx.beginPath();ctx.ellipse(x,y+13*sc,30*sc,10*sc,0,0,7);ctx.stroke();ctx.setLineDash([]);
+  }
+  ctx.translate(x,y+bob);ctx.scale(c.face*sc,sc);
+  const dark=c.tint==='brown'?'#7a4a26':'#332c26';
+  const body=c.sick?'#dcd8c4':isVeal(c)?'#fbf4e6':'#f6f1e6',sf=night?-.35:0;
+  ctx.fillStyle=shade(dark,sf-.1);
+  const walk=Math.abs(c.vx)>1?Math.sin(t*7+c.seed)*2.4:0;
+  ctx.fillRect(-14,4,4.5,13+walk);ctx.fillRect(-6,4,4.5,13-walk);
+  ctx.fillRect(7,4,4.5,13-walk);ctx.fillRect(14,4,4.5,13+walk);
+  ctx.strokeStyle=shade(dark,sf);ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(-21,-6);ctx.quadraticCurveTo(-27+Math.sin(t*3+c.seed)*3,2,-24,10);ctx.stroke();
+  ctx.fillStyle=shade(body,sf);ctx.beginPath();ctx.ellipse(0,-3,22,13,0,0,7);ctx.fill();
+  ctx.save();ctx.beginPath();ctx.ellipse(0,-3,22,13,0,0,7);ctx.clip();
+  ctx.fillStyle=shade(dark,sf);
+  for(const s of c.spots){ctx.save();ctx.translate(s.x,s.y-3);ctx.rotate(s.r);ctx.beginPath();ctx.ellipse(0,0,s.rx,s.ry,0,0,7);ctx.fill();ctx.restore();}
+  ctx.restore();
+  if(c.sex==='F'&&c.age>=16){
+    ctx.fillStyle=shade(S.day<c.dry?'#d8b0a8':'#f0b8b8',sf);
+    ctx.beginPath();ctx.ellipse(6,8,7,5,0,0,7);ctx.fill();
+    if(milkPerDay(c)>0){ctx.fillStyle=shade('#e0a0a0',sf);ctx.fillRect(3,11,2,3);ctx.fillRect(8,11,2,3);}
+  }
+  ctx.fillStyle=shade(body,sf);ctx.beginPath();ctx.ellipse(22,-9,9.5,8,0,0,7);ctx.fill();
+  ctx.fillStyle=shade(dark,sf);ctx.beginPath();ctx.ellipse(26,-11,5,4.5,.3,0,7);ctx.fill();
+  ctx.fillStyle=shade('#e8b0a8',sf);ctx.beginPath();ctx.ellipse(29,-5,5,3.6,0,0,7);ctx.fill();
+  ctx.fillStyle=shade('#a07068',sf);ctx.beginPath();ctx.arc(30,-6,1,0,7);ctx.arc(30,-3.4,1,0,7);ctx.fill();
+  ctx.fillStyle=shade(dark,sf);ctx.beginPath();ctx.ellipse(16,-15,4.5,3,-.5,0,7);ctx.fill();
+  if(c.sex==='M'){ctx.fillStyle=shade('#e0d4b8',sf);ctx.beginPath();ctx.arc(20,-17,2.4,0,7);ctx.fill();}
+  ctx.fillStyle='#1a1410';ctx.beginPath();ctx.arc(24,-11,1.5,0,7);ctx.fill();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(24.5,-11.5,.5,0,7);ctx.fill();
+  if(c.sick){ctx.fillStyle='rgba(120,180,80,.20)';ctx.beginPath();ctx.ellipse(0,-3,24,15,0,0,7);ctx.fill();}
+  ctx.restore();
+  const badges=[];
+  if(c.sick)badges.push('🤒');
+  if(c.preg>0)badges.push(c.autoBred?'🤖':'🤰');
+  if(c.sex==='F'&&c.age>=16&&S.day<c.dry)badges.push('🚱');
+  if(c.sterile)badges.push('⛔');
+  if(perfection(c)>=90)badges.push('⭐');
+  const top=y-30*sc;
+  ctx.font=`${Math.round(13*(H/334)+3)}px serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+  badges.slice(0,3).forEach((b,i)=>ctx.fillText(b,x+(i-(Math.min(3,badges.length)-1)/2)*17,top));
+  ctx.font=`bold ${Math.round(9*(H/334)+2)}px "Trebuchet MS",sans-serif`;
+  ctx.fillStyle=c.sex==='F'?'#f2a8cd':'#9dcbee';ctx.fillText(c.sex==='F'?'♀':'♂',x-24*sc,y-14*sc);
+  const L=milkPerDay(c);
+  if(L>0){ctx.fillStyle='rgba(169,211,245,.95)';ctx.font=`bold ${Math.round(8*(H/334)+2)}px "Trebuchet MS",sans-serif`;
+    ctx.fillText('🥛'+L.toFixed(1),x+24*sc,y-16*sc);}
+  else if(isVeal(c)){ctx.fillStyle='rgba(242,193,160,.95)';ctx.font=`bold ${Math.round(8*(H/334)+2)}px "Trebuchet MS",sans-serif`;
+    ctx.fillText('🍼'+Math.round(c.vq),x+24*sc,y-16*sc);}
+  if(isSel||isHov){
+    const label=`${c.name} · ${perfection(c)}`;
+    ctx.font='bold 11px "Trebuchet MS",sans-serif';
+    const w=ctx.measureText(label).width+14;
+    ctx.fillStyle='rgba(20,14,8,.86)';roundRect(x-w/2,top-26,w,17,6);ctx.fill();
+    ctx.strokeStyle=isSel?'rgba(245,183,49,.8)':'rgba(255,255,255,.25)';ctx.lineWidth=1;
+    roundRect(x-w/2,top-26,w,17,6);ctx.stroke();
+    ctx.fillStyle='#f7ecd6';ctx.fillText(label,x,top-17);
+  }
+}
+function drawPasture(t){
+  if(!ctx)return;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  const tod=S?S.dayT:.3,night=tod>.80||tod<.05;
+  const [sa,sb]=skyAt(tod);
+  const g=ctx.createLinearGradient(0,0,0,H*.6);g.addColorStop(0,sa);g.addColorStop(1,sb);
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  if(night){
+    let s=999;const rnd=()=>{s=(s*9301+49297)%233280;return s/233280;};
+    ctx.fillStyle='rgba(255,255,255,.75)';
+    for(let i=0;i<50;i++){const x=rnd()*W,y=rnd()*H*.42,r=rnd()*1.2;
+      ctx.globalAlpha=.35+Math.sin(t*2+i)*.3;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();}
+    ctx.globalAlpha=1;
+  }
+  const p=(tod-.04)/.76;
+  if(p>=0&&p<=1){
+    const sx=W*p,sy=H*.46-Math.sin(p*Math.PI)*H*.36;
+    const gg=ctx.createRadialGradient(sx,sy,4,sx,sy,54);
+    gg.addColorStop(0,'rgba(255,236,170,.95)');gg.addColorStop(1,'rgba(255,200,90,0)');
+    ctx.fillStyle=gg;ctx.beginPath();ctx.arc(sx,sy,54,0,7);ctx.fill();
+    ctx.fillStyle='#fff2c4';ctx.beginPath();ctx.arc(sx,sy,15,0,7);ctx.fill();
+  }else{
+    const mp=tod>.8?(tod-.8)/.24:(tod+.2)/.24;
+    const mx=W*mp,my=H*.44-Math.sin(mp*Math.PI)*H*.3;
+    ctx.fillStyle='rgba(230,240,255,.9)';ctx.beginPath();ctx.arc(mx,my,12,0,7);ctx.fill();
+    ctx.fillStyle=skyAt(tod)[0];ctx.beginPath();ctx.arc(mx+5,my-3,10,0,7);ctx.fill();
+  }
+  ctx.fillStyle=night?'rgba(180,190,220,.14)':'rgba(255,255,255,.55)';
+  for(let i=0;i<4;i++){
+    const cx=((t*7+i*260)%(W+220))-110,cy=H*(.1+i*.055);
+    ctx.beginPath();ctx.ellipse(cx,cy,36,12,0,0,7);ctx.ellipse(cx+24,cy-5,26,13,0,0,7);ctx.ellipse(cx-24,cy+2,22,9,0,0,7);ctx.fill();
+  }
+  drawHills(tod);
+  const g2=ctx.createLinearGradient(0,H*.5,0,H);
+  g2.addColorStop(0,night?'#25401d':'#5f9a3e');g2.addColorStop(1,night?'#1a2e14':'#417028');
+  ctx.fillStyle=g2;ctx.fillRect(0,H*.5,W,H*.5);
+  const by=H*.52;
+  drawSilo(W*.20,by,H/334*.9,night);
+  drawBarn(W*.11,by,H/334*.9,night);
+  const order=[['slaugh','🔪','#f5b731'],['cold','🧊','#a9d3f5'],['grocery','🛒','#f5b731'],
+               ['rest','🍽️','#f5b731'],['parlor','🥛','#a9d3f5'],['bakery','🥐','#e879b0']];
+  order.forEach((o,i)=>{const x=shedX(i);if(x<W-24)drawShed(x,by,H/334*.8,o[1],bld(o[0])>0,night,o[2]);});
+  drawWindmill(W*.955,by-32,H/334*.8,t,night);
+  drawFence(H*.545,night);
+  ctx.strokeStyle=night?'rgba(120,170,90,.22)':'rgba(150,205,110,.45)';ctx.lineWidth=1.4;
+  for(const b of grass){
+    if(b.y<H*.56)continue;
+    const sw=Math.sin(t*1.4+b.s*9)*1.6;
+    ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.quadraticCurveTo(b.x+sw,b.y-b.h*.6,b.x+sw*1.7,b.y-b.h);ctx.stroke();
+  }
+  if(S){
+    for(const c of [...S.herd].sort((a,b)=>a.py-b.py))drawCow(c,t,night);
+    if(bld('slaugh')&&S.queue.length)for(let i=0;i<5;i++){
+      const a=(t*.4+i*.2)%1;
+      ctx.fillStyle=`rgba(220,220,210,${.22*(1-a)})`;
+      ctx.beginPath();ctx.arc(shedX(0)+Math.sin(a*7)*7,by-30-a*44,4+a*9,0,7);ctx.fill();
+    }
+    if(bld('rest'))for(let i=0;i<4;i++){
+      const a=(t*.5+i*.25)%1;
+      ctx.fillStyle=`rgba(255,240,220,${.18*(1-a)})`;
+      ctx.beginPath();ctx.arc(shedX(3)+Math.sin(a*6)*6,by-30-a*38,3+a*8,0,7);ctx.fill();
+    }
+    if(bld('bakery')&&S.bakeQ.length)for(let i=0;i<6;i++){
+      const a=(t*.34+i*.17)%1;
+      ctx.fillStyle=`rgba(255,226,240,${.24*(1-a)})`;
+      ctx.beginPath();ctx.arc(shedX(5)+Math.sin(a*5+i)*8,by-28-a*52,3+a*10,0,7);ctx.fill();
+    }
+  }
+  for(const f of FX){
+    ctx.globalAlpha=clamp(f.life,0,1);
+    if(f.type==='heart'){ctx.font='13px serif';ctx.textAlign='center';ctx.fillText('💗',f.x,f.y);}
+    else if(f.type==='coin'){ctx.font='13px serif';ctx.textAlign='center';ctx.fillText('🪙',f.x,f.y);}
+    else{ctx.fillStyle=f.c;ctx.beginPath();ctx.arc(f.x,f.y,f.type==='milk'?2.6:3,0,7);ctx.fill();}
+  }
+  ctx.globalAlpha=1;
+  for(const f of floaters){
+    ctx.globalAlpha=clamp(f.life/1.5,0,1);
+    ctx.font='bold 15px "Trebuchet MS",sans-serif';ctx.textAlign='center';
+    ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.7)';ctx.strokeText(f.text,f.x,f.y);
+    ctx.fillStyle=f.color;ctx.fillText(f.text,f.x,f.y);
+  }
+  ctx.globalAlpha=1;
+  if(S&&S.paused&&!S.over){
+    ctx.fillStyle='rgba(10,7,4,.34)';ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='rgba(247,236,214,.9)';ctx.font='bold 13px "Trebuchet MS",sans-serif';ctx.textAlign='center';
+    ctx.fillText('⏸  PAUSED — press Space',W/2,H*.5);
+  }
+}
+function moveHerd(dt){
+  if(!S)return;
+  for(const c of S.herd){
+    c.grazeT-=dt;
+    if(c.grazeT<=0){c.grazeT=rf(2.5,7);c.vx=Math.random()<.45?0:rf(-13,13);}
+    if(c.vx!==0){
+      c.px+=c.vx*dt;
+      if(c.px<34){c.px=34;c.vx=Math.abs(c.vx);}
+      if(c.px>W-34){c.px=W-34;c.vx=-Math.abs(c.vx);}
+      c.face=c.vx>0?1:-1;
+    }
+    c.py=clamp(c.py+Math.sin(c.seed+S.dayT*3)*dt*1.6,H*.57,H*.93);
+  }
+}
+function updateFX(dt){
+  for(const f of FX){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=150*dt;f.life-=dt;}
+  FX=FX.filter(f=>f.life>0);
+  for(const f of floaters){f.y+=f.vy*dt;f.vy*=.96;f.life-=dt;}
+  floaters=floaters.filter(f=>f.life>0);
+}
+function hitCow(mx,my){
+  let best=null,bd=1e9;
+  for(const c of S.herd){
+    const st=stage(c),sc=(st==='Calf'?.56:st==='Young'?.78:st==='Elder'?.95:1)*(H/334);
+    const dx=(mx-c.px)/(30*sc),dy=(my-c.py+4)/(22*sc),d=dx*dx+dy*dy;
+    if(d<1&&d<bd){bd=d;best=c;}
+  }
+  return best;
+}
+
+/* ══════════════ LOOP ══════════════ */
+function loop(ts){
+  requestAnimationFrame(loop);
+  const dt=Math.min(.05,(ts-lastT)/1000||0);lastT=ts;
+  if(ranchStarted&&S&&Date.now()-lastAutoSave>=1000){
+    lastAutoSave=Date.now();
+    if(save()){
+      autosaveErrorShown=false;
+      if(Date.now()-lastSaveNotice>=300000){lastSaveNotice=Date.now();toast('⏱ Ranch autosaved','good');}
+    }else if(!autosaveErrorShown){toast('Autosave failed — use 💾 Save and check available storage','bad');autosaveErrorShown=true;}
+  }
+  if(S&&!S.paused&&!S.over){
+    S.dayT+=dt*S.speed/DAYLEN;
+    let guard=0;
+    while(S.dayT>=1&&guard++<6){S.dayT-=1;advanceDay();if(S.over)break;}
+    moveHerd(dt*S.speed*.6);
+  }
+  updateFX(dt);
+  drawPasture(ts/1000);
+  hudAcc+=dt;
+  if(hudAcc>.14){
+    hudAcc=0;renderHUD();
+    if(panelDirty||tickDirty){renderTicker();renderHerdBar();renderPanel();}
+  }
+}
+
+/* ══════════════ INPUT ══════════════ */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  Audio_.init();
+  const a=b.dataset.act,n=b.dataset.n;
+  switch(a){
+    case 'pause': if(S){S.paused=!S.paused;renderHUD();} break;
+    case 'save': if(save())toast('💾 Ranch progress saved','good');else toast('Could not save ranch progress','bad'); break;
+    case 'speed': if(S){S.speed=+n;S.paused=false;renderHUD();} break;
+    case 'mute': Audio_.on=!Audio_.on;if(Audio_.on)Audio_.buy();renderHUD(); break;
+    case 'manual': $('#manual').classList.remove('hide');if(S)S.paused=true;renderHUD(); break;
+    case 'closemanual': $('#manual').classList.add('hide'); break;
+    case 'askrestart':
+      $('#modalSheet').className='sheet';
+      $('#modalSheet').innerHTML=`<h2 style="color:var(--bad)">↻ Abandon ranch?</h2>
+        <p>Start over? Your current ranch and save will be erased.</p>
+        <div class="row" style="margin-top:14px;justify-content:center">
+          <button class="btn dang" data-act="tostart">Yes, start over</button>
+          <button class="btn ghost" data-act="closemodal">Keep ranching</button></div>`;
+      $('#modal').classList.remove('hide');break;
+    case 'tostart': $('#modal').classList.add('hide');pendingSpend=null;openStart(); break;
+    case 'closemodal': $('#modal').classList.add('hide');break;
+    case 'cancelspend':
+      pendingSpend=null;$('#modal').classList.add('hide');
+      if(S&&!S.over)S.paused=false;
+      toast('✋ Purchase cancelled — the ranch is safe','good');Audio_.buy();renderAll();break;
+    case 'confirmspend': {
+      const p=pendingSpend;pendingSpend=null;$('#modal').classList.add('hide');
+      if(p){p.fn();checkSolvency();renderAll();}
+      break; }
+    case 'keepplaying': $('#modal').classList.add('hide');S.over=false;S.paused=false;renderAll(); break;
+    case 'gotab': tab=n;breedFor=null;renderAll(); break;
+    case 'select': selectCow(n); break;
+    case 'buycow': buyCow(n); break;
+    case 'refresh': refreshMarket(false); break;
+    case 'mfilter': mFilter=n;renderAll(); break;
+    case 'buyfeed': buyFeed(+n); break;
+    case 'setfeed': setFeed(n); break;
+    case 'research': doResearch(n); break;
+    case 'build': buyBuilding(n); break;
+    case 'dairy': toggleDairy(n); break;
+    case 'vet': vetCow(n); break;
+    case 'selllive': sellLive(n); break;
+    case 'packer': packerSell(n); break;
+    case 'butcher': butcherCow(n); break;
+    case 'wholesale': wholesaleAll(); break;
+    case 'render': renderToFeed(); break;
+    case 'sellmilk': sellMilkCoop(); break;
+    case 'wholesalegoods': wholesaleGoods(); break;
+    case 'recipe': setRecipe(n); break;
+    case 'autobake': toggleAuto(); break;
+    case 'bake': bake(n,false); break;
+    case 'breed': startBreed(n); break;
+    case 'cancelbreed': breedFor=null;renderAll(); break;
+    case 'mate': breedWith(n,b.dataset.m); break;
+    case 'splice': splice(n,b.dataset.k); break;
+    case 'auction': grandAuction(n); break;
+    case 'autobreed': toggleAutoBreed(); break;
+    case 'strategy': setStrategy(n); break;
+    case 'restock': toggleRestock(); break;
+    case 'lotbuy': buyLot(n); break;
+    case 'dbuy': buyCustom(n); break;
+    case 'dstep': S.depotQty[n]=Math.max(0,S.depotQty[n]+ +b.dataset.d);renderPanel(); break;
+    case 'dset': S.depotQty[n]=+b.dataset.d;renderPanel(); break;
+    case 'diffpick': startDiff=n;paintDiffs(); break;
+    case 'saveslot': selectedSaveSlot=+n;paintSaveSlots();break;
+    case 'newranch': activeSaveSlot=selectedSaveSlot;beginRanch(startDiff); break;
+    case 'continue': activeSaveSlot=selectedSaveSlot;continueRanch(); break;
+    case 'tutnext': tutStep++;if(tutStep>=TUT.length)$('#tut').classList.add('hide');else paintTut(); break;
+    case 'tutskip': $('#tut').classList.add('hide'); break;
+  }
+  if(ranchStarted&&a!=='save')save();
+});
+cv=$('#cv');ctx=cv.getContext('2d');
+cv.addEventListener('click',e=>{
+  if(!S)return;Audio_.init();
+  const r=cv.getBoundingClientRect();
+  const c=hitCow(e.clientX-r.left,e.clientY-r.top);
+  if(c)selectCow(c.id);
+});
+cv.addEventListener('mousemove',e=>{
+  if(!S)return;
+  const r=cv.getBoundingClientRect();
+  const c=hitCow(e.clientX-r.left,e.clientY-r.top);
+  hover=c?c.id:null;cv.style.cursor=c?'pointer':'default';
+});
+cv.addEventListener('mouseleave',()=>{hover=null;});
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  if(e.code==='Space'){e.preventDefault();if(S){Audio_.init();S.paused=!S.paused;renderHUD();if(ranchStarted)save();}}
+  if(e.key==='1'&&S){S.speed=1;S.paused=false;renderHUD();if(ranchStarted)save();}
+  if(e.key==='2'&&S){S.speed=2;S.paused=false;renderHUD();if(ranchStarted)save();}
+  if(e.key==='3'&&S){S.speed=4;S.paused=false;renderHUD();if(ranchStarted)save();}
+  if(e.key.toLowerCase()==='m'){Audio_.on=!Audio_.on;renderHUD();}
+  if(e.key==='Escape')$('#manual').classList.add('hide');
+});
+window.addEventListener('resize',resize);
+window.addEventListener('beforeunload',()=>{if(ranchStarted)save();});
+window.addEventListener('pagehide',()=>{if(ranchStarted)save();});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&ranchStarted)save();});
+
+/* ══════════════ START / TUTORIAL ══════════════ */
+function paintDiffs(){
+  $('#diffGrid').innerHTML=Object.values(DIFF).map(d=>`
+    <button class="diff${startDiff===d.id?' on':''}" data-act="diffpick" data-n="${d.id}">
+      <span class="ic">${d.icon}</span><span class="nm">${d.name}</span>
+      <span class="ca">${money(d.cash)}</span><span class="ds">${d.ds}</span>
+    </button>`).join('');
+}
+function openStart(){
+  if(S&&ranchStarted)save();
+  paintDiffs();
+  paintSaveSlots();
+  $('#start').classList.remove('hide');
+  $('#tut').classList.add('hide');
+}
+function beginRanch(diffId){
+  Audio_.init();
+  activeSaveSlot=selectedSaveSlot;
+  S=newState(diffId);
+  ranchStarted=true;lastAutoSave=Date.now();lastSaveNotice=Date.now();autosaveErrorShown=false;
+  sel=null;tab='log';breedFor=null;mFilter='all';FX=[];floaters=[];pendingSpend=null;
+  resize();
+  const D=DIFF[diffId];
+  const starterGenes=()=>{const g=randomGenes(D.tier);g.q=[ri(4,15),ri(4,15)];return g;};
+  const cow=makeCow({tier:D.tier,genes:starterGenes(),sex:'F',age:ri(18,24),sick:diffId==='brutal'});
+  const bull=makeCow({tier:D.tier,genes:starterGenes(),sex:'M',age:ri(18,26),sick:diffId==='brutal'});
+  cow.q=Math.min(15,cow.q);bull.q=Math.min(15,bull.q);
+  cow.px=W*.36;cow.py=H*.72;bull.px=W*.62;bull.py=H*.8;
+  S.herd.push(cow,bull);
+  refreshMarket(true);refreshDepot();
+  S.scoreBand=scoreBand(creditScore())[2];
+  log(`🌅 Day 0 on the ${D.name} ranch: ${money(D.cash)} in the tin, ${D.feed} units of hay, and two animals nobody wanted.`,'big');
+  log(`🐄 ${cow.name} (♀, milk ${ph(cow,'m')}, meat ${ph(cow,'q')}) and ${bull.name} (♂) are in the north pasture.`,'');
+  log(`🏦 Credit score ${creditScore()} (${S.scoreBand}) · line ${money(creditLine())} · interest ${(intRate()*100).toFixed(2)}%/night. The line grows with your company value.`,'');
+  log('🎯 Goal: a 95+ Perfection animal at the Grand Auction. Veal, milk, baking and wholesale trade pay the way.','');
+  $('#start').classList.add('hide');$('#modal').classList.add('hide');
+  tutStep=0;paintTut();$('#tut').classList.remove('hide');
+  Audio_.moo();save();renderAll();
+}
+function continueRanch(){
+  const o=loadSave(selectedSaveSlot);if(!o){Audio_.err();return;}
+  activeSaveSlot=selectedSaveSlot;
+  Audio_.init();
+  S=o;S.paused=false;
+  ranchStarted=true;lastAutoSave=Date.now();lastSaveNotice=Date.now();autosaveErrorShown=false;
+  for(const c of S.herd){if(!c.spots)c.spots=makeSpots(c.seed);if(c.vq==null)c.vq=vealCap(c);}
+  for(const c of S.market){if(!c.spots)c.spots=makeSpots(c.seed);if(c.vq==null)c.vq=vealCap(c);}
+  for(const b of S.cuts)if(!b.kind)b.kind='beef';
+  for(const q of S.queue)if(!q.kind)q.kind='beef';
+  if(!S.depot||!S.depot.length)refreshDepot();
+  if(!S.lastReport)S.lastReport=newState(S.diff).lastReport;
+  resize();
+  sel=S.herd.length?S.herd[0].id:null;tab='log';pendingSpend=null;
+  $('#start').classList.add('hide');$('#modal').classList.add('hide');$('#tut').classList.add('hide');
+  log(`📂 Ranch restored — day ${S.day}, ${money(S.cash)} on hand, ${S.herd.length} head, score ${creditScore()}.`,'big');
+  if(S.over)endGame(false,S.cash<=creditLine()?'foreclosure':'destitute');
+  tickDirty=true;renderAll();
+}
+function paintTut(){
+  const s=TUT[tutStep];
+  $('#tutNum').textContent=`${tutStep+1}/${TUT.length}`;
+  $('#tutTitle').textContent=s[0];
+  $('#tutBody').textContent=s[1];
+  $('#tutNext').textContent=tutStep===TUT.length-1?'Start ranching →':'Next →';
+  $('#tutDots').innerHTML=TUT.map((_,i)=>`<i class="${i<=tutStep?'on':''}"></i>`).join('');
+}
+
+/* ══════════════ BOOT ══════════════ */
+resize();
+paintDiffs();
+paintSaveSlots();
+S=newState('standard');
+S.dayT=.28;
+(function seedDemo(){
+  const a=makeCow({tier:'common',sex:'F',age:22}),b=makeCow({tier:'select',sex:'M',age:26}),
+        c=makeCow({tier:'cull',sex:'F',age:4}),d=makeCow({tier:'prime',sex:'F',age:30}),
+        e=makeCow({tier:'common',sex:'M',age:9});
+  a.px=W*.28;a.py=H*.74;b.px=W*.48;b.py=H*.85;c.px=W*.62;c.py=H*.66;
+  d.px=W*.78;d.py=H*.79;e.px=W*.88;e.py=H*.68;
+  S.herd.push(a,b,c,d,e);
+  S.bld.slaugh=1;S.bld.grocery=1;S.bld.parlor=1;S.bld.bakery=1;
+  S.log=[];
+})();
+renderAll();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

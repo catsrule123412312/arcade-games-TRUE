@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+*.ext filter=lfs diff=lfs merge=lfs -text
+/Arcade[[:space:]]games/Arcade-library-itch-upload.zip filter=lfs diff=lfs merge=lfs -text
+/Arcade[[:space:]]games/kokoro-assets/onnx/model_fp16.onnx filter=lfs diff=lfs merge=lfs -text
